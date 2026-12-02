@@ -365,6 +365,11 @@ def _update_locked(
     accounted_closed = [p for p in closed if p.get("accounting_status") == "ACCOUNTED"]
     wins = sum(_num(p.get("net_pnl_usd")) > 0 for p in accounted_closed)
     losses = sum(_num(p.get("net_pnl_usd")) <= 0 for p in accounted_closed)
+    account["current_equity_usd"] = snapshot["equity_usd"]
+    account["daily_pnl_usd"] = round(daily_pnl, 8)
+    account["used_margin_usd"] = snapshot["used_margin_usd"]
+    account["available_margin_usd"] = snapshot["available_margin_usd"]
+    account["account_updated_at"] = now
     state["updated_at"] = now
     state["summary"] = {
         "open_count": len(state["open"]),
