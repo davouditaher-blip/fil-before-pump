@@ -8,6 +8,7 @@ so later performance can feed Wallet Quality and the real execution engine.
 from __future__ import annotations
 
 import json
+import fcntl
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -76,6 +77,20 @@ def _close(position: dict[str, Any], exit_price: float, reason: str, at: str) ->
 
 
 def update(
+    plans: list[dict[str, Any]],
+    current_prices: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    """Serialize paper-state updates so concurrent runs cannot overwrite each other."""
+    lock_path = STATE_FILE.with_name(STATE_FILE.name + ".lock")
+    with lock_path.open("a+", encoding="utf-8") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        try:
+            return _update_locked(plans, current_prices)
+        finally:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+
+def _update_locked(
     plans: list[dict[str, Any]],
     current_prices: dict[str, float] | None = None,
 ) -> dict[str, Any]:
