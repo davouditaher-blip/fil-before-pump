@@ -1,6 +1,6 @@
 # Paper account engine — implementation handoff (2026-12-02)
 
-Status: implementation committed on `feat/paper-account-engine`; CI validation pending. PR #9 targets `main` and includes the unmerged changes from PR #7 so CI validates the complete combined change set.
+Status: implementation and regression tests complete on `feat/paper-account-engine`. CI Sanity run `46781269526` passed, including `smoke_test.py` with the five new account-engine tests. PR #9 targets `main` and includes the unmerged changes from PR #7.
 
 ## What changed
 - `paper_trading.py` now has a versioned account ledger with 100 USDT initial equity, realized/unrealized net PnL, current equity, used/available margin, and UTC daily PnL.
@@ -11,7 +11,7 @@ Status: implementation committed on `feat/paper-account-engine`; CI validation p
 - Atomic state writes, corrupt-state refusal and file locking remain in place. `orders_enabled` remains false.
 
 ## Tests added
-Five smoke tests cover risk sizing/fees, net exit accounting, daily loss lock, 10-position cap/history retention, and legacy-history preservation. Existing paper tests remain in the smoke suite. CI result is pending.
+Five smoke tests cover risk sizing/fees, net exit accounting, daily loss lock, 10-position cap/history retention, and legacy-history preservation. Existing paper tests remain in the smoke suite. CI Sanity run `46781269526` completed successfully; the `smoke_test.py` step passed.
 
 ## Boundaries
 - No paper-trading state, trade history, GMGN archive, backups, or generated data artifacts were edited by these commits.
@@ -26,7 +26,7 @@ Five smoke tests cover risk sizing/fees, net exit accounting, daily loss lock, 1
 - `ad43db8650ed809ddd3160c0d7eacd4d64720096` — final assertions and TP2 test boundary.
 
 ## Next
-Wait for CI on PR #9, fix any failures, then verify the PR diff and hand off. Do not merge automatically: merging may trigger production workflows and data updates.
+Implementation and CI are complete. Keep PR #9 unmerged until the project owner chooses the integration point; merging may trigger production workflows and data updates. Do not merge automatically: merging may trigger production workflows and data updates.
 
 
 # Fil Before Pump — Autonomous Project Control
