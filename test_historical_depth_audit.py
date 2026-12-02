@@ -14,6 +14,7 @@ production decision logic.
 from __future__ import annotations
 
 import ast
+import gzip
 import hashlib
 import json
 import sys
@@ -338,10 +339,22 @@ class TestCommittedReportIntegrity(unittest.TestCase):
 
 
 class TestProtectedDatasetsUntouched(unittest.TestCase):
-    def test_protected_files_match_their_recorded_hashes(self):
-        for name, expected in PROTECTED.items():
-            actual = hda.file_md5(HERE / name)
-            self.assertEqual(actual, expected, f"{name} was modified")
+    def test_protected_archive_payload_matches_its_recorded_hash(self):
+        _history, actual, _size, _artifact = hda.read_primary_archive()
+        self.assertEqual(actual, SOURCE_MD5, "decompressed GMGN archive payload changed")
+
+    def test_depth_audit_loader_reads_gzip_when_raw_archive_is_absent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            raw = root / "gmgn_wallet_history.json"
+            compressed = root / "gmgn_wallet_history.json.gz"
+            payload = json.dumps({"wallet-a": [row("A", DAY, 1.0)]}).encode("utf-8")
+            compressed.write_bytes(gzip.compress(payload))
+            loaded, digest, size, artifact = hda.read_primary_archive(raw, compressed)
+            self.assertEqual(loaded["wallet-a"][0]["address"], "A")
+            self.assertEqual(digest, hashlib.md5(payload).hexdigest())
+            self.assertEqual(size, len(payload))
+            self.assertEqual(artifact, compressed.name)
 
     def test_the_registry_is_unmodified_by_the_audit(self):
         import proven_wallet_registry as pwr
