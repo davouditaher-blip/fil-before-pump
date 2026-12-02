@@ -1,6 +1,6 @@
 # Paper performance and history coverage — handoff (2026-12-02)
 
-Status: account-aware paper performance reporting implemented; compressed-archive support added to the read-only historical depth audit. Implementation complete; refreshed depth report committed; final CI validation pending. The old report was stale relative to the newer compressed archive and has now been regenerated from the current source.
+Status: account-aware paper performance reporting and compressed-archive historical depth audit implemented. Refreshed depth report committed. CI Sanity run `46785276296` passed on code commit `e72ee934b5a7481851899b7163858a7945a2fcee`.
 
 ## Paper performance reporting
 - `paper_performance.py` now counts profitability only from closed trades marked `accounting_status=ACCOUNTED`, using net USD PnL after entry and exit fees.
@@ -18,7 +18,7 @@ Status: account-aware paper performance reporting implemented; compressed-archiv
 ## Tests / CI
 - Added `test_paper_performance.py` for legacy separation, net-USD accounting, fees, profit factor, expectancy, account return, drawdown, invalid state rejection and atomic report output.
 - Added compressed archive loading coverage to `test_historical_depth_audit.py`.
-- CI now runs the two focused suites and verifies the refreshed depth report against the current raw/gzip archive. The regenerated report records 3,904 wallets, 335,415 rows, 25,791 assets, a 71.7911-day archive span, a 64.9276-day maximum asset span, and zero assets meeting the 90-day gate.
+- CI runs the two focused suites and verifies the refreshed depth report against the current raw/gzip archive. CI Sanity run `46785276296` passed, including reverse-discovery verification, all GMGN/history tests and the smoke suite. The regenerated report records 3,904 wallets, 335,415 rows, 25,791 assets, a 71.7911-day archive span, a 64.9276-day maximum asset span, and zero assets meeting the 90-day gate.
 
 ## Current measured blocker
 - The current compressed GMGN archive covers 71.7911 days overall; the widest asset history is 64.9276 days. The current snapshot contains 3,904 wallets, 335,415 rows and 25,791 unique assets. Zero assets meet the 90-day gate; the widest asset is still 25.0724 days short.
