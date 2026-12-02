@@ -1,6 +1,6 @@
 # Paper performance and history coverage — handoff (2026-12-02)
 
-Status: account-aware paper performance reporting implemented; compressed-archive support added to the read-only historical depth audit. CI validation pending.
+Status: account-aware paper performance reporting implemented; compressed-archive support added to the read-only historical depth audit. CI validation pending. CI exposed that the previously committed depth report is stale relative to the newer compressed archive; the audit is now being regenerated from the current source rather than trusting old counts.
 
 ## Paper performance reporting
 - `paper_performance.py` now counts profitability only from closed trades marked `accounting_status=ACCOUNTED`, using net USD PnL after entry and exit fees.
@@ -18,13 +18,13 @@ Status: account-aware paper performance reporting implemented; compressed-archiv
 ## Tests / CI
 - Added `test_paper_performance.py` for legacy separation, net-USD accounting, fees, profit factor, expectancy, account return, drawdown, invalid state rejection and atomic report output.
 - Added compressed archive loading coverage to `test_historical_depth_audit.py`.
-- CI now runs the two focused suites and verifies the committed depth report. Result pending.
+- CI now runs the two focused suites and regenerates the depth report from the current raw/gzip archive. The old committed report was generated against an older 182,588-row snapshot and failed the current-source digest check; its refresh is part of this stage. Result pending.
 
 ## Current measured blocker
-- The committed GMGN archive covers 8.9714 days overall; the widest asset history is 5.0628 days. Zero assets meet the 90-day gate.
+- The current compressed GMGN archive covers 71.7911 days overall; the widest asset history is 64.9276 days. The current snapshot contains 3,904 wallets, 335,415 rows and 25,791 unique assets. Zero assets meet the 90-day gate; the widest asset is still 25.0724 days short.
 - 17,271 assets were observed, 11,765 had at least two priced observations, and 2,215 wallets were present in the archive.
 - The supplemental portfolio-activity archives contain zero records in the committed audit. Cursor pagination is implemented in the backfill helper, but provider cursor support and 90-day retention remain unverified. The current workflow dispatches one wallet per run and the activity request has no explicit from/to date filter.
-- Existing paper state has 20 percentage-only closed trades and 6 legacy open positions, but no account ledger yet. Therefore those 20 trades cannot be used as account-level net PnL evidence. New account-aware performance sample remains zero until new accounted trades close.
+- The current repository snapshot has 20 percentage-only closed trades and 6 legacy open positions, but no account ledger yet. Therefore those 20 trades cannot be used as account-level net PnL evidence. New account-aware performance sample remains zero until new accounted trades close.
 
 ## Safety
 - `orders_enabled=false`; no live order execution.
