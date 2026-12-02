@@ -45,6 +45,13 @@ class GMGNBackfillTests(unittest.TestCase):
         )
         self.assertEqual([row["tx_hash"] for row in rows], ["earlier", "later"])
 
+    def test_trade_timestamp_precedes_collector_timestamp(self):
+        rows = b.merge_rows(
+            [{"tx_hash": "event-later", "timestamp": 900, "trade_timestamp": 200}],
+            [{"tx_hash": "event-earlier", "timestamp": 100, "trade_timestamp": 100}],
+        )
+        self.assertEqual([row["tx_hash"] for row in rows], ["event-earlier", "event-later"])
+
     def test_legacy_shapes(self):
         self.assertEqual(b.extract_rows_cursor({"list": [{"id": "1"}]})[0], [{"id": "1"}])
         self.assertEqual(b.extract_rows_cursor({"data": {"activities": [{"id": "2"}]}})[0], [{"id": "2"}])

@@ -8,6 +8,7 @@ so later performance can feed Wallet Quality and the real execution engine.
 from __future__ import annotations
 
 import json
+import fcntl
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -33,21 +34,29 @@ def _load() -> dict[str, Any]:
         return {"mode": "PAPER_ONLY", "open": [], "closed": []}
     try:
         data = json.loads(STATE_FILE.read_text(encoding="utf-8"))
-        if isinstance(data, dict):
-            data.setdefault("mode", "PAPER_ONLY")
-            data.setdefault("open", [])
-            data.setdefault("closed", [])
-            return data
-    except Exception as exc:
-        print(f"paper trading state warning: {exc}")
-    return {"mode": "PAPER_ONLY", "open": [], "closed": []}
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError(
+            f"refusing to overwrite unreadable paper-trading state: {STATE_FILE}"
+        ) from exc
+    if not isinstance(data, dict):
+        raise RuntimeError("refusing to overwrite paper-trading state with a non-object root")
+    data.setdefault("mode", "PAPER_ONLY")
+    data.setdefault("open", [])
+    data.setdefault("closed", [])
+    if data.get("mode") != "PAPER_ONLY" or data.get("orders_enabled") is True:
+        raise RuntimeError("refusing to load a non-paper or execution-enabled trading state")
+    if not isinstance(data.get("open"), list) or not isinstance(data.get("closed"), list):
+        raise RuntimeError("refusing to overwrite paper-trading state with invalid open/closed collections")
+    return data
 
 
 def _save(state: dict[str, Any]) -> None:
     state["closed"] = state.get("closed", [])[-MAX_HISTORY:]
-    STATE_FILE.write_text(
+    temporary = STATE_FILE.with_name(STATE_FILE.name + ".tmp")
+    temporary.write_text(
         json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8"
     )
+    temporary.replace(STATE_FILE)
 
 
 def _close(position: dict[str, Any], exit_price: float, reason: str, at: str) -> None:
@@ -67,8 +76,27 @@ def _close(position: dict[str, Any], exit_price: float, reason: str, at: str) ->
     )
 
 
-def update(plans: list[dict[str, Any]]) -> dict[str, Any]:
+def update(
+    plans: list[dict[str, Any]],
+    current_prices: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    """Serialize paper-state updates so concurrent runs cannot overwrite each other."""
+    lock_path = STATE_FILE.with_name(STATE_FILE.name + ".lock")
+    with lock_path.open("a+", encoding="utf-8") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        try:
+            return _update_locked(plans, current_prices)
+        finally:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+
+def _update_locked(
+    plans: list[dict[str, Any]],
+    current_prices: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    """Update existing paper positions from live futures prices, even when a symbol is no longer a candidate."""
     state = _load()
+    current_prices = {str(k).upper(): _num(v) for k, v in (current_prices or {}).items()}
     now = _now()
     by_symbol = {
         str(p.get("symbol") or "").upper(): p
@@ -80,7 +108,7 @@ def update(plans: list[dict[str, Any]]) -> dict[str, Any]:
     for pos in state["open"]:
         symbol = str(pos.get("symbol") or "").upper()
         plan = by_symbol.get(symbol)
-        current = _num((plan or {}).get("price_usd"))
+        current = current_prices.get(symbol, 0.0) or _num((plan or {}).get("price_usd"))
         if current <= 0:
             pos["last_seen_at"] = now
             still_open.append(pos)

@@ -67,10 +67,10 @@ def identity(row):
     chain=str(row.get("chain") or "").lower()
     address=str(row.get("token_address") or row.get("base_address") or row.get("address") or token.get("address") or "")
     if chain in ("bsc","base","eth"): address=address.lower()
-    return ("fallback",str(row.get("timestamp") or row.get("trade_timestamp") or ""),str(row.get("side") or row.get("event_type") or row.get("type") or "").lower(),address,str(row.get("cost_usd") or row.get("buy_cost_usd") or row.get("amount_usd") or ""))
+    return ("fallback",str(row.get("trade_timestamp") or row.get("timestamp") or ""),str(row.get("side") or row.get("event_type") or row.get("type") or "").lower(),address,str(row.get("cost_usd") or row.get("buy_cost_usd") or row.get("amount_usd") or ""))
 
 def _sort_timestamp(row):
-    value=row.get("timestamp") or row.get("trade_timestamp") or 0
+    value=row.get("trade_timestamp") or row.get("timestamp") or 0
     try:
         number=int(float(value))
     except (TypeError,ValueError):

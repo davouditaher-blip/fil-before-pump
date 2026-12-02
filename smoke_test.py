@@ -1,4 +1,9 @@
 """Deterministic smoke tests for the wallet-first Fil Before Pump pipeline."""
+import json
+import tempfile
+from pathlib import Path
+
+import paper_trading
 import scanner
 from scanner import is_primary_crypto_asset, wallet_conviction_signals
 from scanner import apply_wallet_radar_signals, apply_wallet_cluster_signals
@@ -1080,7 +1085,52 @@ def test_goldrush_retries_a_transient_failure_before_giving_up():
         scanner.time.sleep = original_sleep
 
 
+def test_corrupt_paper_state_is_never_overwritten():
+    original_path = paper_trading.STATE_FILE
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            paper_trading.STATE_FILE = Path(directory) / "paper_trades.json"
+            corrupted = "{broken-json"
+            paper_trading.STATE_FILE.write_text(corrupted, encoding="utf-8")
+            try:
+                paper_trading.update([], current_prices={})
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError("corrupt paper state must stop the update")
+            assert paper_trading.STATE_FILE.read_text(encoding="utf-8") == corrupted
+    finally:
+        paper_trading.STATE_FILE = original_path
+
+
+def test_paper_positions_update_from_futures_prices_without_candidate():
+    original_path = paper_trading.STATE_FILE
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            paper_trading.STATE_FILE = Path(directory) / "paper_trades.json"
+            state = {
+                "mode": "PAPER_ONLY",
+                "open": [{
+                    "id": "PT-LINK-TEST", "symbol": "LINK", "status": "OPEN",
+                    "entry_price": 100.0, "stop_price": 97.0,
+                    "take_profit_1_price": 106.0, "take_profit_2_price": 110.0,
+                }],
+                "closed": [],
+            }
+            paper_trading.STATE_FILE.write_text(json.dumps(state), encoding="utf-8")
+            updated = paper_trading.update([], current_prices={"LINK": 96.0})
+            assert (Path(directory) / "paper_trades.json.lock").exists()
+            assert len(updated["open"]) == 0
+            assert len(updated["closed"]) == 1
+            assert updated["closed"][0]["exit_reason"] == "STOP_LOSS"
+            assert updated["summary"]["orders_enabled"] is False
+    finally:
+        paper_trading.STATE_FILE = original_path
+
+
 if __name__ == "__main__":
+    test_corrupt_paper_state_is_never_overwritten()
+    test_paper_positions_update_from_futures_prices_without_candidate()
     test_asset_exclusions()
     test_trade_plan_is_deterministic_and_paper_only()
     test_watch_plans_never_enter_paper_execution()

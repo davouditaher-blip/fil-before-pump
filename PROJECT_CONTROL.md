@@ -38,7 +38,41 @@ Primary integration target:
 - Preserve Telegram Persian-friendly reporting and 30-minute shared-wallet intelligence.
 - No live order execution.
 
-## Current task state
+## Current task state — 2026-12-02
+
+Status: GMGN event-time, futures execution-price, and paper-state safety corrections implemented; CI Sanity passed on the code changes.
+
+Branch: `fix/gmgn-trade-timestamp`
+Pull request: #7 — Harden GMGN timing and paper-trading price/state handling
+Validated code commit: `a1be0161440833fec5b1fd6c96a11a0584ff9463`
+CI: GitHub Actions `CI Sanity`, run 212 — success.
+
+Changed files:
+- `gmgn_layer.py`: prefer provider `trade_timestamp` when choosing the latest GMGN event and persisting event time.
+- `scanner.py`: use event time consistently for history ordering, wallet reputation and shared-wallet status; use Binance/Bybit/Gate perpetual-futures last price for `price_usd`; send the full futures price map to paper position updates.
+- `wallet_trade_backfill.py`: prefer `trade_timestamp` for fallback identity and event ordering.
+- `paper_trading.py`: update open positions even when not current candidates; serialize state updates with a lock; refuse corrupt or execution-enabled state; save atomically.
+- Regression tests added to `test_gmgn_update_history.py`, `test_wallet_trade_backfill.py`, and `smoke_test.py`.
+
+Validation:
+- CI Sanity passed, including syntax checks, compressed GMGN archive audit, reverse historical discovery determinism/verification, GMGN and wallet-history tests, backfill tests, and smoke tests.
+- No history JSON, compressed GMGN archive, paper-trade artifact, or backup was modified by this implementation.
+- No scanner or scheduled production workflow was manually run.
+- Live order execution remains disabled; no exchange orders were sent.
+
+Current blockers before real trading:
+1. Latest stored paper results: 20 closed trades, 4 wins, 16 losses (20% win rate), mean recorded return -2.193%; 6 positions remain open. This is not evidence of profitability.
+2. Last readiness artifact: 141 candidates, only 1 `PAPER_READY`.
+3. Reverse historical discovery's 90-day gate produced 0 eligible assets. Observed asset-history maximum was 64.9276 days; the ungated diagnostic is measurement-only and does not qualify as proof.
+4. The paper simulator still needs a complete account-level model (equity, position sizing, fees, daily loss limits, and performance accounting) before its results can be trusted for live-readiness. Current readiness risk settings remain 1% account risk, 3% stop, 6%/10% targets, and leverage cap 3; the simulator's existing PnL model does not yet fully model those account-level constraints.
+5. Provider-side 90-day history depth is not demonstrated. The manual GMGN backfill supports cursor pagination, but the live scan path and a one-wallet manual backfill do not by themselves establish broad, complete 90-day coverage.
+
+Next task:
+- Build and validate the full account-level paper risk/performance model without resetting or rewriting existing paper history.
+- Then expand and verify historical wallet/asset coverage to at least 90 days before reconsidering live execution.
+
+## Previous task state archive — Confluence scale
+
 Status: CONFLUENCE SCALE MADE HONEST — PAPER_READY IS NOW REACHABLE
 Stage commit: see the commit titled "Make the confluence scale honest so paper-ready is reachable".
 
