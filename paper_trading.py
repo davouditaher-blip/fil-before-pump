@@ -33,21 +33,29 @@ def _load() -> dict[str, Any]:
         return {"mode": "PAPER_ONLY", "open": [], "closed": []}
     try:
         data = json.loads(STATE_FILE.read_text(encoding="utf-8"))
-        if isinstance(data, dict):
-            data.setdefault("mode", "PAPER_ONLY")
-            data.setdefault("open", [])
-            data.setdefault("closed", [])
-            return data
-    except Exception as exc:
-        print(f"paper trading state warning: {exc}")
-    return {"mode": "PAPER_ONLY", "open": [], "closed": []}
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError(
+            f"refusing to overwrite unreadable paper-trading state: {STATE_FILE}"
+        ) from exc
+    if not isinstance(data, dict):
+        raise RuntimeError("refusing to overwrite paper-trading state with a non-object root")
+    data.setdefault("mode", "PAPER_ONLY")
+    data.setdefault("open", [])
+    data.setdefault("closed", [])
+    if data.get("mode") != "PAPER_ONLY" or data.get("orders_enabled") is True:
+        raise RuntimeError("refusing to load a non-paper or execution-enabled trading state")
+    if not isinstance(data.get("open"), list) or not isinstance(data.get("closed"), list):
+        raise RuntimeError("refusing to overwrite paper-trading state with invalid open/closed collections")
+    return data
 
 
 def _save(state: dict[str, Any]) -> None:
     state["closed"] = state.get("closed", [])[-MAX_HISTORY:]
-    STATE_FILE.write_text(
+    temporary = STATE_FILE.with_name(STATE_FILE.name + ".tmp")
+    temporary.write_text(
         json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8"
     )
+    temporary.replace(STATE_FILE)
 
 
 def _close(position: dict[str, Any], exit_price: float, reason: str, at: str) -> None:
