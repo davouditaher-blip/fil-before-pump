@@ -34,11 +34,6 @@ REGISTRY = HERE / "proven_wallet_registry.json"
 DAY = 86_400
 REAL_HISTORY, REAL_SOURCE_MD5, REAL_SOURCE_BYTES, REAL_SOURCE_ARTIFACT = hda.read_primary_archive()
 
-#: MD5 of every dataset and registry the audit must leave untouched.
-PROTECTED = {
-    "gmgn_wallet_history.json": SOURCE_MD5,
-}
-
 
 def row(address, ts, price, chain="eth", side="buy"):
     return {
