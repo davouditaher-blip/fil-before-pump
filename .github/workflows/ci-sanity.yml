@@ -24,6 +24,12 @@ jobs:
       - run: python historical_depth_audit.py --verify
       - run: python -m unittest -v test_historical_depth_audit.py
       - run: python -m unittest -v test_paper_performance.py
+      - name: Build current account-aware paper performance report
+        run: |
+          python paper_performance.py
+          echo "PAPER_PERFORMANCE_JSON_BEGIN"
+          cat paper_performance.json
+          echo "PAPER_PERFORMANCE_JSON_END"
       - run: python reverse_historical_discovery.py
       - run: python reverse_historical_discovery.py --verify
       - run: python -m unittest -v test_wallet_trade_backfill.py
