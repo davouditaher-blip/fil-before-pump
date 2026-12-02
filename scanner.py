@@ -673,6 +673,15 @@ def candles(symbol, interval, limit=220):
 FUTURES_HISTORY_FILE = Path("futures_volume_history.json")
 
 
+def futures_execution_price(ticker):
+    """Return a positive perpetual-futures last price; never fall back to spot."""
+    try:
+        price = float((ticker or {}).get("price") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    return price if price > 0 else 0.0
+
+
 def futures_tickers():
     out = {}
     sources = {}
@@ -2427,7 +2436,7 @@ def main():
     for coin in coins:
         symbol = str(coin.get("symbol") or "").upper()
         pair = f"{symbol}USDT"
-        if symbol and is_primary_crypto_asset(coin) and pair in futures_universe and pair in ftickers and ftickers[pair]["volume"] > 0:
+        if symbol and is_primary_crypto_asset(coin) and pair in futures_universe and pair in ftickers and ftickers[pair]["volume"] > 0 and futures_execution_price(ftickers[pair]) > 0:
             eligible_pairs.append(pair)
 
     # Backfill history on the SAME exchange selected by the live ticker.
@@ -2445,7 +2454,7 @@ def main():
         symbol = coin.get("symbol", "")
         pair = f"{str(symbol).upper()}USDT"
         ticker = ftickers.get(pair)
-        if not symbol or not ticker or ticker["volume"] <= 0:
+        if not symbol or not ticker or ticker["volume"] <= 0 or futures_execution_price(ticker) <= 0:
             continue
         if not is_primary_crypto_asset(coin) or pair not in futures_universe:
             continue
@@ -2478,7 +2487,7 @@ def main():
             "score": score,
             "reasons": reasons,
             "stage": stage,
-            "price_usd": float(q.get("price") or 0),
+            "price_usd": futures_execution_price(ticker),
             "vol_changes": changes,
             "current_volume": ticker["volume"],
             "tech": {},
