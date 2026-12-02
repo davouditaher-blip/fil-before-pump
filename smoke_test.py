@@ -1119,6 +1119,7 @@ def test_paper_positions_update_from_futures_prices_without_candidate():
             }
             paper_trading.STATE_FILE.write_text(json.dumps(state), encoding="utf-8")
             updated = paper_trading.update([], current_prices={"LINK": 96.0})
+            assert (Path(directory) / "paper_trades.json.lock").exists()
             assert len(updated["open"]) == 0
             assert len(updated["closed"]) == 1
             assert updated["closed"][0]["exit_reason"] == "STOP_LOSS"
