@@ -1,3 +1,34 @@
+# Paper account engine — implementation handoff (2026-12-02)
+
+Status: implementation and regression tests complete on `feat/paper-account-engine`. CI Sanity run `46781269526` passed, including `smoke_test.py` with the five new account-engine tests. PR #9 targets `main` and includes the unmerged changes from PR #7.
+
+## What changed
+- `paper_trading.py` now has a versioned account ledger with 100 USDT initial equity, realized/unrealized net PnL, current equity, used/available margin, and UTC daily PnL.
+- New positions are sized from a 1% account-risk budget. Quantity calculation includes the stop-price loss plus entry and stop-exit taker fees; leverage is capped at 3x and margin availability is enforced.
+- Entry fees are debited when a position opens; gross PnL and exit fees are booked when it closes. Closed records expose gross PnL, both fees, and net PnL.
+- New entries are blocked at a 3 USDT daily account loss and the open-position cap is 10.
+- The closed ledger is no longer truncated. Existing closed trades are retained unchanged. Existing unsized positions are not assigned invented quantities or retroactive fees; when closed they are marked `LEGACY_UNSIZED` and excluded from account PnL.
+- Atomic state writes, corrupt-state refusal and file locking remain in place. `orders_enabled` remains false.
+
+## Tests added
+Five smoke tests cover risk sizing/fees, net exit accounting, daily loss lock, 10-position cap/history retention, and legacy-history preservation. Existing paper tests remain in the smoke suite. CI Sanity run `46781269526` completed successfully; the `smoke_test.py` step passed.
+
+## Boundaries
+- No paper-trading state, trade history, GMGN archive, backups, or generated data artifacts were edited by these commits.
+- No scanner or production workflow was manually run.
+- No live order was sent or enabled.
+- The branch includes the unmerged GMGN/futures changes from PR #7. PR #8 was closed after its base-branch change did not start CI; PR #9 is the active review.
+
+## Commits
+- `7d86121c257c04c484745cd8f80e552e4d0655f8` — account-level paper simulator.
+- `6349db62dbdf9faf60d5f03028d78bceb0713303` — persist account equity/margin snapshot.
+- `73d010c0c6bdb4fcaf4c7054ab20a67a16ad548d` — account-engine regression tests.
+- `ad43db8650ed809ddd3160c0d7eacd4d64720096` — final assertions and TP2 test boundary.
+
+## Next
+Implementation and CI are complete. Keep PR #9 unmerged until the project owner chooses the integration point; merging may trigger production workflows and data updates. Do not merge automatically: merging may trigger production workflows and data updates.
+
+
 # Fil Before Pump — Autonomous Project Control
 
 ## Authority
@@ -38,7 +69,41 @@ Primary integration target:
 - Preserve Telegram Persian-friendly reporting and 30-minute shared-wallet intelligence.
 - No live order execution.
 
-## Current task state
+## Current task state — 2026-12-02
+
+Status: GMGN event-time, futures execution-price, and paper-state safety corrections implemented; CI Sanity passed on the code changes.
+
+Branch: `fix/gmgn-trade-timestamp`
+Pull request: #7 — Harden GMGN timing and paper-trading price/state handling
+Validated code commit: `a1be0161440833fec5b1fd6c96a11a0584ff9463`
+CI: GitHub Actions `CI Sanity`, run 212 — success.
+
+Changed files:
+- `gmgn_layer.py`: prefer provider `trade_timestamp` when choosing the latest GMGN event and persisting event time.
+- `scanner.py`: use event time consistently for history ordering, wallet reputation and shared-wallet status; use Binance/Bybit/Gate perpetual-futures last price for `price_usd`; send the full futures price map to paper position updates.
+- `wallet_trade_backfill.py`: prefer `trade_timestamp` for fallback identity and event ordering.
+- `paper_trading.py`: update open positions even when not current candidates; serialize state updates with a lock; refuse corrupt or execution-enabled state; save atomically.
+- Regression tests added to `test_gmgn_update_history.py`, `test_wallet_trade_backfill.py`, and `smoke_test.py`.
+
+Validation:
+- CI Sanity passed, including syntax checks, compressed GMGN archive audit, reverse historical discovery determinism/verification, GMGN and wallet-history tests, backfill tests, and smoke tests.
+- No history JSON, compressed GMGN archive, paper-trade artifact, or backup was modified by this implementation.
+- No scanner or scheduled production workflow was manually run.
+- Live order execution remains disabled; no exchange orders were sent.
+
+Current blockers before real trading:
+1. Latest stored paper results: 20 closed trades, 4 wins, 16 losses (20% win rate), mean recorded return -2.193%; 6 positions remain open. This is not evidence of profitability.
+2. Last readiness artifact: 141 candidates, only 1 `PAPER_READY`.
+3. Reverse historical discovery's 90-day gate produced 0 eligible assets. Observed asset-history maximum was 64.9276 days; the ungated diagnostic is measurement-only and does not qualify as proof.
+4. The paper simulator still needs a complete account-level model (equity, position sizing, fees, daily loss limits, and performance accounting) before its results can be trusted for live-readiness. Current readiness risk settings remain 1% account risk, 3% stop, 6%/10% targets, and leverage cap 3; the simulator's existing PnL model does not yet fully model those account-level constraints.
+5. Provider-side 90-day history depth is not demonstrated. The manual GMGN backfill supports cursor pagination, but the live scan path and a one-wallet manual backfill do not by themselves establish broad, complete 90-day coverage.
+
+Next task:
+- Build and validate the full account-level paper risk/performance model without resetting or rewriting existing paper history.
+- Then expand and verify historical wallet/asset coverage to at least 90 days before reconsidering live execution.
+
+## Previous task state archive — Confluence scale
+
 Status: CONFLUENCE SCALE MADE HONEST — PAPER_READY IS NOW REACHABLE
 Stage commit: see the commit titled "Make the confluence scale honest so paper-ready is reachable".
 
