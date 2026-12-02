@@ -2,18 +2,18 @@
   "classification": {
     "A_data_actually_present": {
       "definition": "Trades and observations stored in this repository now.",
-      "real_span_days": 8.9714,
-      "reconstructed_rows": 182588,
-      "unique_assets": 17271,
-      "unique_wallets": 2215,
-      "wallets_with_repeated_activity": 2073
+      "real_span_days": 71.7911,
+      "reconstructed_rows": 335415,
+      "unique_assets": 25791,
+      "unique_wallets": 3904,
+      "wallets_with_repeated_activity": 3559
     },
     "B_data_theoretically_discoverable": {
       "caveat": "Derived from an archive under ten days wide; treat as a measurement of the shortfall, not as evidence of edge.",
       "definition": "What the present archive could yield if the history gate were removed. Measured, real, but not yet trustworthy at this width.",
-      "plus20_events": 11193,
-      "wallets_observed_before_moves": 1667,
-      "wallets_with_repeated_independent_events": 1382
+      "plus20_events": 14395,
+      "wallets_observed_before_moves": 2543,
+      "wallets_with_repeated_independent_events": 1864
     },
     "C_data_eligible_under_current_90d_gate": {
       "assets_eligible": 0,
@@ -33,14 +33,14 @@
       "generated_at"
     ],
     "note": "generated_at is the only wall-clock field, so rebuilding from unchanged files reproduces payload_sha256 exactly.",
-    "payload_sha256": "c8e57edac6bfdbe440bc00ab1ca474e12064fb6856ed2aabb4d913b2b85755fb"
+    "payload_sha256": "760316a77608c9503a8b5c93d86820a210822b69944317cb9c31a19148c46b0b"
   },
   "eligibility_under_current_gate": {
     "assets_eligible": 0,
-    "assets_rejected_short_history": 17271,
-    "assets_scanned": 17271,
-    "assets_with_priced_history": 11765,
-    "exact_cause": "Every one of the 17271 assets is shorter than 90 days of observed price history. The longest is 5.0628 days and the whole archive spans 8.9714 days, so no asset can reach the 90-day requirement from data on disk. Rejection is a function of archive width, independent of trade count: an asset with many observations in a short window still fails.",
+    "assets_rejected_short_history": 25791,
+    "assets_scanned": 25791,
+    "assets_with_priced_history": 16895,
+    "exact_cause": "Every one of the 25791 assets is shorter than 90 days of observed price history. The longest is 64.9276 days and the whole archive spans 71.7911 days, so no asset can reach the 90-day requirement from data on disk. Rejection is a function of archive width, independent of trade count: an asset with many observations in a short window still fails.",
     "gate_days": 90,
     "gate_location": "reverse_historical_discovery.MIN_ASSET_HISTORY_DAYS",
     "gate_modified_by_this_audit": false
@@ -51,15 +51,15 @@
     "eligible_assets_at_365d": 0,
     "eligible_assets_at_90d": 0,
     "gate_is_satisfiable_from_data_present": false,
-    "max_possible_asset_span_from_this_archive_days": 8.9714,
-    "primary_archive_span_days": 8.9714,
-    "widening_window_rationale": "The gate cannot be satisfied at 90d, 180d or 365d because the primary archive is only 8.97 days wide in total. A wider window is strictly harder to satisfy than a narrower one, so relaxing the gate downward would admit assets, but raising it to 180d or 365d cannot admit anything and would still yield zero. The constraint is missing history, not a mis-set threshold.",
+    "max_possible_asset_span_from_this_archive_days": 71.7911,
+    "primary_archive_span_days": 71.7911,
+    "widening_window_rationale": "The gate cannot be satisfied at 90d, 180d or 365d because the primary archive is only 71.79 days wide in total. A wider window is strictly harder to satisfy than a narrower one, so relaxing the gate downward would admit assets, but raising it to 180d or 365d cannot admit anything and would still yield zero. The constraint is missing history, not a mis-set threshold.",
     "widening_window_would_help": false,
-    "widest_asset_span_days": 5.0628,
-    "widest_secondary_dataset_span_days": 22.0,
-    "widest_wallet_span_days": 8.1297
+    "widest_asset_span_days": 64.9276,
+    "widest_secondary_dataset_span_days": 85.0,
+    "widest_wallet_span_days": 71.2886
   },
-  "generated_at": "2026-10-01T00:48:09.167293+00:00",
+  "generated_at": "2026-12-02T01:07:47.581806+00:00",
   "limitations": {
     "archive_width_bounds_every_widow": "No asset's measured span can exceed the whole archive's span. The primary archive is under ten days wide, so no asset inside it can satisfy a 90, 180 or 365 day requirement regardless of trade count.",
     "counts_are_observed_not_verified_externally": "Row and wallet counts are as stored on disk. This audit does not re-query any provider to confirm them.",
@@ -109,11 +109,11 @@
         "status": "candidate_only"
       }
     ],
-    "gap_in_days_for_widest_asset": 84.9372,
+    "gap_in_days_for_widest_asset": 25.0724,
     "no_provider_added_by_this_audit": true,
-    "required_for_180d_days": 174.9372,
-    "required_for_365d_days": 359.9372,
-    "required_for_90d_days": 84.9372,
+    "required_for_180d_days": 115.0724,
+    "required_for_365d_days": 300.0724,
+    "required_for_90d_days": 25.0724,
     "what_is_missing": "Per-asset observed trade prices sampled across at least 90 days. Concretely: many more months of historical wallet trade rows per asset, not more wallets or more trades inside the current window."
   },
   "mode": "HISTORICAL_DEPTH_AUDIT_READ_ONLY",
@@ -127,18 +127,18 @@
     "interpretation": "The ungated diagnostic and the gated deliverable differ only in the per-asset history requirement. Ungated, the same archive yields real +20% moves and real wallets who entered before them. Gated, the population is empty because no asset has enough history, not because no pre-move behaviour exists. The evidence of behaviour is present; the eligibility to act on it is not.",
     "ungated_diagnostic": {
       "asset_history_span_days": {
-        "max": 5.0628,
-        "p50": 0.0023,
-        "p90": 1.6182,
-        "p99": 4.6974
+        "max": 64.9276,
+        "p50": 0.0022,
+        "p90": 7.6919,
+        "p99": 59.2229
       },
-      "assets_scanned": 17271,
-      "candidate_count": 1667,
-      "plus20_events": 11193,
+      "assets_scanned": 25791,
+      "candidate_count": 2543,
+      "plus20_events": 14395,
       "purpose": "measurement only: the same algorithm with the asset-history gate removed, to quantify how much history is missing. Not a deliverable.",
       "required_days": 90,
-      "wallets_observed_before_moves": 1667,
-      "wallets_with_repeated_independent_events": 1382
+      "wallets_observed_before_moves": 2543,
+      "wallets_with_repeated_independent_events": 1864
     }
   },
   "provenance": {
@@ -146,8 +146,8 @@
     "discovery_artifact": "reverse_historical_discovery.json",
     "gate_mutated": false,
     "primary_archive": "gmgn_wallet_history.json",
-    "primary_archive_bytes": 104839390,
-    "primary_archive_md5": "ef1e23b980ae3b4cb0ad239267cbbae4",
+    "primary_archive_bytes": 209705802,
+    "primary_archive_md5": "da2f14803fd286dfd695358e4c1c12be",
     "production_logic_mutated": false,
     "registry_mutated": false,
     "registry_read_only_reference": "proven_wallet_registry.json"
@@ -155,68 +155,67 @@
   "schema_version": 1,
   "sources": {
     "primary": {
-      "archive_span_days": 8.9714,
+      "archive_span_days": 71.7911,
       "artifact": "gmgn_wallet_history.json",
       "asset_span_buckets": {
         "at_least_180d": 0,
         "at_least_365d": 0,
         "at_least_90d": 0,
-        "measured_count": 11765,
+        "measured_count": 16895,
         "none_at_90d": true,
         "older_than_365d": 0
       },
       "asset_span_days_percentiles": {
-        "max": 5.0628,
+        "max": 64.9276,
         "min": 0.0,
-        "p50": 0.0023,
-        "p90": 1.6182,
-        "p99": 4.6974
+        "p50": 0.0022,
+        "p90": 7.6919,
+        "p99": 59.2229
       },
-      "assets_with_two_or_more_observations": 11765,
+      "assets_with_two_or_more_observations": 16895,
       "coverage_by_chain_assets": {
-        "(none)": 10944,
-        "base": 50,
-        "bsc": 2113,
-        "eth": 1046,
-        "sol": 3118
+        "base": 343,
+        "bsc": 8652,
+        "eth": 3226,
+        "sol": 13570
       },
       "coverage_by_chain_rows": {
-        "": 123184,
-        "base": 290,
-        "bsc": 19586,
-        "eth": 20223,
-        "sol": 19305
+        "": 119171,
+        "base": 1314,
+        "bsc": 71828,
+        "eth": 69504,
+        "sol": 73598
       },
       "earliest_event_iso": "2026-09-21T04:48:21+00:00",
       "earliest_event_ts": 1789966101,
-      "latest_event_iso": "2026-09-30T04:07:08+00:00",
-      "latest_event_ts": 1790741228,
+      "latest_event_iso": "2026-12-01T23:47:32+00:00",
+      "latest_event_ts": 1796168852,
       "provider": "gmgn",
       "provider_field_populated": 0,
       "provider_note": "No row carries a 'source' field, so provider attribution is by file of origin (gmgn) rather than by row. Recorded rather than guessed.",
-      "reconstructed_rows": 182588,
-      "rows_with_price": 163401,
-      "rows_with_trade_timestamp": 112071,
-      "rows_without_trade_timestamp": 70517,
-      "unique_assets": 17271,
-      "unique_wallets": 2215,
+      "reconstructed_rows": 335415,
+      "rows_with_price": 320204,
+      "rows_with_trade_timestamp": 263879,
+      "rows_without_trade_timestamp": 71536,
+      "unique_assets": 25791,
+      "unique_wallets": 3904,
       "wallet_span_buckets": {
         "at_least_180d": 0,
         "at_least_365d": 0,
         "at_least_90d": 0,
-        "measured_count": 2215,
+        "measured_count": 3904,
         "none_at_90d": true,
         "older_than_365d": 0
       },
       "wallet_span_days_percentiles": {
-        "max": 8.1297,
+        "max": 71.2886,
         "min": 0.0,
-        "p50": 5.9818,
-        "p90": 7.8631,
-        "p99": 8.1038
+        "p50": 21.3333,
+        "p90": 66.4324,
+        "p99": 70.4086
       },
-      "wallets_with_at_least_three_rows": 1971,
-      "wallets_with_repeated_activity": 2073
+      "wallets_with_at_least_three_rows": 3276,
+      "wallets_with_repeated_activity": 3559
     },
     "secondary": [
       {
@@ -224,8 +223,8 @@
         "earliest_iso": "2026-09-23T00:45:24+00:00",
         "earliest_ts": 1790124324,
         "kind": "holdings_snapshot_per_wallet",
-        "latest_iso": "2026-09-30T00:08:39+00:00",
-        "latest_ts": 1790726919,
+        "latest_iso": "2026-12-01T12:04:46+00:00",
+        "latest_ts": 1796126686,
         "present": true,
         "readable": true,
         "span_buckets": {
@@ -236,19 +235,19 @@
           "none_at_90d": true,
           "older_than_365d": 0
         },
-        "span_days": 6.9745,
+        "span_days": 69.4718,
         "substitution_note": "Measured for depth only. Not established as a per-asset wallet trade history, so it is not counted as a source of the missing coverage.",
-        "timestamps_found": 342750,
-        "top_level_entries": 7790,
+        "timestamps_found": 343651,
+        "top_level_entries": 7920,
         "usable_as_wallet_trade_history": false
       },
       {
         "artifact": "wallet_events.json",
-        "earliest_iso": "2026-09-28T19:10:33+00:00",
-        "earliest_ts": 1790622633,
+        "earliest_iso": "2026-09-28T20:08:40+00:00",
+        "earliest_ts": 1790626120,
         "kind": "wallet_activity_events",
-        "latest_iso": "2026-09-30T00:08:30+00:00",
-        "latest_ts": 1790726910,
+        "latest_iso": "2026-12-01T12:04:31+00:00",
+        "latest_ts": 1796126671,
         "present": true,
         "readable": true,
         "span_buckets": {
@@ -259,7 +258,7 @@
           "none_at_90d": true,
           "older_than_365d": 0
         },
-        "span_days": 1.2069,
+        "span_days": 63.6638,
         "substitution_note": "Measured for depth only. Not established as a per-asset wallet trade history, so it is not counted as a source of the missing coverage.",
         "timestamps_found": 5000,
         "top_level_entries": 5000,
@@ -270,8 +269,8 @@
         "earliest_iso": "2026-09-23T02:35:47+00:00",
         "earliest_ts": 1790130947,
         "kind": "forward_only_replay_observations",
-        "latest_iso": "2026-09-30T02:07:23+00:00",
-        "latest_ts": 1790734043,
+        "latest_iso": "2026-11-30T23:15:23+00:00",
+        "latest_ts": 1796080523,
         "present": true,
         "readable": true,
         "span_buckets": {
@@ -282,9 +281,9 @@
           "none_at_90d": true,
           "older_than_365d": 0
         },
-        "span_days": 6.9803,
+        "span_days": 68.8608,
         "substitution_note": "Measured for depth only. Not established as a per-asset wallet trade history, so it is not counted as a source of the missing coverage.",
-        "timestamps_found": 1354,
+        "timestamps_found": 2334,
         "top_level_entries": 11,
         "usable_as_wallet_trade_history": false
       },
@@ -293,8 +292,8 @@
         "earliest_iso": "2026-09-07T00:00:00+00:00",
         "earliest_ts": 1788739200,
         "kind": "exchange_futures_volume_and_price",
-        "latest_iso": "2026-09-29T00:00:00+00:00",
-        "latest_ts": 1790640000,
+        "latest_iso": "2026-12-01T00:00:00+00:00",
+        "latest_ts": 1796083200,
         "present": true,
         "readable": true,
         "span_buckets": {
@@ -305,10 +304,10 @@
           "none_at_90d": true,
           "older_than_365d": 0
         },
-        "span_days": 22.0,
+        "span_days": 85.0,
         "substitution_note": "Measured for depth only. Not established as a per-asset wallet trade history, so it is not counted as a source of the missing coverage.",
-        "timestamps_found": 11601,
-        "top_level_entries": 525,
+        "timestamps_found": 11819,
+        "top_level_entries": 531,
         "usable_as_wallet_trade_history": false
       },
       {
@@ -341,8 +340,8 @@
     "365d_supported_by_data_present": false,
     "90d_supported_by_data_present": false,
     "any_window_at_or_above_90d_supported": false,
-    "conclusion": "No. A 180d or 365d run is not technically supported by data already present, and cannot become supported by any change to the gate. Both require history the repository does not hold: the widest asset spans 5.0628 days and the archive itself 8.9714 days.",
-    "maximum_window_supportable_by_current_data_days": 8.9714,
+    "conclusion": "No. A 180d or 365d run is not technically supported by data already present, and cannot become supported by any change to the gate. Both require history the repository does not hold: the widest asset spans 64.9276 days and the archive itself 71.7911 days.",
+    "maximum_window_supportable_by_current_data_days": 71.7911,
     "older_than_365d_present": false
   }
 }

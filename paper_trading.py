@@ -1,91 +1,234 @@
-"""Paper-trading simulator for Fil Before Pump.
+"""Account-level paper trading for Fil Before Pump.
 
-This module is deliberately exchange-free. It consumes trade_readiness plans,
-opens simulated LONG positions only for PAPER_READY candidates, and marks
-exits using the configured risk envelope. It persists a compact audit trail
-so later performance can feed Wallet Quality and the real execution engine.
+Exchange-free simulator. New positions are sized from account risk, margin and
+round-trip fees. Legacy records are retained verbatim and are not assigned
+invented quantities or PnL.
 """
 from __future__ import annotations
 
+import fcntl
 import json
+import math
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 STATE_FILE = Path("paper_trades.json")
-MAX_HISTORY = 500
-MAX_OPEN = 20
+SCHEMA_VERSION = 2
+INITIAL_EQUITY_USD = 100.0
+RISK_PER_TRADE_PCT = 1.0
+MAX_LEVERAGE = 3.0
+DAILY_LOSS_LIMIT_USD = 3.0
+MAX_OPEN = 10
+TAKER_FEE_RATE = 0.0005
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _today() -> str:
+    return datetime.now(timezone.utc).date().isoformat()
+
+
 def _num(v: Any, default: float = 0.0) -> float:
     try:
-        return float(v)
+        value = float(v)
+        return value if math.isfinite(value) else default
     except (TypeError, ValueError):
         return default
 
 
+def _new_account() -> dict[str, Any]:
+    return {
+        "initial_equity_usd": INITIAL_EQUITY_USD,
+        "realized_pnl_usd": 0.0,
+        "daily_date_utc": _today(),
+        "daily_start_equity_usd": INITIAL_EQUITY_USD,
+        "daily_loss_limit_usd": DAILY_LOSS_LIMIT_USD,
+        "risk_per_trade_pct": RISK_PER_TRADE_PCT,
+        "max_leverage": MAX_LEVERAGE,
+        "taker_fee_rate": TAKER_FEE_RATE,
+    }
+
+
 def _load() -> dict[str, Any]:
     if not STATE_FILE.exists():
-        return {"mode": "PAPER_ONLY", "open": [], "closed": []}
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "mode": "PAPER_ONLY",
+            "orders_enabled": False,
+            "open": [],
+            "closed": [],
+            "account": _new_account(),
+        }
     try:
         data = json.loads(STATE_FILE.read_text(encoding="utf-8"))
-        if isinstance(data, dict):
-            data.setdefault("mode", "PAPER_ONLY")
-            data.setdefault("open", [])
-            data.setdefault("closed", [])
-            return data
-    except Exception as exc:
-        print(f"paper trading state warning: {exc}")
-    return {"mode": "PAPER_ONLY", "open": [], "closed": []}
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError(
+            f"refusing to overwrite unreadable paper-trading state: {STATE_FILE}"
+        ) from exc
+    if not isinstance(data, dict):
+        raise RuntimeError("refusing to overwrite paper-trading state with a non-object root")
+    if data.get("mode", "PAPER_ONLY") != "PAPER_ONLY" or data.get("orders_enabled") is True:
+        raise RuntimeError("refusing to load a non-paper or execution-enabled trading state")
+    if not isinstance(data.get("open", []), list) or not isinstance(data.get("closed", []), list):
+        raise RuntimeError("refusing to overwrite paper-trading state with invalid open/closed collections")
+    if any(not isinstance(x, dict) for x in data.get("open", []) + data.get("closed", [])):
+        raise RuntimeError("refusing to overwrite paper-trading state with invalid trade records")
+
+    data.setdefault("mode", "PAPER_ONLY")
+    data["orders_enabled"] = False
+    data.setdefault("open", [])
+    data.setdefault("closed", [])
+    data.setdefault("schema_version", SCHEMA_VERSION)
+    account = data.get("account")
+    if account is None:
+        # Preserve all legacy trades. Their unknown quantity/fees are not guessed.
+        account = _new_account()
+        data["account"] = account
+    if not isinstance(account, dict):
+        raise RuntimeError("refusing to overwrite paper-trading state with invalid account data")
+    defaults = _new_account()
+    for key, value in defaults.items():
+        account.setdefault(key, value)
+    if _num(account.get("initial_equity_usd")) <= 0:
+        raise RuntimeError("invalid paper account initial equity")
+    data["schema_version"] = SCHEMA_VERSION
+    return data
 
 
 def _save(state: dict[str, Any]) -> None:
-    state["closed"] = state.get("closed", [])[-MAX_HISTORY:]
-    STATE_FILE.write_text(
-        json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8"
+    # Never trim the closed ledger: every prior trade is retained.
+    temporary = STATE_FILE.with_name(STATE_FILE.name + ".tmp")
+    payload = json.dumps(state, ensure_ascii=False, indent=2, allow_nan=False)
+    with temporary.open("w", encoding="utf-8") as handle:
+        handle.write(payload)
+        handle.flush()
+        os.fsync(handle.fileno())
+    temporary.replace(STATE_FILE)
+
+
+def _is_accounted(position: dict[str, Any]) -> bool:
+    return position.get("accounting_version") == 1 and _num(position.get("quantity")) > 0
+
+
+def _used_margin(open_positions: list[dict[str, Any]]) -> float:
+    return sum(
+        _num(p.get("initial_margin_usd"))
+        for p in open_positions if _is_accounted(p)
     )
 
 
-def _close(position: dict[str, Any], exit_price: float, reason: str, at: str) -> None:
+def _account_snapshot(state: dict[str, Any]) -> dict[str, float]:
+    account = state["account"]
+    realized = _num(account.get("realized_pnl_usd"))
+    unrealized_gross = 0.0
+    estimated_exit_fees = 0.0
+    for position in state["open"]:
+        if not _is_accounted(position):
+            continue
+        mark = _num(position.get("last_price"), _num(position.get("entry_price")))
+        qty = _num(position.get("quantity"))
+        if mark <= 0 or qty <= 0:
+            continue
+        unrealized_gross += qty * (mark - _num(position.get("entry_price")))
+        estimated_exit_fees += qty * mark * _num(account.get("taker_fee_rate"), TAKER_FEE_RATE)
+    unrealized_net = unrealized_gross - estimated_exit_fees
+    equity = _num(account.get("initial_equity_usd")) + realized + unrealized_net
+    margin = _used_margin(state["open"])
+    return {
+        "realized_pnl_usd": round(realized, 8),
+        "unrealized_gross_pnl_usd": round(unrealized_gross, 8),
+        "estimated_exit_fees_usd": round(estimated_exit_fees, 8),
+        "unrealized_net_pnl_usd": round(unrealized_net, 8),
+        "equity_usd": round(equity, 8),
+        "used_margin_usd": round(margin, 8),
+        "available_margin_usd": round(max(0.0, equity - margin), 8),
+    }
+
+
+def _close(
+    position: dict[str, Any],
+    exit_price: float,
+    reason: str,
+    at: str,
+    account: dict[str, Any],
+) -> None:
     entry = _num(position.get("entry_price"))
     if entry <= 0:
         return
     pnl_pct = ((exit_price - entry) / entry) * 100.0
-    position.update(
-        {
-            "status": "CLOSED",
-            "exit_price": round(exit_price, 12),
-            "exit_reason": reason,
-            "exit_time": at,
-            "pnl_pct": round(pnl_pct, 4),
-            "pnl_multiple_of_risk": round(pnl_pct / 3.0, 4),
-        }
-    )
+    details: dict[str, Any] = {
+        "status": "CLOSED",
+        "exit_price": round(exit_price, 12),
+        "exit_reason": reason,
+        "exit_time": at,
+        "pnl_pct": round(pnl_pct, 4),
+    }
+    if _is_accounted(position):
+        qty = _num(position.get("quantity"))
+        gross = qty * (exit_price - entry)
+        exit_fee = qty * exit_price * _num(account.get("taker_fee_rate"), TAKER_FEE_RATE)
+        entry_fee = _num(position.get("entry_fee_usd"))
+        net = gross - entry_fee - exit_fee
+        # Entry fee was debited when the position opened; book gross PnL and exit fee now.
+        account["realized_pnl_usd"] = round(
+            _num(account.get("realized_pnl_usd")) + gross - exit_fee, 8
+        )
+        details.update({
+            "gross_pnl_usd": round(gross, 8),
+            "entry_fee_usd": round(entry_fee, 8),
+            "exit_fee_usd": round(exit_fee, 8),
+            "net_pnl_usd": round(net, 8),
+            "pnl_multiple_of_risk": round(
+                net / _num(position.get("risk_budget_usd"), 1.0), 4
+            ),
+            "accounting_status": "ACCOUNTED",
+        })
+    else:
+        # Legacy positions have no reliable quantity or fee history.
+        details["accounting_status"] = "LEGACY_UNSIZED"
+    position.update(details)
 
 
-def update(plans: list[dict[str, Any]]) -> dict[str, Any]:
+def update(
+    plans: list[dict[str, Any]],
+    current_prices: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    """Serialize paper-state updates so concurrent runs cannot overwrite each other."""
+    lock_path = STATE_FILE.with_name(STATE_FILE.name + ".lock")
+    with lock_path.open("a+", encoding="utf-8") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        try:
+            return _update_locked(plans, current_prices)
+        finally:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+
+def _update_locked(
+    plans: list[dict[str, Any]],
+    current_prices: dict[str, float] | None = None,
+) -> dict[str, Any]:
     state = _load()
+    account = state["account"]
+    prices = {str(k).upper(): _num(v) for k, v in (current_prices or {}).items()}
     now = _now()
     by_symbol = {
         str(p.get("symbol") or "").upper(): p
-        for p in plans
-        if str(p.get("symbol") or "")
+        for p in plans if str(p.get("symbol") or "")
     }
 
     still_open = []
     for pos in state["open"]:
         symbol = str(pos.get("symbol") or "").upper()
         plan = by_symbol.get(symbol)
-        current = _num((plan or {}).get("price_usd"))
+        current = prices.get(symbol, 0.0) or _num((plan or {}).get("price_usd"))
         if current <= 0:
             pos["last_seen_at"] = now
             still_open.append(pos)
             continue
-
         entry = _num(pos.get("entry_price"))
         sl = _num(pos.get("stop_price"))
         tp1 = _num(pos.get("take_profit_1_price"))
@@ -105,42 +248,95 @@ def update(plans: list[dict[str, Any]]) -> dict[str, Any]:
         elif tp1 > 0 and current >= tp1 and not pos.get("tp1_touched"):
             pos["tp1_touched"] = True
             pos["tp1_touched_at"] = now
-            # Keep the paper position open; TP1 is a milestone, not a full exit.
 
         if reason:
-            _close(pos, current, reason, now)
+            _close(pos, current, reason, now, account)
             state["closed"].append(pos)
         else:
             still_open.append(pos)
-
     state["open"] = still_open
+
+    # Start a new UTC daily accounting window without carrying yesterday's PnL into it.
+    today = _today()
+    if account.get("daily_date_utc") != today:
+        snapshot = _account_snapshot(state)
+        account["daily_date_utc"] = today
+        account["daily_start_equity_usd"] = snapshot["equity_usd"]
+
+    snapshot = _account_snapshot(state)
+    daily_pnl = snapshot["equity_usd"] - _num(account.get("daily_start_equity_usd"))
+    daily_limit = abs(_num(account.get("daily_loss_limit_usd"), DAILY_LOSS_LIMIT_USD))
+    daily_blocked = daily_pnl <= -daily_limit
 
     open_symbols = {str(p.get("symbol") or "").upper() for p in state["open"]}
     for plan in plans:
         if str(plan.get("state")) != "PAPER_READY":
             continue
         symbol = str(plan.get("symbol") or "").upper()
-        entry = _num(plan.get("price_usd"))
+        entry = _num(prices.get(symbol), _num(plan.get("price_usd")))
         if not symbol or entry <= 0 or symbol in open_symbols:
             continue
-        if len(state["open"]) >= MAX_OPEN:
+        if daily_blocked or len(state["open"]) >= MAX_OPEN:
             break
 
-        risk = plan.get("risk") or {}
-        sl_pct = abs(_num(risk.get("stop_loss_pct"), 3.0))
+        risk = plan.get("risk") if isinstance(plan.get("risk"), dict) else {}
+        stop_pct = abs(_num(risk.get("stop_loss_pct"), 3.0))
         tp1_pct = abs(_num(risk.get("take_profit_1_pct"), 6.0))
         tp2_pct = abs(_num(risk.get("take_profit_2_pct"), 10.0))
+        if not 0 < stop_pct < 100:
+            continue
+        leverage = min(
+            MAX_LEVERAGE,
+            max(1.0, _num(risk.get("leverage_cap"), MAX_LEVERAGE)),
+        )
+        risk_pct = min(
+            RISK_PER_TRADE_PCT,
+            max(0.0, _num(risk.get("max_account_risk_pct"), RISK_PER_TRADE_PCT)),
+        )
+        snapshot = _account_snapshot(state)
+        equity = snapshot["equity_usd"]
+        available_margin = snapshot["available_margin_usd"]
+        if equity <= 0 or available_margin <= 0 or risk_pct <= 0:
+            continue
+
+        stop_price = entry * (1.0 - stop_pct / 100.0)
+        fee_rate = _num(account.get("taker_fee_rate"), TAKER_FEE_RATE)
+        risk_budget = equity * risk_pct / 100.0
+        # Per-unit loss includes the stop move and both sides' taker fees.
+        loss_per_unit = (entry - stop_price) + entry * fee_rate + stop_price * fee_rate
+        if loss_per_unit <= 0:
+            continue
+        risk_qty = risk_budget / loss_per_unit
+        margin_cap_qty = (available_margin * leverage) / entry
+        quantity = min(risk_qty, margin_cap_qty)
+        notional = quantity * entry
+        initial_margin = notional / leverage
+        if quantity <= 0 or initial_margin > available_margin + 1e-9:
+            continue
+
+        entry_fee = notional * fee_rate
+        actual_stop_risk = quantity * loss_per_unit
         position = {
             "id": f"PT-{symbol}-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S%f')}",
             "symbol": symbol,
             "rank": plan.get("rank"),
             "direction": "LONG_PAPER",
             "status": "OPEN",
+            "accounting_version": 1,
             "entry_price": round(entry, 12),
             "entry_time": now,
-            "stop_price": round(entry * (1 - sl_pct / 100.0), 12),
+            "last_price": round(entry, 12),
+            "quantity": round(quantity, 12),
+            "notional_usd": round(notional, 8),
+            "leverage": leverage,
+            "initial_margin_usd": round(initial_margin, 8),
+            "risk_budget_usd": round(risk_budget, 8),
+            "actual_stop_risk_usd": round(actual_stop_risk, 8),
+            "entry_fee_usd": round(entry_fee, 8),
+            "stop_price": round(stop_price, 12),
             "take_profit_1_price": round(entry * (1 + tp1_pct / 100.0), 12),
             "take_profit_2_price": round(entry * (1 + tp2_pct / 100.0), 12),
+            "fee_rate": fee_rate,
             "wallet_conviction_score": plan.get("wallet_conviction_score"),
             "wallet_active": plan.get("wallet_active"),
             "wallet_proven": plan.get("wallet_proven"),
@@ -148,8 +344,6 @@ def update(plans: list[dict[str, Any]]) -> dict[str, Any]:
             "signal_wallets": plan.get("signal_wallets") or [],
             "wallet_exit_pressure": plan.get("wallet_exit_pressure"),
             "fil_confluence_score": plan.get("fil_confluence_score"),
-            "leverage_cap": risk.get("leverage_cap", 3),
-            "max_account_risk_pct": risk.get("max_account_risk_pct", 1.0),
             "mfe_pct": 0.0,
             "mae_pct": 0.0,
             "tp1_touched": False,
@@ -157,14 +351,45 @@ def update(plans: list[dict[str, Any]]) -> dict[str, Any]:
         }
         state["open"].append(position)
         open_symbols.add(symbol)
+        # Entry fee is immediately deducted from the account ledger.
+        account["realized_pnl_usd"] = round(
+            _num(account.get("realized_pnl_usd")) - entry_fee, 8
+        )
+        snapshot = _account_snapshot(state)
+        daily_pnl = snapshot["equity_usd"] - _num(account.get("daily_start_equity_usd"))
+        daily_blocked = daily_pnl <= -daily_limit
 
+    snapshot = _account_snapshot(state)
+    daily_pnl = snapshot["equity_usd"] - _num(account.get("daily_start_equity_usd"))
+    closed = state["closed"]
+    accounted_closed = [p for p in closed if p.get("accounting_status") == "ACCOUNTED"]
+    wins = sum(_num(p.get("net_pnl_usd")) > 0 for p in accounted_closed)
+    losses = sum(_num(p.get("net_pnl_usd")) <= 0 for p in accounted_closed)
+    account["current_equity_usd"] = snapshot["equity_usd"]
+    account["daily_pnl_usd"] = round(daily_pnl, 8)
+    account["used_margin_usd"] = snapshot["used_margin_usd"]
+    account["available_margin_usd"] = snapshot["available_margin_usd"]
+    account["account_updated_at"] = now
     state["updated_at"] = now
     state["summary"] = {
         "open_count": len(state["open"]),
-        "closed_count": len(state["closed"]),
-        "win_count": sum(_num(x.get("pnl_pct")) > 0 for x in state["closed"]),
-        "loss_count": sum(_num(x.get("pnl_pct")) <= 0 for x in state["closed"]),
+        "closed_count": len(closed),
+        "accounted_closed_count": len(accounted_closed),
+        "legacy_closed_count": len(closed) - len(accounted_closed),
+        "win_count": wins,
+        "loss_count": losses,
         "orders_enabled": False,
+        "account": {
+            **snapshot,
+            "initial_equity_usd": round(_num(account.get("initial_equity_usd")), 8),
+            "daily_pnl_usd": round(daily_pnl, 8),
+            "daily_loss_limit_usd": round(daily_limit, 8),
+            "daily_loss_blocked": daily_pnl <= -daily_limit,
+            "risk_per_trade_pct": RISK_PER_TRADE_PCT,
+            "max_leverage": MAX_LEVERAGE,
+            "taker_fee_rate": fee_rate if "fee_rate" in locals() else TAKER_FEE_RATE,
+            "max_open_positions": MAX_OPEN,
+        },
     }
     _save(state)
     return state

@@ -673,6 +673,15 @@ def candles(symbol, interval, limit=220):
 FUTURES_HISTORY_FILE = Path("futures_volume_history.json")
 
 
+def futures_execution_price(ticker):
+    """Return a positive perpetual-futures last price; never fall back to spot."""
+    try:
+        price = float((ticker or {}).get("price") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    return price if price > 0 else 0.0
+
+
 def futures_tickers():
     out = {}
     sources = {}
@@ -1870,7 +1879,7 @@ def apply_wallet_signals(result, layer):
 GMGN_API_KEY = os.environ.get("GMGN_API_KEY", "")
 
 def _history_sort_timestamp(value):
-    value = (value.get("timestamp") or value.get("trade_timestamp")) if isinstance(value, dict) else value
+    value = (value.get("trade_timestamp") or value.get("timestamp")) if isinstance(value, dict) else value
     try:
         number = int(float(value or 0))
     except (TypeError, ValueError):
@@ -1928,8 +1937,8 @@ def _historical_wallet_reputation(gmgn_history, futures_history):
         attempts = 0
         for (symbol, pair), buys in by_asset.items():
             daily = sorted(futures_history.get(pair, []), key=lambda x: int(x.get("timestamp", 0)))
-            for buy in sorted(buys, key=lambda x: int(x.get("timestamp") or 0))[-8:]:
-                ts = int(buy.get("timestamp") or 0)
+            for buy in sorted(buys, key=lambda x: int(x.get("trade_timestamp") or x.get("timestamp") or 0))[-8:]:
+                ts = int(buy.get("trade_timestamp") or buy.get("timestamp") or 0)
                 if ts <= 0 or ts > now_ts:
                     continue
                 before = [x for x in daily if int(x.get("timestamp", 0)) <= ts + 36*3600 and x.get("price")]
@@ -1993,7 +2002,7 @@ def gmgn_enrichment():
             symbol = ((trade.get('base_token') or {}).get('symbol') or '').upper()
             if not wallet or not symbol:
                 continue
-            trade_ts = int(trade.get('timestamp') or now_ts)
+            trade_ts = int(trade.get('trade_timestamp') or trade.get('timestamp') or now_ts)
             gmgn_history.setdefault(wallet, []).append({
                 'timestamp': trade_ts,
                 'trade_timestamp': trade.get('trade_timestamp') or trade_ts,
@@ -2087,7 +2096,7 @@ def gmgn_enrichment():
                 asset_rows = wallet_asset_rows.get((wallet, symbol), [])
                 buys = [r for r in asset_rows if str(r.get('side') or '').lower() == 'buy']
                 sells = [r for r in asset_rows if str(r.get('side') or '').lower() == 'sell']
-                latest = max(asset_rows, key=lambda r: int(r.get('timestamp') or 0)) if asset_rows else {}
+                latest = max(asset_rows, key=lambda r: int(r.get('trade_timestamp') or r.get('timestamp') or 0)) if asset_rows else {}
                 latest_side = str(latest.get('side') or '').lower()
 
                 if latest_side == 'buy':
@@ -2106,7 +2115,7 @@ def gmgn_enrichment():
                     'status': status,
                     'buy_count': len(buys),
                     'sell_count': len(sells),
-                    'last_trade_ts': int(latest.get('timestamp') or 0),
+                    'last_trade_ts': int(latest.get('trade_timestamp') or latest.get('timestamp') or 0),
                     'latest_side': latest_side,
                 })
 
@@ -2427,7 +2436,7 @@ def main():
     for coin in coins:
         symbol = str(coin.get("symbol") or "").upper()
         pair = f"{symbol}USDT"
-        if symbol and is_primary_crypto_asset(coin) and pair in futures_universe and pair in ftickers and ftickers[pair]["volume"] > 0:
+        if symbol and is_primary_crypto_asset(coin) and pair in futures_universe and pair in ftickers and ftickers[pair]["volume"] > 0 and futures_execution_price(ftickers[pair]) > 0:
             eligible_pairs.append(pair)
 
     # Backfill history on the SAME exchange selected by the live ticker.
@@ -2445,7 +2454,7 @@ def main():
         symbol = coin.get("symbol", "")
         pair = f"{str(symbol).upper()}USDT"
         ticker = ftickers.get(pair)
-        if not symbol or not ticker or ticker["volume"] <= 0:
+        if not symbol or not ticker or ticker["volume"] <= 0 or futures_execution_price(ticker) <= 0:
             continue
         if not is_primary_crypto_asset(coin) or pair not in futures_universe:
             continue
@@ -2478,7 +2487,7 @@ def main():
             "score": score,
             "reasons": reasons,
             "stage": stage,
-            "price_usd": float(q.get("price") or 0),
+            "price_usd": futures_execution_price(ticker),
             "vol_changes": changes,
             "current_volume": ticker["volume"],
             "tech": {},
@@ -2722,7 +2731,12 @@ def main():
 
     # Advance the exchange-free paper book only with risk-approved plans.
     # Real exchange orders remain disabled.
-    paper_state = update_paper_trading(approved_plans)
+    futures_prices = {
+        pair[:-4].upper(): futures_execution_price(ticker)
+        for pair, ticker in ftickers.items()
+        if pair.endswith("USDT") and futures_execution_price(ticker) > 0
+    }
+    paper_state = update_paper_trading(approved_plans, current_prices=futures_prices)
     print(
         f"Paper trading: {paper_state.get('summary', {}).get('open_count', 0)} open | "
         f"{paper_state.get('summary', {}).get('closed_count', 0)} closed | "

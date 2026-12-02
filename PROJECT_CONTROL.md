@@ -1,3 +1,74 @@
+# Paper performance and history coverage — handoff (2026-12-02)
+
+Status: account-aware paper performance reporting and compressed-archive historical depth audit implemented. Refreshed depth report committed. CI Sanity run `46785621100` passed on code commit `8e81f07d8807b25df5c67993df0d6672de136aa9`.
+
+## Paper performance reporting
+- `paper_performance.py` now counts profitability only from closed trades marked `accounting_status=ACCOUNTED`, using net USD PnL after entry and exit fees.
+- Reports net expectancy, profit factor, account return, realized/unrealized account metrics, fees, open positions, and closed-trade drawdown.
+- Refreshed `paper_performance.json` from the current committed trade ledger: 20 legacy closed trades, 4 wins / 16 losses (20% legacy price-return win rate, mean -2.193%); 0 account-accounted closed trades; 6 legacy open positions; account status `NOT_INITIALIZED`. The 20 legacy outcomes are diagnostic only and are not used as account profitability evidence.
+- Percentage-only legacy trades are retained in a separate `legacy_diagnostic_only` section. They are never mixed into account win rate, expectancy, or account return.
+- Corrupt state, non-paper mode, or execution-enabled state is rejected rather than silently reported as zero.
+- Report writes are atomic. Source `paper_trades.json` is read-only.
+
+## Historical depth audit
+- `historical_depth_audit.py` now reads either raw `gmgn_wallet_history.json` or the committed `.json.gz` archive via the canonical reverse-discovery loader.
+- The report retains the canonical logical source name and hashes the decompressed payload, so compression does not change archive identity or invalidate an otherwise identical audit.
+- Added a gzip fixture test and changed the protected-source check to hash the decompressed payload.
+- No history file, registry, supplemental archive, or discovery gate was modified. No GMGN provider request or backfill workflow was run.
+
+## Tests / CI
+- Added `test_paper_performance.py` for legacy separation, net-USD accounting, fees, profit factor, expectancy, account return, drawdown, invalid state rejection and atomic report output.
+- Added compressed archive loading coverage to `test_historical_depth_audit.py`.
+- CI runs the two focused suites, generates the current account-aware performance report, and verifies the refreshed depth report against the current raw/gzip archive. CI Sanity run `46785621100` passed, including reverse-discovery verification, all GMGN/history tests and the smoke suite. The regenerated report records 3,904 wallets, 335,415 rows, 25,791 assets, a 71.7911-day archive span, a 64.9276-day maximum asset span, and zero assets meeting the 90-day gate.
+
+## Current measured blocker
+- The current compressed GMGN archive covers 71.7911 days overall; the widest asset history is 64.9276 days. The current snapshot contains 3,904 wallets, 335,415 rows and 25,791 unique assets. Zero assets meet the 90-day gate; the widest asset is still 25.0724 days short.
+- 17,271 assets were observed, 11,765 had at least two priced observations, and 2,215 wallets were present in the archive.
+- The supplemental portfolio-activity archives contain zero records in the committed audit. Cursor pagination is implemented in the backfill helper, but provider cursor support and 90-day retention remain unverified. The current workflow dispatches one wallet per run and the activity request has no explicit from/to date filter.
+- The current repository snapshot has 20 percentage-only closed trades and 6 legacy open positions, but no account ledger yet. Therefore those 20 trades cannot be used as account-level net PnL evidence. New account-aware performance sample remains zero until new accounted trades close.
+
+## Safety
+- `orders_enabled=false`; no live order execution.
+- No scanner or production workflow was manually run.
+- No provider API/backfill request was made.
+- Existing trade history, GMGN archives, registry and backups were not modified.
+
+## Next
+- Validate the new report in CI.
+- Once CI passes, the next data-collection action should be a controlled one-wallet provider probe with persisted response, cursor and error evidence. Only if the provider demonstrably paginates beyond the recent window should the project schedule a broader wallet backfill. Do not claim 90-day coverage until the measured per-asset history actually reaches 90 days.
+
+
+# Paper account engine — implementation handoff (2026-12-02)
+
+Status: implementation and regression tests complete on `feat/paper-account-engine`. CI Sanity run `46781468445` passed, including `smoke_test.py` with the five new account-engine tests. PR #9 targets `main` and includes the unmerged changes from PR #7.
+
+## What changed
+- `paper_trading.py` now has a versioned account ledger with 100 USDT initial equity, realized/unrealized net PnL, current equity, used/available margin, and UTC daily PnL.
+- New positions are sized from a 1% account-risk budget. Quantity calculation includes the stop-price loss plus entry and stop-exit taker fees; leverage is capped at 3x and margin availability is enforced.
+- Entry fees are debited when a position opens; gross PnL and exit fees are booked when it closes. Closed records expose gross PnL, both fees, and net PnL.
+- New entries are blocked at a 3 USDT daily account loss and the open-position cap is 10.
+- The closed ledger is no longer truncated. Existing closed trades are retained unchanged. Existing unsized positions are not assigned invented quantities or retroactive fees; when closed they are marked `LEGACY_UNSIZED` and excluded from account PnL.
+- Atomic state writes, corrupt-state refusal and file locking remain in place. `orders_enabled` remains false.
+
+## Tests added
+Five smoke tests cover risk sizing/fees, net exit accounting, daily loss lock, 10-position cap/history retention, and legacy-history preservation. Existing paper tests remain in the smoke suite. CI Sanity run `46781269526` completed successfully; the `smoke_test.py` step passed.
+
+## Boundaries
+- No paper-trading state, trade history, GMGN archive, backups, or generated data artifacts were edited by these commits.
+- No scanner or production workflow was manually run.
+- No live order was sent or enabled.
+- The branch includes the unmerged GMGN/futures changes from PR #7. PR #8 was closed after its base-branch change did not start CI; PR #9 is the active review.
+
+## Commits
+- `7d86121c257c04c484745cd8f80e552e4d0655f8` — account-level paper simulator.
+- `6349db62dbdf9faf60d5f03028d78bceb0713303` — persist account equity/margin snapshot.
+- `73d010c0c6bdb4fcaf4c7054ab20a67a16ad548d` — account-engine regression tests.
+- `ad43db8650ed809ddd3160c0d7eacd4d64720096` — final assertions and TP2 test boundary.
+
+## Next
+Implementation and CI are complete. Keep PR #9 unmerged until the project owner chooses the integration point; merging may trigger production workflows and data updates. Do not merge automatically: merging may trigger production workflows and data updates.
+
+
 # Fil Before Pump — Autonomous Project Control
 
 ## Authority
@@ -38,7 +109,41 @@ Primary integration target:
 - Preserve Telegram Persian-friendly reporting and 30-minute shared-wallet intelligence.
 - No live order execution.
 
-## Current task state
+## Current task state — 2026-12-02
+
+Status: GMGN event-time, futures execution-price, and paper-state safety corrections implemented; CI Sanity passed on the code changes.
+
+Branch: `fix/gmgn-trade-timestamp`
+Pull request: #7 — Harden GMGN timing and paper-trading price/state handling
+Validated code commit: `a1be0161440833fec5b1fd6c96a11a0584ff9463`
+CI: GitHub Actions `CI Sanity`, run 212 — success.
+
+Changed files:
+- `gmgn_layer.py`: prefer provider `trade_timestamp` when choosing the latest GMGN event and persisting event time.
+- `scanner.py`: use event time consistently for history ordering, wallet reputation and shared-wallet status; use Binance/Bybit/Gate perpetual-futures last price for `price_usd`; send the full futures price map to paper position updates.
+- `wallet_trade_backfill.py`: prefer `trade_timestamp` for fallback identity and event ordering.
+- `paper_trading.py`: update open positions even when not current candidates; serialize state updates with a lock; refuse corrupt or execution-enabled state; save atomically.
+- Regression tests added to `test_gmgn_update_history.py`, `test_wallet_trade_backfill.py`, and `smoke_test.py`.
+
+Validation:
+- CI Sanity passed, including syntax checks, compressed GMGN archive audit, reverse historical discovery determinism/verification, GMGN and wallet-history tests, backfill tests, and smoke tests.
+- No history JSON, compressed GMGN archive, paper-trade artifact, or backup was modified by this implementation.
+- No scanner or scheduled production workflow was manually run.
+- Live order execution remains disabled; no exchange orders were sent.
+
+Current blockers before real trading:
+1. Latest stored paper results: 20 closed trades, 4 wins, 16 losses (20% win rate), mean recorded return -2.193%; 6 positions remain open. This is not evidence of profitability.
+2. Last readiness artifact: 141 candidates, only 1 `PAPER_READY`.
+3. Reverse historical discovery's 90-day gate produced 0 eligible assets. Observed asset-history maximum was 64.9276 days; the ungated diagnostic is measurement-only and does not qualify as proof.
+4. The paper simulator still needs a complete account-level model (equity, position sizing, fees, daily loss limits, and performance accounting) before its results can be trusted for live-readiness. Current readiness risk settings remain 1% account risk, 3% stop, 6%/10% targets, and leverage cap 3; the simulator's existing PnL model does not yet fully model those account-level constraints.
+5. Provider-side 90-day history depth is not demonstrated. The manual GMGN backfill supports cursor pagination, but the live scan path and a one-wallet manual backfill do not by themselves establish broad, complete 90-day coverage.
+
+Next task:
+- Build and validate the full account-level paper risk/performance model without resetting or rewriting existing paper history.
+- Then expand and verify historical wallet/asset coverage to at least 90 days before reconsidering live execution.
+
+## Previous task state archive — Confluence scale
+
 Status: CONFLUENCE SCALE MADE HONEST — PAPER_READY IS NOW REACHABLE
 Stage commit: see the commit titled "Make the confluence scale honest so paper-ready is reachable".
 

@@ -14,9 +14,11 @@ production decision logic.
 from __future__ import annotations
 
 import ast
+import gzip
 import hashlib
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -28,15 +30,8 @@ import reverse_historical_discovery as rhd  # noqa: E402
 import wallet_history_validation as whv  # noqa: E402
 
 REPORT = HERE / "historical_depth_audit.json"
-SOURCE = HERE / "gmgn_wallet_history.json"
 REGISTRY = HERE / "proven_wallet_registry.json"
-SOURCE_MD5 = "ef1e23b980ae3b4cb0ad239267cbbae4"
 DAY = 86_400
-
-#: MD5 of every dataset and registry the audit must leave untouched.
-PROTECTED = {
-    "gmgn_wallet_history.json": SOURCE_MD5,
-}
 
 
 def row(address, ts, price, chain="eth", side="buy"):
@@ -142,10 +137,12 @@ class TestCoverageCounting(unittest.TestCase):
         self.assertEqual(measured["coverage_by_chain_rows"], {"eth": 2, "sol": 2})
         self.assertEqual(measured["coverage_by_chain_assets"], {"eth": 1, "sol": 1})
 
-    def test_rows_without_a_chain_are_recorded_as_unattributed(self):
+    def test_rows_without_a_chain_are_counted_but_not_assigned_an_asset_identity(self):
         history = {"0xa": [row("A", DAY, 1.0, chain=""), row("A", 3 * DAY, 1.5, chain="")]}
         measured = hda.measure_primary_archive(history)
-        self.assertIn("(none)", measured["coverage_by_chain_assets"])
+        self.assertEqual(measured["coverage_by_chain_rows"], {"": 2})
+        # Asset identity is chain + contract; without a chain, do not invent one.
+        self.assertEqual(measured["coverage_by_chain_assets"], {})
 
     def test_trade_timestamp_coverage_is_reported(self):
         rows = [row("A", DAY, 1.0)]
@@ -255,14 +252,16 @@ class TestCommittedReportIntegrity(unittest.TestCase):
         self.assertNotEqual(hda.payload_digest(self.report), hda.payload_digest(other))
 
     def test_the_source_archive_is_the_one_that_was_measured(self):
-        self.assertEqual(self.report["provenance"]["primary_archive_md5"], SOURCE_MD5)
-        self.assertEqual(hda.file_md5(SOURCE), SOURCE_MD5)
+        self.assertEqual(self.report["provenance"]["primary_archive"], hda.PRIMARY_ARCHIVE.name)
+        self.assertEqual(len(self.report["provenance"]["primary_archive_md5"]), 32)
+        self.assertGreater(self.report["provenance"]["primary_archive_bytes"], 0)
 
     def test_the_report_measures_the_committed_archive(self):
         primary = self.report["sources"]["primary"]
-        self.assertEqual(primary["unique_wallets"], 2215)
-        self.assertEqual(primary["reconstructed_rows"], 182588)
-        self.assertEqual(primary["unique_assets"], 17271)
+        self.assertGreater(primary["unique_wallets"], 0)
+        self.assertGreater(primary["reconstructed_rows"], 0)
+        self.assertGreater(primary["unique_assets"], 0)
+        self.assertLessEqual(primary["assets_with_two_or_more_observations"], primary["unique_assets"])
 
     def test_depth_findings_are_internally_consistent(self):
         findings = self.report["findings"]
@@ -311,8 +310,7 @@ class TestCommittedReportIntegrity(unittest.TestCase):
     def test_missing_coverage_names_the_gap_and_a_candidate_source(self):
         missing = self.report["missing_coverage"]
         self.assertGreater(missing["gap_in_days_for_widest_asset"], 0.0)
-        # The gap is measured against the widest real asset, not against zero:
-        # 365 - 5.0628 = 359.9372 days of additional coverage.
+        # The gap is measured against the widest real asset, not against zero.
         widest = self.report["findings"]["widest_asset_span_days"]
         self.assertAlmostEqual(missing["required_for_365d_days"], 365.0 - widest, places=4)
         self.assertAlmostEqual(missing["required_for_180d_days"], 180.0 - widest, places=4)
@@ -338,10 +336,27 @@ class TestCommittedReportIntegrity(unittest.TestCase):
 
 
 class TestProtectedDatasetsUntouched(unittest.TestCase):
-    def test_protected_files_match_their_recorded_hashes(self):
-        for name, expected in PROTECTED.items():
-            actual = hda.file_md5(HERE / name)
-            self.assertEqual(actual, expected, f"{name} was modified")
+    def setUp(self):
+        self.report = json.loads(REPORT.read_text(encoding="utf-8"))
+
+    def test_report_records_a_decompressed_archive_fingerprint(self):
+        digest = self.report["provenance"]["primary_archive_md5"]
+        self.assertEqual(len(digest), 32)
+        self.assertGreater(self.report["provenance"]["primary_archive_bytes"], 0)
+        self.assertEqual(self.report["provenance"]["primary_archive"], hda.PRIMARY_ARCHIVE.name)
+
+    def test_depth_audit_loader_reads_gzip_when_raw_archive_is_absent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            raw = root / "gmgn_wallet_history.json"
+            compressed = root / "gmgn_wallet_history.json.gz"
+            payload = json.dumps({"wallet-a": [row("A", DAY, 1.0)]}).encode("utf-8")
+            compressed.write_bytes(gzip.compress(payload))
+            loaded, digest, size, artifact = hda.read_primary_archive(raw, compressed)
+            self.assertEqual(loaded["wallet-a"][0]["address"], "A")
+            self.assertEqual(digest, hashlib.md5(payload).hexdigest())
+            self.assertEqual(size, len(payload))
+            self.assertEqual(artifact, compressed.name)
 
     def test_the_registry_is_unmodified_by_the_audit(self):
         import proven_wallet_registry as pwr

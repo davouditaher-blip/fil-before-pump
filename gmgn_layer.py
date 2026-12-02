@@ -116,7 +116,7 @@ def build_signals(trades):
         wallets = {x.get("maker") for x in buys if x.get("maker")}
         opens = sum(1 for x in buys if str(x.get("is_open_or_close")) == "0")
         buy_usd = sum(float(x.get("amount_usd") or 0) for x in buys)
-        latest = max(items, key=lambda x: int(x.get("timestamp") or 0))
+        latest = max(items, key=lambda x: int(x.get("trade_timestamp") or x.get("timestamp") or 0))
         latest_side = str(latest.get("side") or "").lower()
         symbol = ((latest.get("base_token") or {}).get("symbol") or "?")
         tags = set()
@@ -155,7 +155,7 @@ def build_signals(trades):
             "score": score, "wallets": sorted(wallets),
             "buy_count": len(buys), "sell_count": len(sells),
             "opens": opens, "buy_usd": buy_usd,
-            "latest_ts": int(latest.get("timestamp") or 0),
+            "latest_ts": int(latest.get("trade_timestamp") or latest.get("timestamp") or 0),
             "latest_side": latest_side,
             "position_status": (
                 "🟢 خرید و نگهداری محتمل" if latest_side == "buy" and buys else
@@ -186,7 +186,7 @@ def update_history(trades, history):
         if not wallet or not address:
             continue
 
-        trade_ts = int(t.get("timestamp") or now)
+        trade_ts = int(t.get("trade_timestamp") or t.get("timestamp") or now)
         symbol = ((t.get("base_token") or {}).get("symbol") or "?").upper()
         multiple = float(t.get("price_change") or 0)
         row = {
