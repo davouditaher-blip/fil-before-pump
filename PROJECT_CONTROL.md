@@ -1,6 +1,6 @@
 # Paper account engine — implementation handoff (2026-12-02)
 
-Status: implementation committed on `feat/paper-account-engine`; CI validation pending.
+Status: implementation committed on `feat/paper-account-engine`; CI validation pending. PR #8 now targets `main` so the repository CI workflow can validate the full change set.
 
 ## What changed
 - `paper_trading.py` now has a versioned account ledger with 100 USDT initial equity, realized/unrealized net PnL, current equity, used/available margin, and UTC daily PnL.
