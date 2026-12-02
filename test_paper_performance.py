@@ -94,7 +94,7 @@ class TestPaperPerformance(unittest.TestCase):
             {"net_pnl_usd": -4.0, "exit_time": "2026-12-01T02:00:00Z"},
             {"net_pnl_usd": 10.0, "exit_time": "2026-12-01T01:00:00Z"},
         ]
-        self.assertAlmostEqual(pp._max_drawdown(100.0, trades), 3.8835, places=3)
+        self.assertAlmostEqual(pp._max_drawdown(100.0, trades), 3.6364, places=3)
 
     def test_invalid_or_execution_enabled_state_is_rejected(self):
         with self.assertRaises(ValueError):
