@@ -1,4 +1,9 @@
 """Deterministic smoke tests for the wallet-first Fil Before Pump pipeline."""
+import json
+import tempfile
+from pathlib import Path
+
+import paper_trading
 import scanner
 from scanner import is_primary_crypto_asset, wallet_conviction_signals
 from scanner import apply_wallet_radar_signals, apply_wallet_cluster_signals
@@ -1081,6 +1086,7 @@ def test_goldrush_retries_a_transient_failure_before_giving_up():
 
 
 if __name__ == "__main__":
+    test_paper_positions_update_from_futures_prices_without_candidate()
     test_asset_exclusions()
     test_trade_plan_is_deterministic_and_paper_only()
     test_watch_plans_never_enter_paper_execution()
