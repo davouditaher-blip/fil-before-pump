@@ -1,3 +1,42 @@
+# Paper performance and history coverage — handoff (2026-12-02)
+
+Status: account-aware paper performance reporting implemented; compressed-archive support added to the read-only historical depth audit. CI validation pending.
+
+## Paper performance reporting
+- `paper_performance.py` now counts profitability only from closed trades marked `accounting_status=ACCOUNTED`, using net USD PnL after entry and exit fees.
+- Reports net expectancy, profit factor, account return, realized/unrealized account metrics, fees, open positions, and closed-trade drawdown.
+- Percentage-only legacy trades are retained in a separate `legacy_diagnostic_only` section. They are never mixed into account win rate, expectancy, or account return.
+- Corrupt state, non-paper mode, or execution-enabled state is rejected rather than silently reported as zero.
+- Report writes are atomic. Source `paper_trades.json` is read-only.
+
+## Historical depth audit
+- `historical_depth_audit.py` now reads either raw `gmgn_wallet_history.json` or the committed `.json.gz` archive via the canonical reverse-discovery loader.
+- The report retains the canonical logical source name and hashes the decompressed payload, so compression does not change archive identity or invalidate an otherwise identical audit.
+- Added a gzip fixture test and changed the protected-source check to hash the decompressed payload.
+- No history file, registry, supplemental archive, or discovery gate was modified. No GMGN provider request or backfill workflow was run.
+
+## Tests / CI
+- Added `test_paper_performance.py` for legacy separation, net-USD accounting, fees, profit factor, expectancy, account return, drawdown, invalid state rejection and atomic report output.
+- Added compressed archive loading coverage to `test_historical_depth_audit.py`.
+- CI now runs the two focused suites and verifies the committed depth report. Result pending.
+
+## Current measured blocker
+- The committed GMGN archive covers 8.9714 days overall; the widest asset history is 5.0628 days. Zero assets meet the 90-day gate.
+- 17,271 assets were observed, 11,765 had at least two priced observations, and 2,215 wallets were present in the archive.
+- The supplemental portfolio-activity archives contain zero records in the committed audit. Cursor pagination is implemented in the backfill helper, but provider cursor support and 90-day retention remain unverified. The current workflow dispatches one wallet per run and the activity request has no explicit from/to date filter.
+- Existing paper state has 20 percentage-only closed trades and 6 legacy open positions, but no account ledger yet. Therefore those 20 trades cannot be used as account-level net PnL evidence. New account-aware performance sample remains zero until new accounted trades close.
+
+## Safety
+- `orders_enabled=false`; no live order execution.
+- No scanner or production workflow was manually run.
+- No provider API/backfill request was made.
+- Existing trade history, GMGN archives, registry and backups were not modified.
+
+## Next
+- Validate the new report in CI.
+- Once CI passes, the next data-collection action should be a controlled one-wallet provider probe with persisted response, cursor and error evidence. Only if the provider demonstrably paginates beyond the recent window should the project schedule a broader wallet backfill. Do not claim 90-day coverage until the measured per-asset history actually reaches 90 days.
+
+
 # Paper account engine — implementation handoff (2026-12-02)
 
 Status: implementation and regression tests complete on `feat/paper-account-engine`. CI Sanity run `46781269526` passed, including `smoke_test.py` with the five new account-engine tests. PR #9 targets `main` and includes the unmerged changes from PR #7.
