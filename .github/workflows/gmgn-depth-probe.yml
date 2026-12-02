@@ -1,6 +1,6 @@
 name: GMGN Historical Depth Probe (ONE WALLET)
 
-# Manual, bounded, read-only measurement. Never performs a backfill or trades.
+# Manual or one-time scoped push trigger; bounded, read-only, never trades.
 on:
   workflow_dispatch:
     inputs:
@@ -22,6 +22,11 @@ on:
         description: "Hard stop; maximum 10 pages"
         required: true
         default: "10"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/gmgn-depth-probe.yml"
+      - "gmgn_depth_probe.py"
 
 permissions:
   contents: read
@@ -46,10 +51,10 @@ jobs:
       - name: Probe historical depth for ONE wallet
         env:
           GMGN_API_KEY: ${{ secrets.GMGN_API_KEY }}
-          PROBE_WALLET: ${{ inputs.wallet }}
-          PROBE_CHAIN: ${{ inputs.chain }}
-          PROBE_LIMIT: ${{ inputs.limit }}
-          PROBE_MAX_PAGES: ${{ inputs.max_pages }}
+          PROBE_WALLET: ${{ inputs.wallet || '0x3d457d0b79efac77ed38f37870c713d0244479ea' }}
+          PROBE_CHAIN: ${{ inputs.chain || 'eth' }}
+          PROBE_LIMIT: ${{ inputs.limit || '50' }}
+          PROBE_MAX_PAGES: ${{ inputs.max_pages || '10' }}
           PROBE_RESULT: gmgn_depth_probe.json
         run: python gmgn_depth_probe.py
       - name: Summarise measured depth
