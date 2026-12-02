@@ -1,3 +1,34 @@
+# Paper account engine — implementation handoff (2026-12-02)
+
+Status: implementation committed on `feat/paper-account-engine`; CI validation pending.
+
+## What changed
+- `paper_trading.py` now has a versioned account ledger with 100 USDT initial equity, realized/unrealized net PnL, current equity, used/available margin, and UTC daily PnL.
+- New positions are sized from a 1% account-risk budget. Quantity calculation includes the stop-price loss plus entry and stop-exit taker fees; leverage is capped at 3x and margin availability is enforced.
+- Entry fees are debited when a position opens; gross PnL and exit fees are booked when it closes. Closed records expose gross PnL, both fees, and net PnL.
+- New entries are blocked at a 3 USDT daily account loss and the open-position cap is 10.
+- The closed ledger is no longer truncated. Existing closed trades are retained unchanged. Existing unsized positions are not assigned invented quantities or retroactive fees; when closed they are marked `LEGACY_UNSIZED` and excluded from account PnL.
+- Atomic state writes, corrupt-state refusal and file locking remain in place. `orders_enabled` remains false.
+
+## Tests added
+Five smoke tests cover risk sizing/fees, net exit accounting, daily loss lock, 10-position cap/history retention, and legacy-history preservation. Existing paper tests remain in the smoke suite. CI result is pending.
+
+## Boundaries
+- No paper-trading state, trade history, GMGN archive, backups, or generated data artifacts were edited by these commits.
+- No scanner or production workflow was manually run.
+- No live order was sent or enabled.
+- This branch is based on `fix/gmgn-trade-timestamp` and depends on PR #7 being merged first.
+
+## Commits
+- `7d86121c257c04c484745cd8f80e552e4d0655f8` — account-level paper simulator.
+- `6349db62dbdf9faf60d5f03028d78bceb0713303` — persist account equity/margin snapshot.
+- `73d010c0c6bdb4fcaf4c7054ab20a67a16ad548d` — account-engine regression tests.
+- `ad43db8650ed809ddd3160c0d7eacd4d64720096` — final assertions and TP2 test boundary.
+
+## Next
+Wait for CI, fix any failures, then verify the PR diff and hand off. Do not merge automatically: merging may trigger production workflows and data updates.
+
+
 # Fil Before Pump — Autonomous Project Control
 
 ## Authority
