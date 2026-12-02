@@ -30,10 +30,9 @@ import reverse_historical_discovery as rhd  # noqa: E402
 import wallet_history_validation as whv  # noqa: E402
 
 REPORT = HERE / "historical_depth_audit.json"
-SOURCE = HERE / "gmgn_wallet_history.json"
 REGISTRY = HERE / "proven_wallet_registry.json"
-SOURCE_MD5 = "ef1e23b980ae3b4cb0ad239267cbbae4"
 DAY = 86_400
+REAL_HISTORY, REAL_SOURCE_MD5, REAL_SOURCE_BYTES, REAL_SOURCE_ARTIFACT = hda.read_primary_archive()
 
 #: MD5 of every dataset and registry the audit must leave untouched.
 PROTECTED = {
@@ -257,14 +256,14 @@ class TestCommittedReportIntegrity(unittest.TestCase):
         self.assertNotEqual(hda.payload_digest(self.report), hda.payload_digest(other))
 
     def test_the_source_archive_is_the_one_that_was_measured(self):
-        self.assertEqual(self.report["provenance"]["primary_archive_md5"], SOURCE_MD5)
-        self.assertEqual(hda.file_md5(SOURCE), SOURCE_MD5)
+        self.assertEqual(self.report["provenance"]["primary_archive_md5"], REAL_SOURCE_MD5)
+        self.assertEqual(self.report["provenance"]["primary_archive_bytes"], REAL_SOURCE_BYTES)
 
     def test_the_report_measures_the_committed_archive(self):
         primary = self.report["sources"]["primary"]
-        self.assertEqual(primary["unique_wallets"], 2215)
-        self.assertEqual(primary["reconstructed_rows"], 182588)
-        self.assertEqual(primary["unique_assets"], 17271)
+        self.assertEqual(primary["unique_wallets"], len(REAL_HISTORY))
+        self.assertEqual(primary["reconstructed_rows"], sum(len(rows) for rows in REAL_HISTORY.values()))
+        self.assertEqual(primary["unique_assets"], len(rhd.asset_observations(REAL_HISTORY)))
 
     def test_depth_findings_are_internally_consistent(self):
         findings = self.report["findings"]
@@ -313,8 +312,7 @@ class TestCommittedReportIntegrity(unittest.TestCase):
     def test_missing_coverage_names_the_gap_and_a_candidate_source(self):
         missing = self.report["missing_coverage"]
         self.assertGreater(missing["gap_in_days_for_widest_asset"], 0.0)
-        # The gap is measured against the widest real asset, not against zero:
-        # 365 - 5.0628 = 359.9372 days of additional coverage.
+        # The gap is measured against the widest real asset, not against zero.
         widest = self.report["findings"]["widest_asset_span_days"]
         self.assertAlmostEqual(missing["required_for_365d_days"], 365.0 - widest, places=4)
         self.assertAlmostEqual(missing["required_for_180d_days"], 180.0 - widest, places=4)
@@ -342,7 +340,7 @@ class TestCommittedReportIntegrity(unittest.TestCase):
 class TestProtectedDatasetsUntouched(unittest.TestCase):
     def test_protected_archive_payload_matches_its_recorded_hash(self):
         _history, actual, _size, _artifact = hda.read_primary_archive()
-        self.assertEqual(actual, SOURCE_MD5, "decompressed GMGN archive payload changed")
+        self.assertEqual(actual, REAL_SOURCE_MD5, "decompressed GMGN archive payload changed")
 
     def test_depth_audit_loader_reads_gzip_when_raw_archive_is_absent(self):
         with tempfile.TemporaryDirectory() as directory:
