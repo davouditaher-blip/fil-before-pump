@@ -100,7 +100,7 @@ class TestPaperPerformance(unittest.TestCase):
         with self.assertRaises(ValueError):
             pp.build({"mode": "LIVE", "orders_enabled": True}, write=False)
         with self.assertRaises(ValueError):
-            pp.build({"mode": "PAPER_ONLY", "orders_enabled": False, "closed": [{}]}, write=False)
+            pp.build({"mode": "PAPER_ONLY", "orders_enabled": False, "closed": "not-a-list"}, write=False)
 
     def test_report_write_is_atomic_and_does_not_mutate_source_state(self):
         state = {
