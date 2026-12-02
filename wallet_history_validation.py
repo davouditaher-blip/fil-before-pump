@@ -289,7 +289,15 @@ def merge_history_record(existing: dict[str, Any], incoming: dict[str, Any]) -> 
             old_dict = old if isinstance(old, dict) else {}
             merged[key] = {**{k: v for k, v in value.items() if v not in (None, "", [], {})}, **old_dict}
         elif key in static_fields:
-            if old in (None, "", [], {}, 0, "0") and value not in (0, "0"):
+            # GMGN's is_open_or_close is an enum-like 0/1 field. Zero is a
+            # meaningful value (not missing), so preserve the earliest
+            # non-empty observation exactly as we do for other static metadata.
+            old_missing = old in (None, "", [], {})
+            value_missing = value in (None, "", [], {})
+            if key != "is_open_or_close":
+                old_missing = old_missing or old in (0, "0")
+                value_missing = value_missing or value in (0, "0")
+            if old_missing and not value_missing:
                 merged[key] = value
         else:
             merged[key] = value
