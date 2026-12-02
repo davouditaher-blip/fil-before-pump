@@ -1152,7 +1152,7 @@ def test_paper_account_sizes_by_risk_and_includes_round_trip_fees():
             assert position["entry_fee_usd"] > 0
             assert position["actual_stop_risk_usd"] <= position["risk_budget_usd"] + 1e-8
             assert position["risk_budget_usd"] <= 1.0
-            assert position["initial_margin_usd"] <= state["summary"]["account"]["available_margin_usd"] + position["initial_margin_usd"]
+            assert abs(state["summary"]["account"]["used_margin_usd"] - position["initial_margin_usd"]) < 1e-7
             assert state["summary"]["account"]["equity_usd"] < 100.0
             assert state["summary"]["orders_enabled"] is False
     finally:
@@ -1165,7 +1165,7 @@ def test_paper_account_realizes_gross_pnl_and_both_fees_on_exit():
         with tempfile.TemporaryDirectory() as directory:
             paper_trading.STATE_FILE = Path(directory) / "paper_trades.json"
             paper_trading.update([_paper_ready_plan()], current_prices={"LINK": 100})
-            state = paper_trading.update([], current_prices={"LINK": 110})
+            state = paper_trading.update([], current_prices={"LINK": 111})
             assert not state["open"]
             trade = state["closed"][0]
             assert trade["exit_reason"] == "TAKE_PROFIT_2"
