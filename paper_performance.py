@@ -105,7 +105,8 @@ def build(data: dict[str, Any] | None = None, *, write: bool = True) -> dict[str
         if trade.get("accounting_status") == "ACCOUNTED"
         and "net_pnl_usd" in trade
     ]
-    accounted_ids = {id(trade) for trade in accounted}\n    legacy = [trade for trade in closed if id(trade) not in accounted_ids]
+    accounted_ids = {id(trade) for trade in accounted}
+    legacy = [trade for trade in closed if id(trade) not in accounted_ids]
     net_values = [_num(trade.get("net_pnl_usd")) for trade in accounted]
     winners = [trade for trade in accounted if _num(trade.get("net_pnl_usd")) > 0]
     losers = [trade for trade in accounted if _num(trade.get("net_pnl_usd")) <= 0]
