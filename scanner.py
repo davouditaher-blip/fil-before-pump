@@ -2731,7 +2731,12 @@ def main():
 
     # Advance the exchange-free paper book only with risk-approved plans.
     # Real exchange orders remain disabled.
-    paper_state = update_paper_trading(approved_plans)
+    futures_prices = {
+        pair[:-4].upper(): futures_execution_price(ticker)
+        for pair, ticker in ftickers.items()
+        if pair.endswith("USDT") and futures_execution_price(ticker) > 0
+    }
+    paper_state = update_paper_trading(approved_plans, current_prices=futures_prices)
     print(
         f"Paper trading: {paper_state.get('summary', {}).get('open_count', 0)} open | "
         f"{paper_state.get('summary', {}).get('closed_count', 0)} closed | "
