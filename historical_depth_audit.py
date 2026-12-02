@@ -56,6 +56,7 @@ HERE = Path(__file__).resolve().parent
 #: applied to. Named explicitly so the audit cannot silently drift onto another
 #: file.
 PRIMARY_ARCHIVE = HERE / "gmgn_wallet_history.json"
+PRIMARY_ARCHIVE_GZ = HERE / "gmgn_wallet_history.json.gz"
 DISCOVERY_ARTIFACT = HERE / "reverse_historical_discovery.json"
 REGISTRY = HERE / "proven_wallet_registry.json"
 
@@ -134,6 +135,26 @@ METHODOLOGY = {
         "to change production behaviour."
     ),
 }
+
+
+
+
+def archive_storage_path() -> Path:
+    """Return the physical archive path without changing its logical identity."""
+    if PRIMARY_ARCHIVE.exists():
+        return PRIMARY_ARCHIVE
+    if PRIMARY_ARCHIVE_GZ.exists():
+        return PRIMARY_ARCHIVE_GZ
+    raise FileNotFoundError("Neither gmgn_wallet_history.json nor .json.gz exists")
+
+
+def read_primary_archive(
+    raw_path: Path | None = None, compressed_path: Path | None = None,
+) -> tuple[dict[str, list[dict[str, Any]]], str, int, str]:
+    """Read raw or gzip archive through the canonical discovery loader."""
+    return rhd.read_primary_archive(
+        raw_path or PRIMARY_ARCHIVE, compressed_path or PRIMARY_ARCHIVE_GZ,
+    )
 
 
 def file_md5(path: Path) -> str:
@@ -319,8 +340,13 @@ def measure_secondary(name: str, kind: str) -> dict[str, Any]:
     }
 
 
-def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str, Any]:
+def build_report(
+    history: Mapping[str, Sequence[Mapping[str, Any]]],
+    *, source_md5: str | None = None, source_bytes: int | None = None,
+) -> dict[str, Any]:
     """Assemble the audit. Pure function of the files on disk."""
+    if source_md5 is None or source_bytes is None:
+        _history, source_md5, source_bytes, _artifact = read_primary_archive()
     primary = measure_primary_archive(history)
     secondary = [measure_secondary(s["name"], s["kind"]) for s in SECONDARY_SOURCES]
 
@@ -537,8 +563,8 @@ def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str
         },
         "provenance": {
             "primary_archive": PRIMARY_ARCHIVE.name,
-            "primary_archive_md5": file_md5(PRIMARY_ARCHIVE),
-            "primary_archive_bytes": PRIMARY_ARCHIVE.stat().st_size,
+            "primary_archive_md5": source_md5,
+            "primary_archive_bytes": source_bytes,
             "discovery_artifact": DISCOVERY_ARTIFACT.name,
             "registry_read_only_reference": REGISTRY.name,
             "registry_mutated": False,
@@ -568,9 +594,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--verify", action="store_true", help="rebuild and compare, do not write")
     args = parser.parse_args(argv)
 
-    before = file_md5(PRIMARY_ARCHIVE)
-    history = whv.load_history(PRIMARY_ARCHIVE)
-    report = build_report(history)
+    source_path = archive_storage_path()
+    before = file_md5(source_path)
+    history, source_md5, source_bytes, _source_artifact = read_primary_archive()
+    report = build_report(history, source_md5=source_md5, source_bytes=source_bytes)
 
     findings = report["findings"]
     elig = report["eligibility_under_current_gate"]
@@ -607,7 +634,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"OK: deterministic reproduction confirmed ({got[:16]}...)")
         return 0
 
-    after = file_md5(PRIMARY_ARCHIVE)
+    after = file_md5(source_path)
     if after != before:
         raise SystemExit(f"source archive changed during the run: {before} -> {after}")
     REPORT.write_text(
