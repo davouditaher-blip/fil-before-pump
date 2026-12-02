@@ -1128,6 +1128,127 @@ def test_paper_positions_update_from_futures_prices_without_candidate():
         paper_trading.STATE_FILE = original_path
 
 
+def _paper_ready_plan(symbol="LINK", price=100.0):
+    return {
+        "symbol": symbol, "state": "PAPER_READY", "price_usd": price,
+        "risk": {
+            "max_account_risk_pct": 1.0, "stop_loss_pct": 3.0,
+            "take_profit_1_pct": 6.0, "take_profit_2_pct": 10.0,
+            "leverage_cap": 3,
+        },
+    }
+
+
+def test_paper_account_sizes_by_risk_and_includes_round_trip_fees():
+    original_path = paper_trading.STATE_FILE
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            paper_trading.STATE_FILE = Path(directory) / "paper_trades.json"
+            state = paper_trading.update([_paper_ready_plan()], current_prices={"LINK": 100})
+            position = state["open"][0]
+            assert state["account"]["initial_equity_usd"] == 100.0
+            assert position["accounting_version"] == 1
+            assert position["leverage"] == 3.0
+            assert position["entry_fee_usd"] > 0
+            assert position["actual_stop_risk_usd"] <= position["risk_budget_usd"] + 1e-8
+            assert position["risk_budget_usd"] <= 1.0
+            assert position["initial_margin_usd"] <= state["summary"]["account"]["available_margin_usd"] + position["initial_margin_usd"]
+            assert state["summary"]["account"]["equity_usd"] < 100.0
+            assert state["summary"]["orders_enabled"] is False
+    finally:
+        paper_trading.STATE_FILE = original_path
+
+
+def test_paper_account_realizes_gross_pnl_and_both_fees_on_exit():
+    original_path = paper_trading.STATE_FILE
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            paper_trading.STATE_FILE = Path(directory) / "paper_trades.json"
+            paper_trading.update([_paper_ready_plan()], current_prices={"LINK": 100})
+            state = paper_trading.update([], current_prices={"LINK": 110})
+            assert not state["open"]
+            trade = state["closed"][0]
+            assert trade["exit_reason"] == "TAKE_PROFIT_2"
+            assert trade["gross_pnl_usd"] > 0
+            assert trade["entry_fee_usd"] > 0
+            assert trade["exit_fee_usd"] > 0
+            assert abs(trade["net_pnl_usd"] - (
+                trade["gross_pnl_usd"] - trade["entry_fee_usd"] - trade["exit_fee_usd"]
+            )) < 1e-7
+            assert state["summary"]["account"]["equity_usd"] > 100.0
+            assert state["summary"]["accounted_closed_count"] == 1
+    finally:
+        paper_trading.STATE_FILE = original_path
+
+
+def test_paper_daily_loss_limit_blocks_new_entries():
+    original_path = paper_trading.STATE_FILE
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            paper_trading.STATE_FILE = Path(directory) / "paper_trades.json"
+            state = {
+                "mode": "PAPER_ONLY", "orders_enabled": False, "open": [], "closed": [],
+                "account": {
+                    "initial_equity_usd": 100.0, "realized_pnl_usd": -3.0,
+                    "daily_date_utc": paper_trading._today(),
+                    "daily_start_equity_usd": 100.0,
+                    "daily_loss_limit_usd": 3.0, "risk_per_trade_pct": 1.0,
+                    "max_leverage": 3.0, "taker_fee_rate": 0.0005,
+                },
+            }
+            paper_trading.STATE_FILE.write_text(json.dumps(state), encoding="utf-8")
+            updated = paper_trading.update([_paper_ready_plan()], current_prices={"LINK": 100})
+            assert updated["open"] == []
+            assert updated["summary"]["account"]["daily_loss_blocked"] is True
+    finally:
+        paper_trading.STATE_FILE = original_path
+
+
+def test_paper_open_position_cap_is_ten_and_history_is_never_trimmed():
+    original_path = paper_trading.STATE_FILE
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            paper_trading.STATE_FILE = Path(directory) / "paper_trades.json"
+            state = {
+                "mode": "PAPER_ONLY", "orders_enabled": False, "open": [],
+                "closed": [{"id": f"legacy-{i}", "status": "CLOSED"} for i in range(510)],
+                "account": {
+                    "initial_equity_usd": 1000.0, "realized_pnl_usd": 0.0,
+                    "daily_date_utc": paper_trading._today(),
+                    "daily_start_equity_usd": 1000.0,
+                    "daily_loss_limit_usd": 3.0, "risk_per_trade_pct": 1.0,
+                    "max_leverage": 3.0, "taker_fee_rate": 0.0005,
+                },
+            }
+            paper_trading.STATE_FILE.write_text(json.dumps(state), encoding="utf-8")
+            plans = [_paper_ready_plan(f"T{i}", 10.0) for i in range(12)]
+            updated = paper_trading.update(plans, current_prices={f"T{i}": 10.0 for i in range(12)})
+            assert len(updated["open"]) == 10
+            assert len(updated["closed"]) == 510
+            assert updated["summary"]["account"]["max_open_positions"] == 10
+    finally:
+        paper_trading.STATE_FILE = original_path
+
+
+def test_legacy_paper_history_is_preserved_without_invented_pnl():
+    original_path = paper_trading.STATE_FILE
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            paper_trading.STATE_FILE = Path(directory) / "paper_trades.json"
+            legacy = {"id": "old-closed", "symbol": "OLD", "status": "CLOSED", "pnl_pct": 4.2}
+            state = {
+                "mode": "PAPER_ONLY", "open": [], "closed": [legacy],
+                "orders_enabled": False,
+            }
+            paper_trading.STATE_FILE.write_text(json.dumps(state), encoding="utf-8")
+            updated = paper_trading.update([])
+            assert updated["closed"][0] == legacy
+            assert updated["summary"]["legacy_closed_count"] == 1
+            assert updated["summary"]["account"]["initial_equity_usd"] == 100.0
+    finally:
+        paper_trading.STATE_FILE = original_path
+
+
 if __name__ == "__main__":
     test_corrupt_paper_state_is_never_overwritten()
     test_paper_positions_update_from_futures_prices_without_candidate()
