@@ -1870,7 +1870,7 @@ def apply_wallet_signals(result, layer):
 GMGN_API_KEY = os.environ.get("GMGN_API_KEY", "")
 
 def _history_sort_timestamp(value):
-    value = (value.get("timestamp") or value.get("trade_timestamp")) if isinstance(value, dict) else value
+    value = (value.get("trade_timestamp") or value.get("timestamp")) if isinstance(value, dict) else value
     try:
         number = int(float(value or 0))
     except (TypeError, ValueError):
@@ -1928,8 +1928,8 @@ def _historical_wallet_reputation(gmgn_history, futures_history):
         attempts = 0
         for (symbol, pair), buys in by_asset.items():
             daily = sorted(futures_history.get(pair, []), key=lambda x: int(x.get("timestamp", 0)))
-            for buy in sorted(buys, key=lambda x: int(x.get("timestamp") or 0))[-8:]:
-                ts = int(buy.get("timestamp") or 0)
+            for buy in sorted(buys, key=lambda x: int(x.get("trade_timestamp") or x.get("timestamp") or 0))[-8:]:
+                ts = int(buy.get("trade_timestamp") or buy.get("timestamp") or 0)
                 if ts <= 0 or ts > now_ts:
                     continue
                 before = [x for x in daily if int(x.get("timestamp", 0)) <= ts + 36*3600 and x.get("price")]
@@ -1993,7 +1993,7 @@ def gmgn_enrichment():
             symbol = ((trade.get('base_token') or {}).get('symbol') or '').upper()
             if not wallet or not symbol:
                 continue
-            trade_ts = int(trade.get('timestamp') or now_ts)
+            trade_ts = int(trade.get('trade_timestamp') or trade.get('timestamp') or now_ts)
             gmgn_history.setdefault(wallet, []).append({
                 'timestamp': trade_ts,
                 'trade_timestamp': trade.get('trade_timestamp') or trade_ts,
@@ -2087,7 +2087,7 @@ def gmgn_enrichment():
                 asset_rows = wallet_asset_rows.get((wallet, symbol), [])
                 buys = [r for r in asset_rows if str(r.get('side') or '').lower() == 'buy']
                 sells = [r for r in asset_rows if str(r.get('side') or '').lower() == 'sell']
-                latest = max(asset_rows, key=lambda r: int(r.get('timestamp') or 0)) if asset_rows else {}
+                latest = max(asset_rows, key=lambda r: int(r.get('trade_timestamp') or r.get('timestamp') or 0)) if asset_rows else {}
                 latest_side = str(latest.get('side') or '').lower()
 
                 if latest_side == 'buy':
@@ -2106,7 +2106,7 @@ def gmgn_enrichment():
                     'status': status,
                     'buy_count': len(buys),
                     'sell_count': len(sells),
-                    'last_trade_ts': int(latest.get('timestamp') or 0),
+                    'last_trade_ts': int(latest.get('trade_timestamp') or latest.get('timestamp') or 0),
                     'latest_side': latest_side,
                 })
 
