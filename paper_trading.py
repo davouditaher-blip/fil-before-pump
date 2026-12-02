@@ -67,8 +67,13 @@ def _close(position: dict[str, Any], exit_price: float, reason: str, at: str) ->
     )
 
 
-def update(plans: list[dict[str, Any]]) -> dict[str, Any]:
+def update(
+    plans: list[dict[str, Any]],
+    current_prices: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    """Update existing paper positions from live futures prices, even when a symbol is no longer a candidate."""
     state = _load()
+    current_prices = {str(k).upper(): _num(v) for k, v in (current_prices or {}).items()}
     now = _now()
     by_symbol = {
         str(p.get("symbol") or "").upper(): p
@@ -80,7 +85,7 @@ def update(plans: list[dict[str, Any]]) -> dict[str, Any]:
     for pos in state["open"]:
         symbol = str(pos.get("symbol") or "").upper()
         plan = by_symbol.get(symbol)
-        current = _num((plan or {}).get("price_usd"))
+        current = current_prices.get(symbol, 0.0) or _num((plan or {}).get("price_usd"))
         if current <= 0:
             pos["last_seen_at"] = now
             still_open.append(pos)
