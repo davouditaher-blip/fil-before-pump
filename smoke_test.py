@@ -1085,6 +1085,30 @@ def test_goldrush_retries_a_transient_failure_before_giving_up():
         scanner.time.sleep = original_sleep
 
 
+def test_paper_positions_update_from_futures_prices_without_candidate():
+    original_path = paper_trading.STATE_FILE
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            paper_trading.STATE_FILE = Path(directory) / "paper_trades.json"
+            state = {
+                "mode": "PAPER_ONLY",
+                "open": [{
+                    "id": "PT-LINK-TEST", "symbol": "LINK", "status": "OPEN",
+                    "entry_price": 100.0, "stop_price": 97.0,
+                    "take_profit_1_price": 106.0, "take_profit_2_price": 110.0,
+                }],
+                "closed": [],
+            }
+            paper_trading.STATE_FILE.write_text(json.dumps(state), encoding="utf-8")
+            updated = paper_trading.update([], current_prices={"LINK": 96.0})
+            assert len(updated["open"]) == 0
+            assert len(updated["closed"]) == 1
+            assert updated["closed"][0]["exit_reason"] == "STOP_LOSS"
+            assert updated["summary"]["orders_enabled"] is False
+    finally:
+        paper_trading.STATE_FILE = original_path
+
+
 if __name__ == "__main__":
     test_paper_positions_update_from_futures_prices_without_candidate()
     test_asset_exclusions()
