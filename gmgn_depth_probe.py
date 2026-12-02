@@ -113,12 +113,14 @@ def probe() -> dict[str, Any]:
         "rows_with_event_id": 0, "rows_with_timestamp": 0,
         "unique_event_ids": 0, "duplicate_event_ids": 0,
         "pagination_detected": False, "pagination_type": None,
+        "cursor_followed_pages": 0, "pagination_verified": False,
         "pagination_exhausted": False, "earliest_event": None,
         "latest_event": None, "span_days": None, "stop_reason": None,
         "errors": [], "raw_pagination_sample": None,
     }
 
     for page_no in range(1, MAX_PAGES + 1):
+        requested_cursor = cursor
         try:
             obj = call_activity(CHAIN, WALLET, LIMIT, cursor)
             result["requests"] += 1
@@ -131,6 +133,8 @@ def probe() -> dict[str, Any]:
             break
 
         result["pages"] += 1
+        if requested_cursor:
+            result["cursor_followed_pages"] += 1
         result["rows_per_page"].append(len(rows))
         result["rows"] += len(rows)
         if result["raw_pagination_sample"] is None and pagination:
@@ -172,6 +176,8 @@ def probe() -> dict[str, Any]:
             result["stop_reason"] = "pagination_not_advancing"
             break
         page_signatures.add(signature)
+        if requested_cursor and page_no > 1:
+            result["pagination_verified"] = True
 
         if next_cursor:
             result["pagination_detected"] = True
