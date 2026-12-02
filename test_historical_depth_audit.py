@@ -137,10 +137,12 @@ class TestCoverageCounting(unittest.TestCase):
         self.assertEqual(measured["coverage_by_chain_rows"], {"eth": 2, "sol": 2})
         self.assertEqual(measured["coverage_by_chain_assets"], {"eth": 1, "sol": 1})
 
-    def test_rows_without_a_chain_are_recorded_as_unattributed(self):
+    def test_rows_without_a_chain_are_counted_but_not_assigned_an_asset_identity(self):
         history = {"0xa": [row("A", DAY, 1.0, chain=""), row("A", 3 * DAY, 1.5, chain="")]}
         measured = hda.measure_primary_archive(history)
-        self.assertIn("(none)", measured["coverage_by_chain_assets"])
+        self.assertEqual(measured["coverage_by_chain_rows"], {"": 2})
+        # Asset identity is chain + contract; without a chain, do not invent one.
+        self.assertEqual(measured["coverage_by_chain_assets"], {})
 
     def test_trade_timestamp_coverage_is_reported(self):
         rows = [row("A", DAY, 1.0)]
@@ -334,6 +336,9 @@ class TestCommittedReportIntegrity(unittest.TestCase):
 
 
 class TestProtectedDatasetsUntouched(unittest.TestCase):
+    def setUp(self):
+        self.report = json.loads(REPORT.read_text(encoding="utf-8"))
+
     def test_report_records_a_decompressed_archive_fingerprint(self):
         digest = self.report["provenance"]["primary_archive_md5"]
         self.assertEqual(len(digest), 32)
