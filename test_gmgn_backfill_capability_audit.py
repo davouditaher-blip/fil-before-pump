@@ -90,14 +90,14 @@ class TestAuditReadsTheCodeAccurately(unittest.TestCase):
         self.assertIn("MAX_PAGES=1000", source)
 
     def test_the_probe_does_implement_cursor_pagination(self):
-        # The read-only probe also supports cursor and page pagination.
+        # The bounded probe intentionally follows opaque cursors only; it never invents page numbers.
         tree = ast.parse(PROBE.read_text(encoding="utf-8"))
         sent = {
             node.value for node in ast.walk(tree)
             if isinstance(node, ast.Constant) and isinstance(node.value, str)
             and node.value in ("--cursor", "--page")
         }
-        self.assertEqual(sent, {"--cursor", "--page"})
+        self.assertEqual(sent, {"--cursor"})
 
     def test_kline_is_the_only_call_with_a_time_range(self):
         source = LAYER.read_text(encoding="utf-8")
