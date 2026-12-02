@@ -56,7 +56,7 @@
     "widening_window_rationale": "The gate cannot be satisfied at 90d, 180d or 365d because the primary archive is only 71.79 days wide in total. A wider window is strictly harder to satisfy than a narrower one, so relaxing the gate downward would admit assets, but raising it to 180d or 365d cannot admit anything and would still yield zero. The constraint is missing history, not a mis-set threshold.",
     "widening_window_would_help": false,
     "widest_asset_span_days": 64.9276,
-    "widest_secondary_dataset_span_days": 85,
+    "widest_secondary_dataset_span_days": 85.0,
     "widest_wallet_span_days": 71.2886
   },
   "generated_at": "2026-12-02T01:07:47.581806+00:00",
@@ -167,7 +167,7 @@
       },
       "asset_span_days_percentiles": {
         "max": 64.9276,
-        "min": 0,
+        "min": 0.0,
         "p50": 0.0022,
         "p90": 7.6919,
         "p99": 59.2229
@@ -209,7 +209,7 @@
       },
       "wallet_span_days_percentiles": {
         "max": 71.2886,
-        "min": 0,
+        "min": 0.0,
         "p50": 21.3333,
         "p90": 66.4324,
         "p99": 70.4086
@@ -304,7 +304,7 @@
           "none_at_90d": true,
           "older_than_365d": 0
         },
-        "span_days": 85,
+        "span_days": 85.0,
         "substitution_note": "Measured for depth only. Not established as a per-asset wallet trade history, so it is not counted as a source of the missing coverage.",
         "timestamps_found": 11819,
         "top_level_entries": 531,
