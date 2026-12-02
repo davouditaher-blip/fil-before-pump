@@ -67,6 +67,11 @@ class GMGNHistoryMergeTests(unittest.TestCase):
     def test_scanner_history_sort_prefers_trade_timestamp(self):
         self.assertEqual(scanner._history_sort_timestamp({"timestamp": 900, "trade_timestamp": 100}), 100)
 
+    def test_futures_execution_price_never_falls_back_to_spot(self):
+        self.assertEqual(scanner.futures_execution_price({"price": 12.5}), 12.5)
+        self.assertEqual(scanner.futures_execution_price({"price": 0, "spot_price": 99}), 0.0)
+        self.assertEqual(scanner.futures_execution_price({}), 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()
