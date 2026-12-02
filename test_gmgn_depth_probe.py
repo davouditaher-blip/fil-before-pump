@@ -6,7 +6,7 @@ import gmgn_depth_probe as probe
 
 class GMGNDepthProbeTests(unittest.TestCase):
     def test_cli_notice_and_pretty_json_are_parsed(self):
-        raw = '[gmgn-cli] Notice: neutralized metadata\\n{\\n  "activities": [],\\n  "next": null\\n}'
+        raw = '[gmgn-cli] Notice: neutralized metadata\n{\n  "activities": [],\n  "next": null\n}'
         self.assertEqual(probe.parse_cli_json(raw)["activities"], [])
 
     def test_activity_envelope_uses_activities_and_top_level_next(self):
