@@ -45,6 +45,8 @@ class GMGNDepthProbeTests(unittest.TestCase):
         chain = report["by_chain"]["eth"]
         self.assertEqual(calls, [None, "cursor-1"])
         self.assertTrue(chain["pagination_detected"])
+        self.assertTrue(chain["pagination_verified"])
+        self.assertEqual(chain["cursor_followed_pages"], 1)
         self.assertEqual(chain["pages"], 2)
         self.assertEqual(chain["duplicate_event_ids"], 1)
         self.assertEqual(chain["unique_event_ids"], 3)
