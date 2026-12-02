@@ -1085,6 +1085,24 @@ def test_goldrush_retries_a_transient_failure_before_giving_up():
         scanner.time.sleep = original_sleep
 
 
+def test_corrupt_paper_state_is_never_overwritten():
+    original_path = paper_trading.STATE_FILE
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            paper_trading.STATE_FILE = Path(directory) / "paper_trades.json"
+            corrupted = "{broken-json"
+            paper_trading.STATE_FILE.write_text(corrupted, encoding="utf-8")
+            try:
+                paper_trading.update([], current_prices={})
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError("corrupt paper state must stop the update")
+            assert paper_trading.STATE_FILE.read_text(encoding="utf-8") == corrupted
+    finally:
+        paper_trading.STATE_FILE = original_path
+
+
 def test_paper_positions_update_from_futures_prices_without_candidate():
     original_path = paper_trading.STATE_FILE
     try:
@@ -1110,6 +1128,7 @@ def test_paper_positions_update_from_futures_prices_without_candidate():
 
 
 if __name__ == "__main__":
+    test_corrupt_paper_state_is_never_overwritten()
     test_paper_positions_update_from_futures_prices_without_candidate()
     test_asset_exclusions()
     test_trade_plan_is_deterministic_and_paper_only()
