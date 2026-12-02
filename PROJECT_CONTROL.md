@@ -1,6 +1,6 @@
 # Paper account engine — implementation handoff (2026-12-02)
 
-Status: implementation committed on `feat/paper-account-engine`; CI validation pending. PR #8 now targets `main` so the repository CI workflow can validate the full change set.
+Status: implementation committed on `feat/paper-account-engine`; CI validation pending. PR #9 targets `main` and includes the unmerged changes from PR #7 so CI validates the complete combined change set.
 
 ## What changed
 - `paper_trading.py` now has a versioned account ledger with 100 USDT initial equity, realized/unrealized net PnL, current equity, used/available margin, and UTC daily PnL.
@@ -17,7 +17,7 @@ Five smoke tests cover risk sizing/fees, net exit accounting, daily loss lock, 1
 - No paper-trading state, trade history, GMGN archive, backups, or generated data artifacts were edited by these commits.
 - No scanner or production workflow was manually run.
 - No live order was sent or enabled.
-- This branch is based on `fix/gmgn-trade-timestamp` and depends on PR #7 being merged first.
+- The branch includes the unmerged GMGN/futures changes from PR #7. PR #8 was closed after its base-branch change did not start CI; PR #9 is the active review.
 
 ## Commits
 - `7d86121c257c04c484745cd8f80e552e4d0655f8` — account-level paper simulator.
@@ -26,7 +26,7 @@ Five smoke tests cover risk sizing/fees, net exit accounting, daily loss lock, 1
 - `ad43db8650ed809ddd3160c0d7eacd4d64720096` — final assertions and TP2 test boundary.
 
 ## Next
-Wait for CI, fix any failures, then verify the PR diff and hand off. Do not merge automatically: merging may trigger production workflows and data updates.
+Wait for CI on PR #9, fix any failures, then verify the PR diff and hand off. Do not merge automatically: merging may trigger production workflows and data updates.
 
 
 # Fil Before Pump — Autonomous Project Control
