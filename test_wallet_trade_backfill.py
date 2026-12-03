@@ -70,6 +70,18 @@ class GMGNBackfillTests(unittest.TestCase):
         )
         self.assertEqual(len(sol_rows), 2)
 
+    def test_explicit_final_page_marker_stops_even_if_cursor_is_present(self):
+        calls = []
+        def runner(chain, wallet, limit, cursor):
+            calls.append(cursor)
+            return {"activities": [{"tx_hash": "a"}, {"tx_hash": "b"}],
+                    "next": "stale-cursor", "has_more": False}
+        with tempfile.TemporaryDirectory() as d:
+            result = b.fetch_chain("sol", "wallet", 2, out_dir=Path(d), runner=runner)
+        self.assertEqual(calls, [None])
+        self.assertEqual(result["pages"], 1)
+        self.assertEqual(result["fetched"], 2)
+
     def test_paginated_fetch_merges_prior_archive(self):
         pages = [
             {"activities": [{"tx_hash": "a", "timestamp": 10}], "next": "c2"},
