@@ -7,7 +7,7 @@ WALLET=os.environ.get("BACKFILL_WALLET","0x7bf30399dba8051c2bf191afe2cd07ea4e064
 try: LIMIT=int(os.environ.get("GMGN_ACTIVITY_LIMIT","100"))
 except ValueError: LIMIT=100
 if not 1 <= LIMIT <= 200: raise SystemExit("GMGN_ACTIVITY_LIMIT must be between 1 and 200")
-MAX_PAGES=1000
+MAX_PAGES=100
 OUT=Path("wallet_archive/raw/gmgn/activity")
 
 class BackfillError(RuntimeError):
@@ -19,16 +19,23 @@ def atomic_json_write(path,payload):
     tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+"\n",encoding="utf-8"); os.replace(tmp,path)
 
 def parse_output(stdout):
+    lines = [line for line in str(stdout or "").splitlines()
+             if not line.lstrip().startswith("[gmgn-cli]")]
+    cleaned = "\\n".join(lines).strip()
     try:
-        whole = json.loads(str(stdout or ""))
+        whole = json.loads(cleaned)
         if isinstance(whole, dict):
             return whole
     except json.JSONDecodeError:
         pass
-    for line in reversed(str(stdout or "").splitlines()):
-        try: obj=json.loads(line)
-        except json.JSONDecodeError: continue
-        if isinstance(obj,dict): return obj
+    start = cleaned.find("{")
+    if start >= 0:
+        try:
+            value, _ = json.JSONDecoder().raw_decode(cleaned[start:])
+            if isinstance(value, dict):
+                return value
+        except json.JSONDecodeError:
+            pass
     raise BackfillError("GMGN CLI returned no parseable JSON object")
 
 def extract_rows_cursor(obj):
@@ -60,14 +67,35 @@ def wallet_key(chain,wallet):
     value=str(wallet or "").strip()
     return value.lower() if chain in ("bsc","base","eth") else value
 
+def _identity_value(value):
+    if value is None:
+        return ""
+    try:
+        return format(float(value), ".12g")
+    except (TypeError, ValueError):
+        return str(value).strip()
+
+
 def identity(row):
-    tx=row.get("tx_hash") or row.get("transaction_hash") or row.get("transactionHash") or row.get("id")
-    if tx: return ("tx",str(tx).lower())
-    token=row.get("token") if isinstance(row.get("token"),dict) else {}
-    chain=str(row.get("chain") or "").lower()
-    address=str(row.get("token_address") or row.get("base_address") or row.get("address") or token.get("address") or "")
-    if chain in ("bsc","base","eth"): address=address.lower()
-    return ("fallback",str(row.get("timestamp") or row.get("trade_timestamp") or ""),str(row.get("side") or row.get("event_type") or row.get("type") or "").lower(),address,str(row.get("cost_usd") or row.get("buy_cost_usd") or row.get("amount_usd") or ""))
+    """Keep distinct token legs and buy/sell sides inside one transaction."""
+    tx = row.get("tx_hash") or row.get("transaction_hash") or row.get("transactionHash") or row.get("txHash") or row.get("id")
+    token = row.get("token") if isinstance(row.get("token"), dict) else {}
+    chain = str(row.get("chain") or row.get("chain_name") or "").strip().lower()
+    address = str(row.get("token_address") or row.get("base_address") or row.get("address") or token.get("address") or "").strip()
+    if chain in ("bsc", "base", "eth", "ethereum", "bnb"):
+        address = address.lower()
+    side = str(row.get("side") or row.get("event_type") or row.get("type") or "").strip().lower()
+    amount = _identity_value(
+        row.get("amount_usd") or row.get("cost_usd") or row.get("buy_cost_usd")
+        or row.get("usd") or row.get("usd_value") or row.get("value_usd")
+    )
+    price = _identity_value(row.get("price_usd") or row.get("price") or row.get("priceUsd"))
+    if tx:
+        return ("tx", str(tx).strip().lower(), chain, address, side, amount, price)
+    timestamp = _sort_timestamp({
+        "timestamp": row.get("trade_timestamp") or row.get("timestamp") or row.get("time")
+    })
+    return ("fallback", chain, address, timestamp, side, amount, price)
 
 def _sort_timestamp(row):
     value=row.get("timestamp") or row.get("trade_timestamp") or 0
@@ -81,15 +109,75 @@ def _sort_timestamp(row):
     return number//1000 if number>10**12 else number
 
 
+def _missing(value):
+    return value is None or value == "" or value == [] or value == {}
+
+
+def merge_activity_record(existing, incoming):
+    """Merge repeated observations without erasing first-seen static evidence."""
+    merged = dict(existing)
+    static_fields = {
+        "wallet", "chain", "chain_name", "timestamp", "trade_timestamp",
+        "transaction_hash", "tx_hash", "transactionHash", "txHash", "id",
+        "token_address", "base_address", "address", "side", "event_type", "type",
+        "symbol", "amount_usd", "cost_usd", "buy_cost_usd", "usd", "usd_value",
+        "value_usd", "price_usd", "price", "priceUsd", "is_open_or_close",
+    }
+    first_time_fields = {"first_1_2x_timestamp", "first_1_5x_timestamp", "first_2x_timestamp"}
+    for key, value in incoming.items():
+        if _missing(value):
+            continue
+        old = merged.get(key)
+        if key == "peak_multiple":
+            try:
+                merged[key] = max(float(old or 0), float(value or 0))
+            except (TypeError, ValueError):
+                if _missing(old):
+                    merged[key] = value
+        elif key in first_time_fields:
+            old_ts = _sort_timestamp({"timestamp": old})
+            new_ts = _sort_timestamp({"timestamp": value})
+            if not old_ts or (new_ts and new_ts < old_ts):
+                merged[key] = value
+        elif key == "maker_tags":
+            def values(v):
+                if isinstance(v, (list, tuple, set)):
+                    return [str(x).strip() for x in v if str(x).strip()]
+                if isinstance(v, str):
+                    return [x.strip() for x in v.split(",") if x.strip()]
+                return []
+            combined = list(dict.fromkeys(values(old) + values(value)))
+            merged[key] = combined if isinstance(old, list) or isinstance(value, list) else ", ".join(combined)
+        elif key == "maker_info" and isinstance(value, dict):
+            old_info = old if isinstance(old, dict) else {}
+            new_info = {k: v for k, v in value.items() if not _missing(v)}
+            old_info = {k: v for k, v in old_info.items() if not _missing(v)}
+            merged[key] = {**new_info, **old_info}
+        elif key in static_fields:
+            old_missing = _missing(old)
+            value_missing = _missing(value)
+            if key != "is_open_or_close":
+                old_missing = old_missing or old in (0, "0")
+                value_missing = value_missing or value in (0, "0")
+            if old_missing and not value_missing:
+                merged[key] = value
+        else:
+            merged[key] = value
+    return merged
+
+
 def merge_rows(*groups):
-    merged={}
+    merged = {}
     for group in groups:
         for row in group or []:
-            if not isinstance(row,dict): continue
-            key=identity(row)
-            if key in merged: merged[key].update(row)
-            else: merged[key]=dict(row)
-    return sorted(merged.values(),key=_sort_timestamp)
+            if not isinstance(row, dict):
+                continue
+            key = identity(row)
+            if key in merged:
+                merged[key] = merge_activity_record(merged[key], row)
+            else:
+                merged[key] = dict(row)
+    return sorted(merged.values(), key=_sort_timestamp)
 
 def fetch_chain(chain,wallet,limit,out_dir=OUT,runner=run_cli):
     out_dir=Path(out_dir); out_dir.mkdir(parents=True,exist_ok=True); stem=f"{chain}_{wallet_key(chain,wallet)}"
