@@ -28,6 +28,8 @@ on:
       - "wallet_trade_backfill.py"
       - ".github/workflows/gmgn-wallet-backfill.yml"
       - "wallet_archive/raw/gmgn/activity/**"
+      - "gmgn_layer.py"
+      - "scanner.py"
   workflow_dispatch:
     inputs:
       rank_range:
