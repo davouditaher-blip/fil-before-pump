@@ -129,6 +129,8 @@ def _backfill_record_to_history(record, chain, wallet, fetched_at=0):
     try:
         price = float(price or 0)
         amount = float(amount or 0)
+        price_change = float(record.get("price_change") or 0)
+        peak_multiple = float(record.get("peak_multiple") or record.get("price_change") or 0)
     except (TypeError, ValueError):
         return None
     return {
@@ -141,8 +143,8 @@ def _backfill_record_to_history(record, chain, wallet, fetched_at=0):
         "side": side,
         "amount_usd": amount,
         "price_usd": price,
-        "price_change": float(record.get("price_change") or 0),
-        "peak_multiple": float(record.get("peak_multiple") or record.get("price_change") or 0),
+        "price_change": price_change,
+        "peak_multiple": peak_multiple,
         "is_open_or_close": record.get("is_open_or_close"),
         "maker_tags": tags if isinstance(tags, list) else [],
     }
