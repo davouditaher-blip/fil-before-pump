@@ -37,15 +37,18 @@ class GMGNPortfolioActivityTests(unittest.TestCase):
         self.assertEqual(rows, [])
         self.assertEqual(gmgn.activity_call_count(), 1)
 
-    def test_max_page_guard_does_not_return_partial_history(self):
+    def test_wallet_pages_continue_past_three_until_run_budget(self):
         def response(args, timeout):
             cursor = args[args.index("--cursor") + 1] if "--cursor" in args else "cursor-1"
-            next_cursor = "cursor-2" if cursor == "cursor-1" else f"cursor-{int(cursor.split('-')[1])+1}"
+            next_cursor = f"cursor-{int(cursor.split('-')[1])+1}"
             return {"activities": [{"id": cursor}], "next": next_cursor}
-        with patch.object(gmgn, "run_gmgn_cli", side_effect=response), patch.object(gmgn.time, "sleep"):
+        with patch.object(gmgn, "ACTIVITY_CALL_BUDGET", 5), patch.object(
+            gmgn, "run_gmgn_cli", side_effect=response
+        ) as run, patch.object(gmgn.time, "sleep"):
             rows = gmgn.portfolio_activity("bsc", "wallet", limit=2)
         self.assertEqual(rows, [])
-        self.assertEqual(gmgn.activity_call_count(), gmgn.MAX_ACTIVITY_PAGES_PER_WALLET)
+        self.assertEqual(run.call_count, 5)
+        self.assertEqual(gmgn.activity_call_count(), 5)
 
 
 if __name__ == "__main__":
