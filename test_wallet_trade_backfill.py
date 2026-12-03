@@ -129,6 +129,21 @@ class GMGNBackfillTests(unittest.TestCase):
         obj = b.parse_output('[gmgn-cli] neutralized metadata\n{"activities": [], "next": null}')
         self.assertEqual(obj["activities"], [])
 
+    def test_failed_resume_keeps_previous_complete_archive_eligible(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            wallet = "wallet"
+            (root / "eth_wallet.json").write_text(json.dumps({
+                "wallet": wallet, "chain": "eth", "records": [{"tx_hash": "old"}]
+            }))
+            status_path = root / "eth_wallet.status.json"
+            status_path.write_text(json.dumps({"status": "complete"}))
+            b.write_failure_status("eth", wallet, b.BackfillError("429"), root)
+            status = json.loads(status_path.read_text())
+            self.assertEqual(status["status"], "complete")
+            self.assertEqual(status["last_attempt_status"], "failed_or_incomplete")
+            self.assertTrue((root / "eth_wallet.json").exists())
+
     def test_rate_limit_reset_time_is_parsed(self):
         reset = b.parse_rate_limit_reset(
             "HTTP 429: Rate limit resets at 2026-12-03 00:29:13 GMT+00:00"
