@@ -1973,13 +1973,11 @@ def gmgn_enrichment():
     if not GMGN_API_KEY:
         return {}
     try:
-        from gmgn_layer import run_gmgn, build_signals, with_chain_context
+        from gmgn_layer import run_gmgn, build_signals, with_chain_context, load_history
 
-        history_path = Path("gmgn_wallet_history.json")
-        try:
-            gmgn_history = json.loads(history_path.read_text()) if history_path.exists() else {}
-        except Exception:
-            gmgn_history = {}
+        # The same canonical loader merges completed cursor Backfills with the
+        # live collector history. Partial checkpoints are never analysis input.
+        gmgn_history = load_history(include_backfill=True)
 
         now_ts = int(datetime.now(timezone.utc).timestamp())
         trades = []
