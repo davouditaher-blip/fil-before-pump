@@ -124,7 +124,7 @@ class GMGNBackfillTests(unittest.TestCase):
         self.assertEqual(restored[0]["is_open_or_close"], 0)
 
     def test_cli_notice_before_json_is_ignored(self):
-        obj = b.parse_output('[gmgn-cli] neutralized metadata\\n{"activities": [], "next": null}')
+        obj = b.parse_output('[gmgn-cli] neutralized metadata\n{"activities": [], "next": null}')
         self.assertEqual(obj["activities"], [])
 
     def test_page_cap_keeps_checkpoint_and_does_not_replace_archive(self):
