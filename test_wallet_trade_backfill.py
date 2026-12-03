@@ -158,6 +158,30 @@ class GMGNBackfillTests(unittest.TestCase):
             self.assertEqual(result["archive"], 2)
             self.assertFalse((root / "eth_wallet.partial.json").exists())
 
+    def test_live_and_backfill_entries_are_combined_for_wallet_proof(self):
+        now = int(datetime.now(timezone.utc).timestamp())
+        wallet = "0x" + "a" * 40
+        stored = [
+            {"chain": "eth", "address": "0x" + "b" * 40, "symbol": "OLD",
+             "side": "buy", "timestamp": 1000, "trade_timestamp": 1000,
+             "price_usd": 1.0, "amount_usd": 100},
+            {"chain": "eth", "address": "0x" + "b" * 40, "symbol": "OLD",
+             "side": "sell", "timestamp": 2000, "trade_timestamp": 2000,
+             "price_usd": 2.1, "amount_usd": 100},
+        ]
+        live = [{
+            "side": "buy", "timestamp": now - 3600,
+            "base_address": "0x" + "c" * 40,
+            "base_token_symbol": "NEW", "price_usd": 1.0, "amount_usd": 100,
+        }]
+        with patch.object(gmgn, "token_kline", return_value=[{"time": now, "high": 2.2}]):
+            profile = gmgn.analyze_wallet_activity(
+                "eth", wallet, live, {}, now, stored_rows=stored
+            )
+        self.assertEqual(profile["opportunities"], 2)
+        self.assertEqual(profile["successful_pre_pump_entries"], 2)
+        self.assertIn("OFFLINE_BACKFILL", profile["evidence_source"])
+
     def test_completed_backfill_archive_is_loaded_by_wallet_analysis(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
