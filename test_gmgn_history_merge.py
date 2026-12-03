@@ -95,6 +95,17 @@ class GMGNHistoryMergeTests(unittest.TestCase):
         self.assertEqual(first["maker_tags"], ["smart_money"])
         self.assertEqual(first["price_change"], 1.2)
 
+    def test_zero_is_valid_static_is_open_or_close_metadata(self):
+        old = {"is_open_or_close": 0}
+        newer = {"is_open_or_close": 1}
+        merged = whv.merge_history_record(old, newer)
+        self.assertEqual(merged["is_open_or_close"], 0)
+
+        missing = {"is_open_or_close": None}
+        zero_observation = {"is_open_or_close": 0}
+        restored = whv.merge_history_record(missing, zero_observation)
+        self.assertEqual(restored["is_open_or_close"], 0)
+
     def test_atomic_writer_outputs_valid_newline_terminated_json(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "history.json"

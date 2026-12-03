@@ -75,6 +75,25 @@ class GMGNHistoryPreservationTests(unittest.TestCase):
         self.assertIn("peak_multiple", result["metadata_loss_counts_by_field"])
         self.assertIn("maker_tags", result["metadata_loss_counts_by_field"])
 
+    def test_zero_valued_open_close_metadata_change_fails_closed(self):
+        before = {"wallet": [{
+            "chain": "base",
+            "transaction_hash": "tx-open-close",
+            "timestamp": 1000,
+            "side": "buy",
+            "is_open_or_close": 0,
+        }]}
+        after = {"wallet": [{
+            "chain": "base",
+            "transaction_hash": "tx-open-close",
+            "timestamp": 1000,
+            "side": "buy",
+            "is_open_or_close": 1,
+        }]}
+        result = guard.compare_histories(before, after)
+        self.assertFalse(result["preserved"])
+        self.assertEqual(result["metadata_loss_counts_by_field"]["is_open_or_close"], 1)
+
     def test_invalid_history_root_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "bad.json"
