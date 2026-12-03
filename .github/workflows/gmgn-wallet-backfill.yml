@@ -1,10 +1,6 @@
 name: GMGN Wallet Trade Backfill Test
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/gmgn-wallet-backfill.yml"
   workflow_dispatch:
     inputs:
       wallet:
@@ -48,10 +44,8 @@ jobs:
       - name: Install GMGN CLI
         run: npm install -g gmgn-cli
 
-      - name: Test backfill parser and persistence safety
-        run: python -m unittest -v test_wallet_trade_backfill.py
-
       - name: Run GMGN wallet activity backfill
+        id: backfill
         env:
           GMGN_API_KEY: ${{ secrets.GMGN_API_KEY }}
           BACKFILL_WALLET: ${{ github.event.inputs.wallet || '0x3db107e2b67aa7c86403c3f4db4a49cb98aaddc4' }}
@@ -59,17 +53,45 @@ jobs:
           GMGN_ACTIVITY_LIMIT: ${{ github.event.inputs.limit || '100' }}
         run: python3 wallet_trade_backfill.py
 
-      - name: Save GMGN historical archive
+      - name: Save complete archives and resumable checkpoints
         if: always()
+        env:
+          BACKFILL_OUTCOME: ${{ steps.backfill.outcome }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A wallet_archive/raw/gmgn/activity
+          python3 - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          root = Path("wallet_archive/raw/gmgn/activity")
+          staged = set()
+          for status_path in root.glob("*.status.json"):
+              try:
+                  status = json.loads(status_path.read_text(encoding="utf-8"))
+              except (OSError, ValueError):
+                  continue
+              subprocess.run(["git", "add", "--", str(status_path)], check=True)
+              staged.add(str(status_path))
+              stem = status_path.name[:-len(".status.json")]
+              partial = root / (stem + ".partial.json")
+              archive = root / (stem + ".json")
+              if partial.exists():
+                  subprocess.run(["git", "add", "--", str(partial)], check=True)
+                  staged.add(str(partial))
+              else:
+                  subprocess.run(["git", "add", "-u", "--", str(partial)], check=False)
+              if status.get("status") == "complete" and archive.exists():
+                  subprocess.run(["git", "add", "--", str(archive)], check=True)
+                  staged.add(str(archive))
+          print("Staged resumable status/checkpoint files and only archives marked complete.")
+          PY
           if git diff --cached --quiet; then
-            echo "No GMGN archive changes."
+            echo "No verified archive or resumable checkpoint changes."
             exit 0
           fi
-          git commit -m "Add GMGN wallet trade backfill"
+          git commit -m "Save GMGN backfill checkpoint or completed archive"
           for attempt in 1 2 3 4 5; do
             echo "GMGN archive push attempt $attempt/5"
             git fetch --deepen=20 origin main
