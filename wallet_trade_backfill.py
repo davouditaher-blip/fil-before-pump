@@ -21,7 +21,7 @@ def atomic_json_write(path,payload):
 def parse_output(stdout):
     lines = [line for line in str(stdout or "").splitlines()
              if not line.lstrip().startswith("[gmgn-cli]")]
-    cleaned = "\\n".join(lines).strip()
+    cleaned = "\n".join(lines).strip()
     try:
         whole = json.loads(cleaned)
         if isinstance(whole, dict):
