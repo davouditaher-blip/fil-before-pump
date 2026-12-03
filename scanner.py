@@ -1881,25 +1881,9 @@ def _history_sort_timestamp(value):
     return number // 1000 if number > 10**12 else number
 
 
-def _gmgn_history_key(row):
-    chain = str(row.get("chain") or "").strip().lower()
-    tx_hash = str(row.get("transaction_hash") or row.get("tx_hash") or row.get("id") or "").strip().lower()
-    if tx_hash:
-        return ("tx", chain, tx_hash)
-    address = str(row.get("address") or row.get("base_address") or "").strip()
-    if chain in ("eth", "ethereum", "bsc", "bnb", "base"):
-        address = address.lower()
-    return (
-        "fallback",
-        _history_sort_timestamp(row),
-        chain,
-        address,
-        str(row.get("symbol") or "").upper(),
-        str(row.get("side") or "").lower(),
-        round(float(row.get("amount_usd") or 0), 8),
-        round(float(row.get("price_usd") or row.get("price") or 0), 12),
-    )
-
+def _gmgn_history_key(row, wallet=""):
+    """Use the shared wallet/chain/contract/event identity, never tx hash alone."""
+    return whv.history_event_identity(wallet, row)
 
 def _trade_price(trade):
     for key in ("price_usd", "price", "base_price", "token_price", "priceUsd"):
