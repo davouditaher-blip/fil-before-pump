@@ -455,18 +455,48 @@ class TestProtectedFilesUntouched(unittest.TestCase):
         self.assertTrue(data)
         self.assertGreater(sum(len(rows) for rows in data.values() if isinstance(rows, list)), 0)
 
-    def test_the_wallet_archive_still_holds_one_wallet_and_zero_records(self):
-        files = sorted(ARCHIVE_DIR.glob("*.json"))
-        self.assertEqual(len(files), 5)
+    def test_legacy_empty_archive_is_preserved_and_backfill_checkpoint_is_safe(self):
+        legacy_names = {
+            "0x7bf30399dba8051c2bf191afe2cd07ea4e064625.json",
+            "base_0x7bf30399dba8051c2bf191afe2cd07ea4e064625.json",
+            "bsc_0x7bf30399dba8051c2bf191afe2cd07ea4e064625.json",
+            "eth_0x7bf30399dba8051c2bf191afe2cd07ea4e064625.json",
+            "sol_0x7bf30399dba8051c2bf191afe2cd07ea4e064625.json",
+        }
+        files = {path.name: path for path in ARCHIVE_DIR.glob("*.json")}
+        self.assertTrue(legacy_names.issubset(files))
         total = 0
         wallets = set()
-        for path in files:
-            data = json.loads(path.read_text(encoding="utf-8"))
+        for name in legacy_names:
+            data = json.loads(files[name].read_text(encoding="utf-8"))
             total += len(data.get("records") or [])
             if data.get("wallet"):
                 wallets.add(data["wallet"])
-        self.assertEqual(total, 0, "the audit must not have populated the archive")
-        self.assertEqual(len(wallets), 1)
+        self.assertEqual(total, 0, "the original empty archive files must remain unchanged")
+        self.assertEqual(wallets, {"0x7bf30399dba8051c2bf191afe2cd07ea4e064625"})
+
+        wallet = "0x3db107e2b67aa7c86403c3f4db4a49cb98aaddc4"
+        checkpoint = ARCHIVE_DIR / f"eth_{wallet}.partial.json"
+        completed = ARCHIVE_DIR / f"eth_{wallet}.json"
+        status_path = ARCHIVE_DIR / f"eth_{wallet}.status.json"
+        self.assertTrue(status_path.exists(), "the live backfill must persist its status")
+        status = json.loads(status_path.read_text(encoding="utf-8"))
+        self.assertEqual(status["wallet"], wallet)
+        self.assertEqual(status["chain"], "eth")
+        if checkpoint.exists():
+            self.assertEqual(status["status"], "failed_or_incomplete")
+            saved = json.loads(checkpoint.read_text(encoding="utf-8"))
+            self.assertEqual(saved["wallet"], wallet)
+            self.assertEqual(saved["chain"], "eth")
+            self.assertTrue(saved.get("next_cursor"), "an incomplete checkpoint must retain its cursor")
+            self.assertGreater(len(saved.get("records") or []), 0)
+        else:
+            self.assertTrue(completed.exists(), "without a checkpoint, a completed archive must exist")
+            self.assertEqual(status["status"], "complete")
+            saved = json.loads(completed.read_text(encoding="utf-8"))
+            self.assertEqual(saved["wallet"], wallet)
+            self.assertEqual(saved["chain"], "eth")
+            self.assertGreater(len(saved.get("records") or []), 0)
 
     def test_no_gmgn_report_artifact_was_created_by_the_probe(self):
         # The probe must not have been run: no result file, no archive writes.
