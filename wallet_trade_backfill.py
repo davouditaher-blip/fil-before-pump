@@ -275,6 +275,31 @@ def fetch_chain(chain,wallet,limit,out_dir=OUT,runner=run_cli):
     atomic_json_write(status,{"schema_version":1,"source":"gmgn","endpoint":"portfolio/activity","wallet":wallet,"chain":chain,"status":"complete","pages_fetched":pages,"records_fetched":len(rows),"archive_records":len(combined),"fetched_at":int(time.time()),"error":None})
     return {"chain":chain,"pages":pages,"fetched":len(rows),"archive":len(combined)}
 
+def write_failure_status(chain, wallet, error, out_dir=OUT):
+    """Record the failed attempt without invalidating a previously complete archive."""
+    out_dir = Path(out_dir)
+    stem = f"{chain}_{wallet_key(chain, wallet)}"
+    status_path = out_dir / f"{stem}.status.json"
+    archive_path = out_dir / f"{stem}.json"
+    payload = {
+        "schema_version": 1, "source": "gmgn", "endpoint": "portfolio/activity",
+        "wallet": wallet, "chain": chain, "status": "failed_or_incomplete",
+        "fetched_at": int(time.time()), "error": str(error),
+        "returncode": getattr(error, "returncode", None),
+        "stderr": getattr(error, "stderr", ""),
+    }
+    if archive_path.exists() and status_path.exists():
+        try:
+            previous = json.loads(status_path.read_text(encoding="utf-8"))
+            if previous.get("status") == "complete":
+                payload["status"] = "complete"
+                payload["last_attempt_status"] = "failed_or_incomplete"
+                payload["last_attempt_error"] = str(error)
+        except (OSError, ValueError):
+            pass
+    atomic_json_write(status_path, payload)
+
+
 def selected_chains():
     requested = os.environ.get("BACKFILL_CHAIN", "").strip().lower()
     if not requested:
@@ -296,7 +321,7 @@ def main():
     for chain in chains:
         try: results.append(fetch_chain(chain,WALLET,LIMIT))
         except Exception as exc:
-            atomic_json_write(OUT/f"{chain}_{wallet_key(chain,WALLET)}.status.json",{"schema_version":1,"source":"gmgn","endpoint":"portfolio/activity","wallet":WALLET,"chain":chain,"status":"failed_or_incomplete","fetched_at":int(time.time()),"error":str(exc),"returncode":getattr(exc,"returncode",None),"stderr":getattr(exc,"stderr","")})
+            write_failure_status(chain, WALLET, exc, OUT)
             print(f"ERROR chain={chain}: {exc}")
             if getattr(exc,"stderr",""): print("STDERR: "+exc.stderr)
             errors.append(chain)
