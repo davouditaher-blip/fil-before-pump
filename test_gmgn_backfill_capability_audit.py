@@ -87,7 +87,7 @@ class TestAuditReadsTheCodeAccurately(unittest.TestCase):
         source = BACKFILL.read_text(encoding="utf-8")
         self.assertIn('"--cursor"', source)
         self.assertIn("while True:", source)
-        self.assertIn("MAX_PAGES=1000", source)
+        self.assertIn("MAX_PAGES=100", source)
 
     def test_the_probe_does_implement_cursor_pagination(self):
         # The bounded probe intentionally follows opaque cursors only; it never invents page numbers.
@@ -122,7 +122,7 @@ class TestAuditReadsTheCodeAccurately(unittest.TestCase):
         self.assertIn('CHAINS=("sol","bsc","base","eth")', source)
         self.assertIn("runner(chain,wallet,limit,cursor)", source)
         self.assertIn("next_cursor", source)
-        self.assertIn("MAX_PAGES=1000", source)
+        self.assertIn("MAX_PAGES=100", source)
 
     def test_backfill_refuses_malformed_or_empty_error_responses(self):
         source = BACKFILL.read_text(encoding="utf-8")

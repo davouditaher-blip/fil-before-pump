@@ -1,12 +1,16 @@
 name: GMGN Wallet Trade Backfill Test
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/gmgn-wallet-backfill.yml"
   workflow_dispatch:
     inputs:
       wallet:
         description: "Wallet address to backfill"
         required: true
-        default: "0x7bf30399dba8051c2bf191afe2cd07ea4e064625"
+        default: "0x3db107e2b67aa7c86403c3f4db4a49cb98aaddc4"
       chain:
         description: "Chain for this wallet address"
         required: true
@@ -28,6 +32,7 @@ concurrency:
 jobs:
   backfill:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -49,9 +54,9 @@ jobs:
       - name: Run GMGN wallet activity backfill
         env:
           GMGN_API_KEY: ${{ secrets.GMGN_API_KEY }}
-          BACKFILL_WALLET: ${{ github.event.inputs.wallet }}
-          BACKFILL_CHAIN: ${{ github.event.inputs.chain }}
-          GMGN_ACTIVITY_LIMIT: ${{ github.event.inputs.limit }}
+          BACKFILL_WALLET: ${{ github.event.inputs.wallet || '0x3db107e2b67aa7c86403c3f4db4a49cb98aaddc4' }}
+          BACKFILL_CHAIN: ${{ github.event.inputs.chain || 'eth' }}
+          GMGN_ACTIVITY_LIMIT: ${{ github.event.inputs.limit || '100' }}
         run: python3 wallet_trade_backfill.py
 
       - name: Save GMGN historical archive

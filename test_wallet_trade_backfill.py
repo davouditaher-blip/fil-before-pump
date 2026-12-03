@@ -99,5 +99,47 @@ class GMGNBackfillTests(unittest.TestCase):
             self.assertEqual(json.loads(archive.read_text())["records"], [{"tx_hash": "old"}])
             self.assertEqual(len(json.loads((root / "sol_wallet.partial.json").read_text())["records"]), 2)
 
+    def test_same_transaction_keeps_distinct_asset_legs_and_sides(self):
+        rows = b.merge_rows(
+            [
+                {"tx_hash": "0xabc", "chain": "eth", "token_address": "0xaaa", "side": "buy", "amount_usd": 10, "price_usd": 1},
+                {"tx_hash": "0xabc", "chain": "eth", "token_address": "0xbbb", "side": "buy", "amount_usd": 10, "price_usd": 1},
+                {"tx_hash": "0xabc", "chain": "eth", "token_address": "0xaaa", "side": "sell", "amount_usd": 10, "price_usd": 1},
+            ]
+        )
+        self.assertEqual(len(rows), 3)
+
+    def test_zero_is_open_close_metadata_is_preserved(self):
+        rows = b.merge_rows(
+            [{"tx_hash": "0xabc", "is_open_or_close": 0}],
+            [{"tx_hash": "0xabc", "is_open_or_close": 1}],
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["is_open_or_close"], 0)
+
+        restored = b.merge_rows(
+            [{"tx_hash": "0xdef", "is_open_or_close": None}],
+            [{"tx_hash": "0xdef", "is_open_or_close": 0}],
+        )
+        self.assertEqual(restored[0]["is_open_or_close"], 0)
+
+    def test_cli_notice_before_json_is_ignored(self):
+        obj = b.parse_output('[gmgn-cli] neutralized metadata\n{"activities": [], "next": null}')
+        self.assertEqual(obj["activities"], [])
+
+    def test_page_cap_keeps_checkpoint_and_does_not_replace_archive(self):
+        def runner(chain, wallet, limit, cursor):
+            return {"activities": [{"tx_hash": "new", "timestamp": 2}], "next": "cursor-next"}
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            archive = root / "sol_wallet.json"
+            archive.write_text(json.dumps({"wallet": "wallet", "chain": "sol", "records": [{"tx_hash": "old"}]}))
+            with patch.object(b, "MAX_PAGES", 1):
+                with self.assertRaises(b.BackfillError):
+                    b.fetch_chain("sol", "wallet", 1, out_dir=root, runner=runner)
+            self.assertEqual(json.loads(archive.read_text())["records"], [{"tx_hash": "old"}])
+            checkpoint = json.loads((root / "sol_wallet.partial.json").read_text())
+            self.assertEqual(checkpoint["next_cursor"], "cursor-next")
+
 if __name__ == "__main__":
     unittest.main()
