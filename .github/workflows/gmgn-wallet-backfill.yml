@@ -55,8 +55,6 @@ jobs:
 
       - name: Save complete archives and resumable checkpoints
         if: always()
-        env:
-          BACKFILL_OUTCOME: ${{ steps.backfill.outcome }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -66,25 +64,23 @@ jobs:
           from pathlib import Path
 
           root = Path("wallet_archive/raw/gmgn/activity")
-          staged = set()
+          for partial in root.glob("*.partial.json"):
+              subprocess.run(["git", "add", "--", str(partial)], check=True)
           for status_path in root.glob("*.status.json"):
               try:
                   status = json.loads(status_path.read_text(encoding="utf-8"))
               except (OSError, ValueError):
                   continue
               subprocess.run(["git", "add", "--", str(status_path)], check=True)
-              staged.add(str(status_path))
               stem = status_path.name[:-len(".status.json")]
               partial = root / (stem + ".partial.json")
               archive = root / (stem + ".json")
               if partial.exists():
                   subprocess.run(["git", "add", "--", str(partial)], check=True)
-                  staged.add(str(partial))
               else:
                   subprocess.run(["git", "add", "-u", "--", str(partial)], check=False)
               if status.get("status") == "complete" and archive.exists():
                   subprocess.run(["git", "add", "--", str(archive)], check=True)
-                  staged.add(str(archive))
           print("Staged resumable status/checkpoint files and only archives marked complete.")
           PY
           if git diff --cached --quiet; then
