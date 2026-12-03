@@ -7,7 +7,7 @@ on:
       wallet:
         description: "Exactly one wallet address"
         required: true
-        default: "0x3d457d0b79efac77ed38f37870c713d0244479ea"
+        default: "0x3db107e2b67aa7c86403c3f4db4a49cb98aaddc4"
       chain:
         description: "Exactly one chain compatible with the wallet address"
         required: true
@@ -51,7 +51,7 @@ jobs:
       - name: Probe historical depth for ONE wallet
         env:
           GMGN_API_KEY: ${{ secrets.GMGN_API_KEY }}
-          PROBE_WALLET: ${{ inputs.wallet || '0x3d457d0b79efac77ed38f37870c713d0244479ea' }}
+          PROBE_WALLET: ${{ inputs.wallet || '0x3db107e2b67aa7c86403c3f4db4a49cb98aaddc4' }}
           PROBE_CHAIN: ${{ inputs.chain || 'eth' }}
           PROBE_LIMIT: ${{ inputs.limit || '50' }}
           PROBE_MAX_PAGES: ${{ inputs.max_pages || '10' }}
