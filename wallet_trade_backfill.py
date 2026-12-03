@@ -1,6 +1,6 @@
 """Safe paginated GMGN activity backfill; research-only, never executes trades."""
-import json, os, subprocess, time
-from datetime import datetime
+import json, os, re, subprocess, time
+from datetime import datetime, timezone
 from pathlib import Path
 CHAINS=("sol","bsc","base","eth")
 WALLET=os.environ.get("BACKFILL_WALLET","0x7bf30399dba8051c2bf191afe2cd07ea4e064625").strip()
@@ -13,6 +13,30 @@ OUT=Path("wallet_archive/raw/gmgn/activity")
 class BackfillError(RuntimeError):
     def __init__(self,message,returncode=None,stderr=""):
         super().__init__(message); self.returncode=returncode; self.stderr=str(stderr or "")[-3000:]
+
+
+class RateLimitError(BackfillError):
+    def __init__(self, message, reset_at=None, returncode=None, stderr=""):
+        super().__init__(message, returncode, stderr)
+        self.reset_at = reset_at
+
+
+def parse_rate_limit_reset(detail):
+    """Read GMGN's explicit UTC reset time; never guess when it is safe to retry."""
+    match = re.search(
+        r"Rate limit resets at (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) GMT([+-]\d{2}:\d{2})",
+        str(detail or ""),
+        flags=re.IGNORECASE,
+    )
+    if not match:
+        return None
+    try:
+        offset = match.group(2)
+        return datetime.strptime(
+            match.group(1) + offset, "%Y-%m-%d %H:%M:%S%z"
+        ).astimezone(timezone.utc)
+    except ValueError:
+        return None
 
 def atomic_json_write(path,payload):
     path=Path(path); path.parent.mkdir(parents=True,exist_ok=True); tmp=path.with_suffix(path.suffix+".tmp")
@@ -59,7 +83,17 @@ def run_cli(chain,wallet,limit,cursor=None):
     if cursor: cmd.extend(["--cursor",cursor])
     try: p=subprocess.run(cmd,env=os.environ.copy(),capture_output=True,text=True,timeout=120)
     except Exception as exc: raise BackfillError("GMGN CLI invocation failed: "+str(exc)) from exc
-    if p.returncode: raise BackfillError("GMGN CLI exited with status "+str(p.returncode),p.returncode,p.stderr)
+    if p.returncode:
+        detail = (p.stderr or "") + "\\n" + (p.stdout or "")
+        lowered = detail.lower()
+        if "429" in lowered or "rate_limit" in lowered or "rate limit" in lowered or "限频" in detail or "频率" in detail:
+            raise RateLimitError(
+                "GMGN rate limit received; checkpoint remains resumable",
+                reset_at=parse_rate_limit_reset(detail),
+                returncode=p.returncode,
+                stderr=detail,
+            )
+        raise BackfillError("GMGN CLI exited with status "+str(p.returncode),p.returncode,p.stderr)
     return parse_output(p.stdout)
 
 def wallet_key(chain,wallet):
@@ -198,19 +232,43 @@ def fetch_chain(chain,wallet,limit,out_dir=OUT,runner=run_cli):
         except Exception as exc: raise BackfillError("Checkpoint unreadable; refusing discard: "+str(exc))
     for item in rows:
         if isinstance(item,dict): item.setdefault("chain",chain); item.setdefault("wallet",wallet)
-    seen={cursor} if cursor else set(); pages=0
+    seen={cursor} if cursor else set(); pages=0; rate_limit_waits=0
+    max_rate_waits = max(0, int(os.environ.get("GMGN_MAX_429_WAITS", "3")))
+    max_wait_seconds = max(0, int(os.environ.get("GMGN_MAX_429_WAIT_SECONDS", "900")))
     while True:
-        if pages>=MAX_PAGES: raise BackfillError(f"Pagination safety limit reached ({MAX_PAGES})")
-        obj=runner(chain,wallet,limit,cursor); page,next_cursor,more,last=extract_rows_cursor(obj); pages+=1
+        if pages>=MAX_PAGES: raise BackfillError(f"Pagination safety limit reached ({MAX_PAGES}); checkpoint kept for the next run")
+        try:
+            obj=runner(chain,wallet,limit,cursor)
+        except RateLimitError as exc:
+            if exc.reset_at is None:
+                raise BackfillError(
+                    "GMGN returned HTTP 429 without a trustworthy reset time; stopped without retry. "
+                    "The saved checkpoint will resume from its last cursor on the next run.",
+                    exc.returncode, exc.stderr
+                ) from exc
+            wait_seconds = max(0.0, (exc.reset_at - datetime.now(timezone.utc)).total_seconds()) + 5.0
+            if rate_limit_waits >= max_rate_waits or wait_seconds > max_wait_seconds:
+                raise BackfillError(
+                    f"GMGN 429 reset is {wait_seconds:.0f}s away or wait budget is exhausted; "
+                    "stopped safely. The saved checkpoint will resume from its last cursor.",
+                    exc.returncode, exc.stderr
+                ) from exc
+            rate_limit_waits += 1
+            print(f"GMGN 429: waiting {wait_seconds:.0f}s until provider reset before retrying the same cursor.")
+            time.sleep(wait_seconds)
+            continue
+        page,next_cursor,more,last=extract_rows_cursor(obj); pages+=1
         for item in page:
             if isinstance(item,dict): item.setdefault("chain",chain); item.setdefault("wallet",wallet)
         rows=merge_rows(rows,page)
         atomic_json_write(checkpoint,{"schema_version":2,"source":"gmgn","endpoint":"portfolio/activity","wallet":wallet,"chain":chain,"fetched_at":int(time.time()),"pages_fetched_this_run":pages,"next_cursor":next_cursor,"records":rows})
         print(f"{chain}: page={pages} page_rows={len(page)} accumulated={len(rows)}")
+        if last is True or more is False:
+            break
         if next_cursor:
             if next_cursor in seen: raise BackfillError("Repeated GMGN cursor; stopping infinite pagination")
             seen.add(next_cursor); cursor=next_cursor; time.sleep(.25); continue
-        if last is True or more is False or len(page)<limit: break
+        if len(page)<limit: break
         if len(page)>=limit: raise BackfillError("Full GMGN page has no next cursor; completeness unverified. Checkpoint kept; completed archive unchanged.")
         break
     combined=merge_rows(old_rows,rows)
@@ -218,6 +276,31 @@ def fetch_chain(chain,wallet,limit,out_dir=OUT,runner=run_cli):
     checkpoint.unlink(missing_ok=True)
     atomic_json_write(status,{"schema_version":1,"source":"gmgn","endpoint":"portfolio/activity","wallet":wallet,"chain":chain,"status":"complete","pages_fetched":pages,"records_fetched":len(rows),"archive_records":len(combined),"fetched_at":int(time.time()),"error":None})
     return {"chain":chain,"pages":pages,"fetched":len(rows),"archive":len(combined)}
+
+def write_failure_status(chain, wallet, error, out_dir=OUT):
+    """Record the failed attempt without invalidating a previously complete archive."""
+    out_dir = Path(out_dir)
+    stem = f"{chain}_{wallet_key(chain, wallet)}"
+    status_path = out_dir / f"{stem}.status.json"
+    archive_path = out_dir / f"{stem}.json"
+    payload = {
+        "schema_version": 1, "source": "gmgn", "endpoint": "portfolio/activity",
+        "wallet": wallet, "chain": chain, "status": "failed_or_incomplete",
+        "fetched_at": int(time.time()), "error": str(error),
+        "returncode": getattr(error, "returncode", None),
+        "stderr": getattr(error, "stderr", ""),
+    }
+    if archive_path.exists() and status_path.exists():
+        try:
+            previous = json.loads(status_path.read_text(encoding="utf-8"))
+            if previous.get("status") == "complete":
+                payload["status"] = "complete"
+                payload["last_attempt_status"] = "failed_or_incomplete"
+                payload["last_attempt_error"] = str(error)
+        except (OSError, ValueError):
+            pass
+    atomic_json_write(status_path, payload)
+
 
 def selected_chains():
     requested = os.environ.get("BACKFILL_CHAIN", "").strip().lower()
@@ -240,7 +323,7 @@ def main():
     for chain in chains:
         try: results.append(fetch_chain(chain,WALLET,LIMIT))
         except Exception as exc:
-            atomic_json_write(OUT/f"{chain}_{wallet_key(chain,WALLET)}.status.json",{"schema_version":1,"source":"gmgn","endpoint":"portfolio/activity","wallet":WALLET,"chain":chain,"status":"failed_or_incomplete","fetched_at":int(time.time()),"error":str(exc),"returncode":getattr(exc,"returncode",None),"stderr":getattr(exc,"stderr","")})
+            write_failure_status(chain, WALLET, exc, OUT)
             print(f"ERROR chain={chain}: {exc}")
             if getattr(exc,"stderr",""): print("STDERR: "+exc.stderr)
             errors.append(chain)

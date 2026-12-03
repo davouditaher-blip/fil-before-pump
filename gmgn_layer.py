@@ -76,13 +76,151 @@ def get_cmc():
     return {str(x.get("symbol") or "").upper(): x for x in r.json().get("data", [])}
 
 
-def load_history():
-    if not HISTORY_FILE.exists():
-        return {}
+BACKFILL_ARCHIVE_DIR = Path("wallet_archive/raw/gmgn/activity")
+
+
+def _backfill_record_to_history(record, chain, wallet, fetched_at=0):
+    """Translate a completed raw GMGN activity row into the canonical wallet-history schema."""
+    if not isinstance(record, dict):
+        return None
+    token = record.get("token") if isinstance(record.get("token"), dict) else {}
+    base_token = record.get("base_token") if isinstance(record.get("base_token"), dict) else {}
+    address = (
+        record.get("base_address") or record.get("token_address")
+        or record.get("address") or token.get("address")
+        or base_token.get("address") or ""
+    )
+    symbol = (
+        record.get("base_token_symbol") or base_token.get("symbol")
+        or token.get("symbol") or record.get("token_symbol")
+        or record.get("symbol") or "?"
+    )
+    trade_time = (
+        record.get("trade_timestamp") or record.get("timestamp")
+        or record.get("block_timestamp") or record.get("time") or 0
+    )
     try:
-        return json.loads(HISTORY_FILE.read_text())
-    except Exception:
-        return {}
+        trade_time = int(float(trade_time))
+    except (TypeError, ValueError):
+        try:
+            trade_time = int(datetime.fromisoformat(str(trade_time).replace("Z", "+00:00")).timestamp())
+        except (TypeError, ValueError, OverflowError):
+            return None
+    if trade_time > 10**12:
+        trade_time //= 1000
+    side = str(record.get("side") or record.get("event_type") or record.get("type") or "").lower()
+    if not address or side not in ("buy", "sell") or trade_time <= 0:
+        return None
+    tx = (
+        record.get("transaction_hash") or record.get("tx_hash")
+        or record.get("transactionHash") or record.get("txHash") or record.get("id") or ""
+    )
+    maker_info = record.get("maker_info") if isinstance(record.get("maker_info"), dict) else {}
+    tags = record.get("maker_tags") or maker_info.get("tags") or []
+    price = (
+        record.get("price_usd") or record.get("price")
+        or record.get("priceUsd") or record.get("execution_price")
+        or record.get("avg_price") or record.get("token_price") or 0
+    )
+    amount = (
+        record.get("amount_usd") or record.get("usd_value")
+        or record.get("usd") or record.get("value_usd") or 0
+    )
+    try:
+        price = float(price or 0)
+        amount = float(amount or 0)
+        price_change = float(record.get("price_change") or 0)
+        peak_multiple = float(record.get("peak_multiple") or record.get("price_change") or 0)
+    except (TypeError, ValueError):
+        return None
+    row_chain = str(record.get("chain") or chain).lower()
+    if row_chain in ("eth", "ethereum", "bsc", "bnb", "base"):
+        address = str(address).lower()
+    return {
+        "timestamp": int(fetched_at or trade_time),
+        "trade_timestamp": trade_time,
+        "transaction_hash": str(tx),
+        "chain": row_chain,
+        "address": str(address),
+        "symbol": str(symbol or "?").upper(),
+        "side": side,
+        "amount_usd": amount,
+        "price_usd": price,
+        "price_change": price_change,
+        "peak_multiple": peak_multiple,
+        "is_open_or_close": record.get("is_open_or_close"),
+        "maker_tags": tags if isinstance(tags, list) else [],
+    }
+
+
+def _merge_backfill_archives(history, archive_dir=None):
+    """Merge only fully completed Backfill archives into canonical wallet history."""
+    root = Path(archive_dir or BACKFILL_ARCHIVE_DIR)
+    if not root.exists():
+        return history
+    indexed = {}
+    for wallet, rows in (history or {}).items():
+        key = whv.wallet_identity(wallet)
+        if not key:
+            continue
+        bucket = indexed.setdefault(key, {})
+        for row in rows or []:
+            if not isinstance(row, dict):
+                continue
+            identity = whv.history_event_identity(key, row)
+            if identity in bucket:
+                bucket[identity] = whv.merge_history_record(bucket[identity], row)
+            else:
+                bucket[identity] = dict(row)
+    for archive in sorted(root.glob("*.json")):
+        if archive.name.endswith((".partial.json", ".status.json")):
+            continue
+        status_path = archive.with_name(archive.stem + ".status.json")
+        try:
+            status = json.loads(status_path.read_text(encoding="utf-8"))
+            if status.get("status") != "complete":
+                continue
+            payload = json.loads(archive.read_text(encoding="utf-8"))
+            wallet = whv.wallet_identity(payload.get("wallet"))
+            chain = str(payload.get("chain") or "").lower()
+            records = payload.get("records")
+            if not wallet or chain not in CHAINS or not isinstance(records, list):
+                continue
+            fetched_at = int(payload.get("fetched_at") or 0)
+        except (OSError, ValueError, TypeError):
+            print(f"GMGN Backfill archive skipped (unreadable or incomplete): {archive.name}")
+            continue
+        bucket = indexed.setdefault(wallet, {})
+        for raw in records:
+            row = _backfill_record_to_history(raw, chain, wallet, fetched_at)
+            if row is None:
+                continue
+            identity = whv.history_event_identity(wallet, row)
+            if identity in bucket:
+                bucket[identity] = whv.merge_history_record(bucket[identity], row)
+            else:
+                bucket[identity] = row
+    merged = {}
+    for wallet, events in indexed.items():
+        merged[wallet] = sorted(
+            events.values(),
+            key=lambda row: whv.event_ts(row),
+        )
+    return merged
+
+
+def load_history(include_backfill=True, backfill_dir=None):
+    history = {}
+    if HISTORY_FILE.exists():
+        try:
+            loaded = json.loads(HISTORY_FILE.read_text())
+            if isinstance(loaded, dict):
+                history = loaded
+        except Exception as exc:
+            print(f"GMGN history warning: {exc}")
+    if include_backfill:
+        history = _merge_backfill_archives(history, backfill_dir)
+    return history
 
 
 def save_history(history):
@@ -362,13 +500,11 @@ def run_gmgn_cli(args, timeout=60):
 
 
 # Fan-out budget: candidate signals * wallets per signal is unbounded, and each
-# pair issues a portfolio_activity call. Cap it per run so a large signal set
-# cannot hammer the metered GMGN plan, and spread calls with a fixed pacing
-# delay (pacing also keeps a ban window from being re-entered 90 times a run,
-# which is exactly what the Actions logs showed).
+# pair issues a portfolio_activity call. There is NO per-wallet page cap:
+# follow the provider's cursor until it explicitly signals the end. The
+# run-wide request budget and pacing remain to protect the metered GMGN plan.
 ACTIVITY_CALL_BUDGET = 300
 ACTIVITY_CALL_PACING_SECONDS = 0.5
-MAX_ACTIVITY_PAGES_PER_WALLET = 3
 _ACTIVITY_CALLS = {"count": 0, "exhausted": False}
 
 
@@ -381,14 +517,14 @@ def activity_budget_exhausted():
 
 
 def portfolio_activity(chain, wallet, limit=200):
-    """Fetch a bounded cursor window; incomplete pages never become proof."""
-    if chain not in CHAINS or not wallet:
+    """Fetch cursor pages to provider completion; 429 halts further calls for this run."""
+    if is_provider_rate_limited() or chain not in CHAINS or not wallet:
         return []
     collected = []
     cursor = None
     seen_cursors = set()
     complete = False
-    for page_number in range(MAX_ACTIVITY_PAGES_PER_WALLET):
+    while True:
         if activity_budget_exhausted():
             break
         if int(_ACTIVITY_CALLS.get("count", 0)) >= ACTIVITY_CALL_BUDGET:
@@ -495,7 +631,7 @@ def _offline_profile_fields(profile, chain):
     """
     def _example(record):
         item = dict(record)
-        item["timestamp"] = record.get("entry_timestamp")
+        item["timestamp"] = record.get("entry_timestamp") or record.get("timestamp")
         item["multiple"] = record.get("peak_multiple")
         return item
 
@@ -559,11 +695,13 @@ def analyze_wallet_activity(chain, wallet, activity, kline_cache, now_ts, stored
             "amount_usd": _num(r.get("amount_usd"), r.get("usd_value"), r.get("amount"))
         })
 
-    offline = None
-    if not buys and stored_rows:
-        # Live activity was unusable. Reconstruct the same profile from the
-        # history this project already owns instead of reporting a cold start.
-        offline = whv.reconstruct_wallet(wallet, stored_rows, chain=chain)
+    # Always reconstruct the completed Backfill/canonical history, not only
+    # when the live endpoint is empty. The two sources cover different windows.
+    offline = (
+        whv.reconstruct_wallet(wallet, stored_rows, chain=chain)
+        if stored_rows else None
+    )
+    if not buys and offline:
         return _offline_profile_fields(offline, chain)
 
     grouped = defaultdict(list)
@@ -615,21 +753,46 @@ def analyze_wallet_activity(chain, wallet, activity, kline_cache, now_ts, stored
             "days_to_peak": round((peak_ts - first["timestamp"]) / 86400.0, 2) if peak_ts else None
         })
 
-    # One PROVEN threshold for both evidence sources. The live path previously
-    # used ``proven = bool(successes)``, i.e. a single 2x observation, which
-    # made "proven" mean "seen one good trade" and disagreed with the offline
-    # path. Both now require depth, productivity and multiple successes, so a
-    # candidate cannot be promoted by whichever source happens to answer.
+    # Merge Backfill outcomes with live-kline outcomes by the actual entry
+    # event. Live klines replace an offline estimate for the same entry when
+    # available; distinct later entries remain distinct observations.
+    combined = {}
+    for entry in (offline or {}).get("entries", []):
+        item = dict(entry)
+        item["timestamp"] = int(entry.get("entry_timestamp") or 0)
+        item["price"] = _num(entry.get("entry_price"))
+        item["status"] = entry.get("outcome", whv.OUTCOME_UNKNOWN)
+        item["outcome"] = entry.get("outcome", whv.OUTCOME_UNKNOWN)
+        item["peak_timestamp"] = int(entry.get("peak_timestamp") or 0)
+        key = (str(item.get("chain") or chain), str(item.get("address") or ""), item["timestamp"])
+        combined[key] = item
+    for item in opportunities:
+        key = (str(item.get("chain") or chain), str(item.get("address") or ""), int(item.get("timestamp") or 0))
+        previous = combined.get(key)
+        if previous is None or item.get("observation_complete"):
+            combined[key] = {**(previous or {}), **item}
+    opportunities = list(combined.values())
+
+    # One PROVEN threshold for both evidence sources. Live and Backfill
+    # observations are classified together with the same strict threshold.
     history_class, observed, successes, unknown, win_rate = whv.classify(opportunities)
     return {
         "wallet": wallet, "chain": chain,
         "history_class": history_class,
-        "evidence_source": "LIVE_GMGN_ACTIVITY",
+        "evidence_source": (
+            "LIVE_GMGN_ACTIVITY+OFFLINE_BACKFILL"
+            if offline else "LIVE_GMGN_ACTIVITY"
+        ),
         "opportunities": len(opportunities),
         "observed_opportunities": len(observed),
         "unknown_opportunities": len(unknown),
         "successful_pre_pump_entries": len(successes),
         "pre_pump_win_rate": win_rate,
+        "entries_with_exit": sum(1 for x in opportunities if x.get("exit_timestamp")),
+        "entries_holding": sum(
+            1 for x in opportunities
+            if not x.get("exit_timestamp") and x.get("outcome") != whv.OUTCOME_UNKNOWN
+        ),
         "criteria": {
             "min_observed_entries": whv.MIN_OBSERVED_ENTRIES,
             "min_win_rate_pct": whv.MIN_WIN_RATE_PCT,
@@ -638,7 +801,11 @@ def analyze_wallet_activity(chain, wallet, activity, kline_cache, now_ts, stored
         },
         "proven": history_class == whv.PROVEN,
         "recent_examples": sorted(successes, key=lambda x: x.get("peak_multiple") or 0, reverse=True)[:5],
-        "all_examples": sorted(opportunities, key=lambda x: x["timestamp"], reverse=True)[:12]
+        "all_examples": sorted(
+            opportunities,
+            key=lambda x: int(x.get("timestamp") or x.get("entry_timestamp") or 0),
+            reverse=True,
+        )[:12],
     }
 
 
@@ -661,7 +828,7 @@ def wallet_track_profile(history, wallet, current_symbol, current_trade_ts):
     2x+. This avoids counting repeated GMGN snapshots/transactions as separate
     opportunities.
     """
-    rows = history.get(wallet, [])
+    rows = whv.rows_for_wallet(history, wallet)
     current_ts = int(current_trade_ts or 0)
     now = int(datetime.now(timezone.utc).timestamp())
 
