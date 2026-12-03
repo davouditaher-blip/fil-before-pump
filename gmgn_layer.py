@@ -76,13 +76,146 @@ def get_cmc():
     return {str(x.get("symbol") or "").upper(): x for x in r.json().get("data", [])}
 
 
-def load_history():
-    if not HISTORY_FILE.exists():
-        return {}
+BACKFILL_ARCHIVE_DIR = Path("wallet_archive/raw/gmgn/activity")
+
+
+def _backfill_record_to_history(record, chain, wallet, fetched_at=0):
+    """Translate a completed raw GMGN activity row into the canonical wallet-history schema."""
+    if not isinstance(record, dict):
+        return None
+    token = record.get("token") if isinstance(record.get("token"), dict) else {}
+    base_token = record.get("base_token") if isinstance(record.get("base_token"), dict) else {}
+    address = (
+        record.get("base_address") or record.get("token_address")
+        or record.get("address") or token.get("address")
+        or base_token.get("address") or ""
+    )
+    symbol = (
+        record.get("base_token_symbol") or base_token.get("symbol")
+        or token.get("symbol") or record.get("token_symbol")
+        or record.get("symbol") or "?"
+    )
+    trade_time = (
+        record.get("trade_timestamp") or record.get("timestamp")
+        or record.get("block_timestamp") or record.get("time") or 0
+    )
     try:
-        return json.loads(HISTORY_FILE.read_text())
-    except Exception:
-        return {}
+        trade_time = int(float(trade_time))
+    except (TypeError, ValueError):
+        try:
+            trade_time = int(datetime.fromisoformat(str(trade_time).replace("Z", "+00:00")).timestamp())
+        except (TypeError, ValueError, OverflowError):
+            return None
+    if trade_time > 10**12:
+        trade_time //= 1000
+    side = str(record.get("side") or record.get("event_type") or record.get("type") or "").lower()
+    if not address or side not in ("buy", "sell") or trade_time <= 0:
+        return None
+    tx = (
+        record.get("transaction_hash") or record.get("tx_hash")
+        or record.get("transactionHash") or record.get("txHash") or record.get("id") or ""
+    )
+    maker_info = record.get("maker_info") if isinstance(record.get("maker_info"), dict) else {}
+    tags = record.get("maker_tags") or maker_info.get("tags") or []
+    price = (
+        record.get("price_usd") or record.get("price")
+        or record.get("priceUsd") or record.get("execution_price")
+        or record.get("avg_price") or record.get("token_price") or 0
+    )
+    amount = (
+        record.get("amount_usd") or record.get("usd_value")
+        or record.get("usd") or record.get("value_usd") or 0
+    )
+    try:
+        price = float(price or 0)
+        amount = float(amount or 0)
+    except (TypeError, ValueError):
+        return None
+    return {
+        "timestamp": int(fetched_at or trade_time),
+        "trade_timestamp": trade_time,
+        "transaction_hash": str(tx),
+        "chain": str(record.get("chain") or chain).lower(),
+        "address": str(address),
+        "symbol": str(symbol or "?").upper(),
+        "side": side,
+        "amount_usd": amount,
+        "price_usd": price,
+        "price_change": float(record.get("price_change") or 0),
+        "peak_multiple": float(record.get("peak_multiple") or record.get("price_change") or 0),
+        "is_open_or_close": record.get("is_open_or_close"),
+        "maker_tags": tags if isinstance(tags, list) else [],
+    }
+
+
+def _merge_backfill_archives(history, archive_dir=None):
+    """Merge only fully completed Backfill archives into canonical wallet history."""
+    root = Path(archive_dir or BACKFILL_ARCHIVE_DIR)
+    if not root.exists():
+        return history
+    indexed = {}
+    for wallet, rows in (history or {}).items():
+        key = whv.wallet_identity(wallet)
+        if not key:
+            continue
+        bucket = indexed.setdefault(key, {})
+        for row in rows or []:
+            if not isinstance(row, dict):
+                continue
+            identity = whv.history_event_identity(key, row)
+            if identity in bucket:
+                bucket[identity] = whv.merge_history_record(bucket[identity], row)
+            else:
+                bucket[identity] = dict(row)
+    for archive in sorted(root.glob("*.json")):
+        if archive.name.endswith((".partial.json", ".status.json")):
+            continue
+        status_path = archive.with_name(archive.stem + ".status.json")
+        try:
+            status = json.loads(status_path.read_text(encoding="utf-8"))
+            if status.get("status") != "complete":
+                continue
+            payload = json.loads(archive.read_text(encoding="utf-8"))
+            wallet = whv.wallet_identity(payload.get("wallet"))
+            chain = str(payload.get("chain") or "").lower()
+            records = payload.get("records")
+            if not wallet or chain not in CHAINS or not isinstance(records, list):
+                continue
+            fetched_at = int(payload.get("fetched_at") or 0)
+        except (OSError, ValueError, TypeError):
+            print(f"GMGN Backfill archive skipped (unreadable or incomplete): {archive.name}")
+            continue
+        bucket = indexed.setdefault(wallet, {})
+        for raw in records:
+            row = _backfill_record_to_history(raw, chain, wallet, fetched_at)
+            if row is None:
+                continue
+            identity = whv.history_event_identity(wallet, row)
+            if identity in bucket:
+                bucket[identity] = whv.merge_history_record(bucket[identity], row)
+            else:
+                bucket[identity] = row
+    merged = {}
+    for wallet, events in indexed.items():
+        merged[wallet] = sorted(
+            events.values(),
+            key=lambda row: whv.event_ts(row),
+        )
+    return merged
+
+
+def load_history(include_backfill=True, backfill_dir=None):
+    history = {}
+    if HISTORY_FILE.exists():
+        try:
+            loaded = json.loads(HISTORY_FILE.read_text())
+            if isinstance(loaded, dict):
+                history = loaded
+        except Exception as exc:
+            print(f"GMGN history warning: {exc}")
+    if include_backfill:
+        history = _merge_backfill_archives(history, backfill_dir)
+    return history
 
 
 def save_history(history):
