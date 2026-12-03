@@ -362,13 +362,11 @@ def run_gmgn_cli(args, timeout=60):
 
 
 # Fan-out budget: candidate signals * wallets per signal is unbounded, and each
-# pair issues a portfolio_activity call. Cap it per run so a large signal set
-# cannot hammer the metered GMGN plan, and spread calls with a fixed pacing
-# delay (pacing also keeps a ban window from being re-entered 90 times a run,
-# which is exactly what the Actions logs showed).
+# pair issues a portfolio_activity call. There is NO per-wallet page cap:
+# follow the provider's cursor until it explicitly signals the end. The
+# run-wide request budget and pacing remain to protect the metered GMGN plan.
 ACTIVITY_CALL_BUDGET = 300
 ACTIVITY_CALL_PACING_SECONDS = 0.5
-MAX_ACTIVITY_PAGES_PER_WALLET = 3
 _ACTIVITY_CALLS = {"count": 0, "exhausted": False}
 
 
@@ -381,14 +379,14 @@ def activity_budget_exhausted():
 
 
 def portfolio_activity(chain, wallet, limit=200):
-    """Fetch a bounded cursor window; incomplete pages never become proof."""
+    """Fetch cursor pages to the provider's end marker; partial windows are never proof."""
     if chain not in CHAINS or not wallet:
         return []
     collected = []
     cursor = None
     seen_cursors = set()
     complete = False
-    for page_number in range(MAX_ACTIVITY_PAGES_PER_WALLET):
+    while True:
         if activity_budget_exhausted():
             break
         if int(_ACTIVITY_CALLS.get("count", 0)) >= ACTIVITY_CALL_BUDGET:
