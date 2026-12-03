@@ -514,8 +514,8 @@ def activity_budget_exhausted():
 
 
 def portfolio_activity(chain, wallet, limit=200):
-    """Fetch cursor pages to the provider's end marker; partial windows are never proof."""
-    if chain not in CHAINS or not wallet:
+    """Fetch cursor pages to provider completion; 429 halts further calls for this run."""
+    if is_provider_rate_limited() or chain not in CHAINS or not wallet:
         return []
     collected = []
     cursor = None
