@@ -1,7 +1,9 @@
 import json, os, tempfile, unittest
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 from pathlib import Path
 import wallet_trade_backfill as b
+import gmgn_layer as gmgn
 
 class GMGNBackfillTests(unittest.TestCase):
     def test_chain_selection_limits_backfill_to_requested_network(self):
@@ -126,6 +128,59 @@ class GMGNBackfillTests(unittest.TestCase):
     def test_cli_notice_before_json_is_ignored(self):
         obj = b.parse_output('[gmgn-cli] neutralized metadata\n{"activities": [], "next": null}')
         self.assertEqual(obj["activities"], [])
+
+    def test_rate_limit_reset_time_is_parsed(self):
+        reset = b.parse_rate_limit_reset(
+            "HTTP 429: Rate limit resets at 2026-12-03 00:29:13 GMT+00:00"
+        )
+        self.assertEqual(reset.isoformat(), "2026-12-03T00:29:13+00:00")
+        self.assertIsNone(b.parse_rate_limit_reset("HTTP 429 temporary ban"))
+
+    def test_rate_limit_retries_same_saved_cursor_after_reset(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "eth_wallet.partial.json").write_text(json.dumps({
+                "wallet": "wallet", "chain": "eth", "next_cursor": "cursor-2",
+                "records": [{"tx_hash": "old", "chain": "eth", "timestamp": 1}],
+            }))
+            calls = []
+            def runner(chain, wallet, limit, cursor):
+                calls.append(cursor)
+                if len(calls) == 1:
+                    raise b.RateLimitError(
+                        "HTTP 429", reset_at=datetime.now(timezone.utc) - timedelta(seconds=1)
+                    )
+                return {"activities": [{"tx_hash": "new", "timestamp": 2}], "next": None}
+            with patch.object(b.time, "sleep") as sleep:
+                result = b.fetch_chain("eth", "wallet", 100, out_dir=root, runner=runner)
+            self.assertEqual(calls, ["cursor-2", "cursor-2"])
+            sleep.assert_called_once()
+            self.assertEqual(result["archive"], 2)
+            self.assertFalse((root / "eth_wallet.partial.json").exists())
+
+    def test_completed_backfill_archive_is_loaded_by_wallet_analysis(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            wallet = "0x" + "a" * 40
+            archive = root / f"eth_{wallet}.json"
+            archive.write_text(json.dumps({
+                "wallet": wallet, "chain": "eth", "fetched_at": 1760000000,
+                "records": [{
+                    "tx_hash": "0xabc", "timestamp": 1759990000,
+                    "token_address": "0x" + "b" * 40, "token": {"symbol": "TEST"},
+                    "side": "buy", "amount_usd": 250, "price_usd": 0.5,
+                    "is_open_or_close": 0,
+                }],
+            }))
+            (root / f"eth_{wallet}.status.json").write_text(json.dumps({"status": "complete"}))
+            with patch.object(gmgn, "HISTORY_FILE", root / "no-live-history.json"):
+                history = gmgn.load_history(include_backfill=True, backfill_dir=root)
+            rows = history[wallet]
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["chain"], "eth")
+            self.assertEqual(rows[0]["trade_timestamp"], 1759990000)
+            self.assertEqual(rows[0]["symbol"], "TEST")
+            self.assertEqual(rows[0]["is_open_or_close"], 0)
 
     def test_page_cap_keeps_checkpoint_and_does_not_replace_archive(self):
         def runner(chain, wallet, limit, cursor):
