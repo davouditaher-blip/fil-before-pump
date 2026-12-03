@@ -2,7 +2,8 @@ import json, os
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
-from gmgn_layer import GMGN_API_KEY, run_gmgn, run_gmgn_cli, portfolio_activity, analyze_wallet_activity
+from gmgn_layer import GMGN_API_KEY, run_gmgn, run_gmgn_cli, portfolio_activity, analyze_wallet_activity, load_history
+import wallet_history_validation as whv
 OUT=Path('wallet_radar.json'); THRESHOLD=5000.0; CHAINS=('sol','bsc','base','eth')
 
 # Radar is observational: it must never be used as an execution signal by itself.
@@ -19,6 +20,7 @@ def holdings(chain,wallet):
 def main():
     if not GMGN_API_KEY: raise SystemExit('GMGN_API_KEY is not configured.')
     now=int(datetime.now(timezone.utc).timestamp()); qualified={}; trades=[]
+    stored_history=load_history(include_backfill=True)
     for c in CHAINS: trades.extend(run_gmgn(c))
     for t in trades:
         if str(t.get('side') or '').lower()!='buy': continue
@@ -35,7 +37,7 @@ def main():
             print(f'portfolio warning {c}:{w[:8]}: {e}')
             act=[]
         try:
-            p=analyze_wallet_activity(c,w,act,{},now) or {}
+            p=analyze_wallet_activity(c,w,act,{},now,stored_rows=whv.rows_for_wallet(stored_history,w)) or {}
         except Exception as e:
             print(f'analysis warning {c}:{w[:8]}: {e}')
             p={}
