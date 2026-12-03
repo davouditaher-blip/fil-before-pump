@@ -263,10 +263,12 @@ def fetch_chain(chain,wallet,limit,out_dir=OUT,runner=run_cli):
         rows=merge_rows(rows,page)
         atomic_json_write(checkpoint,{"schema_version":2,"source":"gmgn","endpoint":"portfolio/activity","wallet":wallet,"chain":chain,"fetched_at":int(time.time()),"pages_fetched_this_run":pages,"next_cursor":next_cursor,"records":rows})
         print(f"{chain}: page={pages} page_rows={len(page)} accumulated={len(rows)}")
+        if last is True or more is False:
+            break
         if next_cursor:
             if next_cursor in seen: raise BackfillError("Repeated GMGN cursor; stopping infinite pagination")
             seen.add(next_cursor); cursor=next_cursor; time.sleep(.25); continue
-        if last is True or more is False or len(page)<limit: break
+        if len(page)<limit: break
         if len(page)>=limit: raise BackfillError("Full GMGN page has no next cursor; completeness unverified. Checkpoint kept; completed archive unchanged.")
         break
     combined=merge_rows(old_rows,rows)
