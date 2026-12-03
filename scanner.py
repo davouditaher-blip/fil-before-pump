@@ -1997,7 +1997,7 @@ def gmgn_enrichment():
         for wallet, rows in list(gmgn_history.items()):
             dedup = {}
             for row in rows:
-                key = _gmgn_history_key(row)
+                key = _gmgn_history_key(row, wallet)
                 if key in dedup:
                     dedup[key] = whv.merge_history_record(dedup[key], row)
                 else:
