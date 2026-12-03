@@ -133,11 +133,14 @@ def _backfill_record_to_history(record, chain, wallet, fetched_at=0):
         peak_multiple = float(record.get("peak_multiple") or record.get("price_change") or 0)
     except (TypeError, ValueError):
         return None
+    row_chain = str(record.get("chain") or chain).lower()
+    if row_chain in ("eth", "ethereum", "bsc", "bnb", "base"):
+        address = str(address).lower()
     return {
         "timestamp": int(fetched_at or trade_time),
         "trade_timestamp": trade_time,
         "transaction_hash": str(tx),
-        "chain": str(record.get("chain") or chain).lower(),
+        "chain": row_chain,
         "address": str(address),
         "symbol": str(symbol or "?").upper(),
         "side": side,
@@ -825,7 +828,7 @@ def wallet_track_profile(history, wallet, current_symbol, current_trade_ts):
     2x+. This avoids counting repeated GMGN snapshots/transactions as separate
     opportunities.
     """
-    rows = history.get(wallet, [])
+    rows = whv.rows_for_wallet(history, wallet)
     current_ts = int(current_trade_ts or 0)
     now = int(datetime.now(timezone.utc).timestamp())
 
