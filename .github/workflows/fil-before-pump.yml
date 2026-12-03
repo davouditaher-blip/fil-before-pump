@@ -22,6 +22,8 @@ on:
       - "test_*.py"
       - "tests/**"
       - ".github/workflows/ci-sanity.yml"
+      - ".github/workflows/fil-before-pump.yml"
+      - "wallet_history_validation.py"
   workflow_dispatch:
     inputs:
       rank_range:
