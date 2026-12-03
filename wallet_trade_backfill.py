@@ -7,7 +7,7 @@ WALLET=os.environ.get("BACKFILL_WALLET","0x7bf30399dba8051c2bf191afe2cd07ea4e064
 try: LIMIT=int(os.environ.get("GMGN_ACTIVITY_LIMIT","100"))
 except ValueError: LIMIT=100
 if not 1 <= LIMIT <= 200: raise SystemExit("GMGN_ACTIVITY_LIMIT must be between 1 and 200")
-MAX_PAGES=100
+MAX_PAGES=1300
 OUT=Path("wallet_archive/raw/gmgn/activity")
 
 class BackfillError(RuntimeError):
