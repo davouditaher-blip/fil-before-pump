@@ -169,100 +169,60 @@ def build_signals(trades):
 
 
 def update_history(trades, history):
-    """Persist one record per GMGN transaction and keep its latest price_change.
+    """Persist each GMGN event by wallet + chain + token + side + trade values.
 
-    GMGN's price_change is the current-price / entry-price ratio. That lets us
-    measure whether a wallet's earlier buy subsequently became a 2x+ move.
+    A transaction hash alone is not an event identity: one transaction may
+    contain multiple token legs or both buy and sell events. Re-observations
+    merge through the shared validator so first-seen static metadata (including
+    is_open_or_close=0) is preserved while dynamic price fields can advance.
     """
     now = int(datetime.now(timezone.utc).timestamp())
-    for t in trades:
-        wallet = t.get("maker")
-        address = t.get("base_address")
-        tx = t.get("transaction_hash") or t.get("id")
-        # Store under one canonical key so a checksummed address and its
-        # lowercase form can never become two half-histories for one wallet.
-        # The original casing is preserved on the row itself.
-        wallet = whv.wallet_identity(wallet)
+    touched_wallets = set()
+    for trade in trades or []:
+        wallet = whv.wallet_identity(trade.get("maker"))
+        address = trade.get("base_address")
+        tx = trade.get("transaction_hash") or trade.get("id")
         if not wallet or not address:
             continue
 
-        trade_ts = int(t.get("timestamp") or now)
-        symbol = ((t.get("base_token") or {}).get("symbol") or "?").upper()
-        multiple = float(t.get("price_change") or 0)
+        trade_ts = int(trade.get("timestamp") or now)
+        symbol = ((trade.get("base_token") or {}).get("symbol") or "?").upper()
+        multiple = float(trade.get("price_change") or 0)
         row = {
             "timestamp": now,
             "trade_timestamp": trade_ts,
             "transaction_hash": tx or "",
-            "chain": t.get("chain") or "",
+            "chain": trade.get("chain") or "",
             "address": address,
             "symbol": symbol,
-            "side": str(t.get("side") or "").lower(),
-            "amount_usd": float(t.get("amount_usd") or 0),
-            "price_usd": float(t.get("price_usd") or 0),
+            "side": str(trade.get("side") or "").lower(),
+            "amount_usd": float(trade.get("amount_usd") or 0),
+            "price_usd": float(trade.get("price_usd") or 0),
             "price_change": multiple,
             "peak_multiple": multiple,
             "first_1_2x_timestamp": now if multiple >= 1.2 else 0,
             "first_1_5x_timestamp": now if multiple >= 1.5 else 0,
             "first_2x_timestamp": now if multiple >= 2.0 else 0,
-            "is_open_or_close": t.get("is_open_or_close"),
-            "maker_tags": (t.get("maker_info") or {}).get("tags") or [],
+            "is_open_or_close": trade.get("is_open_or_close"),
+            "maker_tags": (trade.get("maker_info") or {}).get("tags") or [],
         }
-        bucket = history.setdefault(wallet, [])
+        history.setdefault(wallet, []).append(row)
+        touched_wallets.add(wallet)
 
-        # Update the same transaction instead of appending a duplicate every
-        # 30 minutes. This is important because price_change evolves over time.
-        match = None
-        if tx:
-            for existing in bucket:
-                if existing.get("transaction_hash") == tx:
-                    match = existing
-                    break
-        if match is None and not tx:
-            for existing in bucket:
-                if (
-                    existing.get("trade_timestamp") == trade_ts
-                    and existing.get("chain") == row["chain"]
-                    and existing.get("address") == address
-                    and existing.get("side") == row["side"]
-                    and abs(float(existing.get("amount_usd") or 0) - row["amount_usd"]) < 0.01
-                    and abs(float(existing.get("price_usd") or 0) - row["price_usd"]) < 1e-12
-                ):
-                    match = existing
-                    break
-        if match is None:
-            bucket.append(row)
-        else:
-            old_peak = float(match.get("peak_multiple") or match.get("price_change") or 0)
-            old_12 = int(match.get("first_1_2x_timestamp") or 0)
-            old_15 = int(match.get("first_1_5x_timestamp") or 0)
-            old_2x = int(match.get("first_2x_timestamp") or 0)
-            match.update(row)
-            match["peak_multiple"] = max(old_peak, multiple)
-            match["first_1_2x_timestamp"] = old_12 or (now if multiple >= 1.2 else 0)
-            match["first_1_5x_timestamp"] = old_15 or (now if multiple >= 1.5 else 0)
-            match["first_2x_timestamp"] = old_2x or (now if multiple >= 2.0 else 0)
-
-        # Never erase a previously collected history because a transient
-        # GMGN/API response returned zero trades on this run.
-        if not trades:
-            return
-        # Keep every collected record, oldest included.
-        #
-        # This used to end in ``[-1000:]``, which silently discarded the
-        # OLDEST rows of any wallet that crossed 1000 records. For a historical
-        # archive that is the worst possible direction to lose data: the
-        # earliest entries are exactly the ones a forward-return reconstruction
-        # needs, and a backfill deep enough to reach 2000 rows per wallet would
-        # have quietly erased its own history. No artificial per-wallet cap is
-        # applied here. Depth is bounded instead by the provider's real history
-        # and by the append-only archive under ``wallet_archive/``; this in-memory
-        # dict stays the working set for the live report.
+    # Deduplicate the full touched bucket by the same event identity used by
+    # preservation validation. This also repairs any old tx-only collisions.
+    for wallet in touched_wallets:
+        dedup = {}
+        for existing in history.get(wallet, []):
+            key = whv.history_event_identity(wallet, existing)
+            if key in dedup:
+                dedup[key] = whv.merge_history_record(dedup[key], existing)
+            else:
+                dedup[key] = dict(existing)
         history[wallet] = sorted(
-            bucket,
-            key=lambda x: int(x.get("trade_timestamp") or x.get("timestamp") or 0)
+            dedup.values(),
+            key=lambda item: int(item.get("trade_timestamp") or item.get("timestamp") or 0),
         )
-
-
 
 def detect_rate_limit(text):
     """Detect a GMGN rate-limit / ban response in CLI output.
