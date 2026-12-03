@@ -1978,6 +1978,7 @@ def gmgn_enrichment():
         # The same canonical loader merges completed cursor Backfills with the
         # live collector history. Partial checkpoints are never analysis input.
         gmgn_history = load_history(include_backfill=True)
+        history_path = Path("gmgn_wallet_history.json")
 
         now_ts = int(datetime.now(timezone.utc).timestamp())
         trades = []
