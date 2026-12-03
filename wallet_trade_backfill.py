@@ -24,7 +24,7 @@ class RateLimitError(BackfillError):
 def parse_rate_limit_reset(detail):
     """Read GMGN's explicit UTC reset time; never guess when it is safe to retry."""
     match = re.search(
-        r"Rate limit resets at (\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}) GMT([+-]\\d{2}:\\d{2})",
+        r"Rate limit resets at (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) GMT([+-]\d{2}:\d{2})",
         str(detail or ""),
         flags=re.IGNORECASE,
     )
