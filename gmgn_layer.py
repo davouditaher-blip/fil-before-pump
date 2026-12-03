@@ -628,7 +628,7 @@ def _offline_profile_fields(profile, chain):
     """
     def _example(record):
         item = dict(record)
-        item["timestamp"] = record.get("entry_timestamp")
+        item["timestamp"] = record.get("entry_timestamp") or record.get("timestamp")
         item["multiple"] = record.get("peak_multiple")
         return item
 
@@ -692,11 +692,13 @@ def analyze_wallet_activity(chain, wallet, activity, kline_cache, now_ts, stored
             "amount_usd": _num(r.get("amount_usd"), r.get("usd_value"), r.get("amount"))
         })
 
-    offline = None
-    if not buys and stored_rows:
-        # Live activity was unusable. Reconstruct the same profile from the
-        # history this project already owns instead of reporting a cold start.
-        offline = whv.reconstruct_wallet(wallet, stored_rows, chain=chain)
+    # Always reconstruct the completed Backfill/canonical history, not only
+    # when the live endpoint is empty. The two sources cover different windows.
+    offline = (
+        whv.reconstruct_wallet(wallet, stored_rows, chain=chain)
+        if stored_rows else None
+    )
+    if not buys and offline:
         return _offline_profile_fields(offline, chain)
 
     grouped = defaultdict(list)
@@ -748,21 +750,46 @@ def analyze_wallet_activity(chain, wallet, activity, kline_cache, now_ts, stored
             "days_to_peak": round((peak_ts - first["timestamp"]) / 86400.0, 2) if peak_ts else None
         })
 
-    # One PROVEN threshold for both evidence sources. The live path previously
-    # used ``proven = bool(successes)``, i.e. a single 2x observation, which
-    # made "proven" mean "seen one good trade" and disagreed with the offline
-    # path. Both now require depth, productivity and multiple successes, so a
-    # candidate cannot be promoted by whichever source happens to answer.
+    # Merge Backfill outcomes with live-kline outcomes by the actual entry
+    # event. Live klines replace an offline estimate for the same entry when
+    # available; distinct later entries remain distinct observations.
+    combined = {}
+    for entry in (offline or {}).get("entries", []):
+        item = dict(entry)
+        item["timestamp"] = int(entry.get("entry_timestamp") or 0)
+        item["price"] = _num(entry.get("entry_price"))
+        item["status"] = entry.get("outcome", whv.OUTCOME_UNKNOWN)
+        item["outcome"] = entry.get("outcome", whv.OUTCOME_UNKNOWN)
+        item["peak_timestamp"] = int(entry.get("peak_timestamp") or 0)
+        key = (str(item.get("chain") or chain), str(item.get("address") or ""), item["timestamp"])
+        combined[key] = item
+    for item in opportunities:
+        key = (str(item.get("chain") or chain), str(item.get("address") or ""), int(item.get("timestamp") or 0))
+        previous = combined.get(key)
+        if previous is None or item.get("observation_complete"):
+            combined[key] = {**(previous or {}), **item}
+    opportunities = list(combined.values())
+
+    # One PROVEN threshold for both evidence sources. Live and Backfill
+    # observations are classified together with the same strict threshold.
     history_class, observed, successes, unknown, win_rate = whv.classify(opportunities)
     return {
         "wallet": wallet, "chain": chain,
         "history_class": history_class,
-        "evidence_source": "LIVE_GMGN_ACTIVITY",
+        "evidence_source": (
+            "LIVE_GMGN_ACTIVITY+OFFLINE_BACKFILL"
+            if offline else "LIVE_GMGN_ACTIVITY"
+        ),
         "opportunities": len(opportunities),
         "observed_opportunities": len(observed),
         "unknown_opportunities": len(unknown),
         "successful_pre_pump_entries": len(successes),
         "pre_pump_win_rate": win_rate,
+        "entries_with_exit": sum(1 for x in opportunities if x.get("exit_timestamp")),
+        "entries_holding": sum(
+            1 for x in opportunities
+            if not x.get("exit_timestamp") and x.get("outcome") != whv.OUTCOME_UNKNOWN
+        ),
         "criteria": {
             "min_observed_entries": whv.MIN_OBSERVED_ENTRIES,
             "min_win_rate_pct": whv.MIN_WIN_RATE_PCT,
@@ -771,7 +798,11 @@ def analyze_wallet_activity(chain, wallet, activity, kline_cache, now_ts, stored
         },
         "proven": history_class == whv.PROVEN,
         "recent_examples": sorted(successes, key=lambda x: x.get("peak_multiple") or 0, reverse=True)[:5],
-        "all_examples": sorted(opportunities, key=lambda x: x["timestamp"], reverse=True)[:12]
+        "all_examples": sorted(
+            opportunities,
+            key=lambda x: int(x.get("timestamp") or x.get("entry_timestamp") or 0),
+            reverse=True,
+        )[:12],
     }
 
 
