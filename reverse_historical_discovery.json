@@ -22,29 +22,29 @@
       "generated_at"
     ],
     "note": "generated_at is the only wall-clock field. payload_sha256 covers every other field, so rebuilding from an unchanged archive reproduces it exactly.",
-    "payload_sha256": "6d011284e1aae3dcc7c86e623fc8c94b9a0bc5d3899cfd07381ed0d85383ddef"
+    "payload_sha256": "2f3f82613120554a022d240df85b16b2722f24a5faab4e345db636bb5c5890ed"
   },
   "diagnostics": {
     "asset_history_span_days": {
-      "max": 67.2979,
+      "max": 67.3726,
       "p50": 0.0022,
-      "p90": 7.8512,
-      "p99": 60.3668
+      "p90": 7.9052,
+      "p99": 60.5606
     },
-    "assets_scanned": 26010,
-    "candidate_count": 2550,
-    "plus20_events": 14487,
+    "assets_scanned": 26065,
+    "candidate_count": 2552,
+    "plus20_events": 14505,
     "purpose": "measurement only: the same algorithm with the asset-history gate removed, to quantify how much history is missing. Not a deliverable.",
     "required_days": 90,
-    "wallets_observed_before_moves": 2550,
-    "wallets_with_repeated_independent_events": 1873
+    "wallets_observed_before_moves": 2552,
+    "wallets_with_repeated_independent_events": 1877
   },
   "eligibility": {
     "gate_applied": true,
     "min_asset_history_days": 90,
     "note": "Assets need this much observed history before their moves are considered. Assets below it are counted in assets_rejected_short_history and are not scanned for moves."
   },
-  "generated_at": "2026-12-04T08:28:51.058802+00:00",
+  "generated_at": "2026-12-04T10:16:58.394861+00:00",
   "limitations": {
     "discovery_is_not_conviction": "A candidate here is evidence, not a rating. proven_status is copied read-only from the committed registry and is never written, and no PROVEN threshold was added, relaxed or reused as a discovery cut.",
     "entry_window_is_defined_not_inferred": "A pre-move entry is a buy at or after the move's start observation and strictly before its +20% confirmation. Requiring entry before confirmation is what prevents look-ahead; a wallet that bought after the move was already +20% is not counted as early.",
@@ -59,25 +59,25 @@
   "schema_version": 1,
   "source": {
     "artifact": "gmgn_wallet_history.json.gz",
-    "bytes": 210527003,
-    "md5": "0bbcd04d6fa126ef2d1b2d0d59e52107",
+    "bytes": 210709168,
+    "md5": "cc04b6ea12c9e1479704e61700b8a0ed",
     "proven_status_mutated": false,
     "proven_status_source": "proven_wallet_registry.json",
     "provider": "gmgn",
-    "rows_in_source": 336636,
-    "wallets_in_source": 3926
+    "rows_in_source": 336919,
+    "wallets_in_source": 3929
   },
   "totals": {
     "assets_eligible": 0,
     "assets_eligible_with_moves": 0,
-    "assets_rejected_short_history": 26010,
-    "assets_with_priced_history": 17013,
+    "assets_rejected_short_history": 26065,
+    "assets_with_priced_history": 17042,
     "moves_with_no_pre_move_entry": 0,
-    "total_assets_scanned": 26010,
+    "total_assets_scanned": 26065,
     "total_plus20_events": 0,
     "total_pre_move_entries": 0,
     "total_wallets_observed_before_moves": 0,
-    "total_wallets_scanned": 3926,
+    "total_wallets_scanned": 3929,
     "wallets_with_repeated_independent_events": 0
   }
 }
