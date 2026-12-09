@@ -22,21 +22,21 @@
       "generated_at"
     ],
     "note": "generated_at is the only wall-clock field. payload_sha256 covers every other field, so rebuilding from an unchanged archive reproduces it exactly.",
-    "payload_sha256": "e24815c0b91467d41030acee196ff63ea035aa55f7c652b9bb201d4071080a07"
+    "payload_sha256": "f7f65232fc4d0f0339cbe87e6bad732cc2e8379ad9f487137a3a610ea7222973"
   },
   "diagnostics": {
     "asset_history_span_days": {
-      "max": 71.9584,
+      "max": 72.0162,
       "p50": 0.0022,
-      "p90": 8.2831,
-      "p99": 67.1555
+      "p90": 8.3456,
+      "p99": 67.2125
     },
-    "assets_scanned": 27095,
-    "candidate_count": 2591,
-    "plus20_events": 14994,
+    "assets_scanned": 27153,
+    "candidate_count": 2594,
+    "plus20_events": 15016,
     "purpose": "measurement only: the same algorithm with the asset-history gate removed, to quantify how much history is missing. Not a deliverable.",
     "required_days": 90,
-    "wallets_observed_before_moves": 2591,
+    "wallets_observed_before_moves": 2594,
     "wallets_with_repeated_independent_events": 1914
   },
   "eligibility": {
@@ -44,7 +44,7 @@
     "min_asset_history_days": 90,
     "note": "Assets need this much observed history before their moves are considered. Assets below it are counted in assets_rejected_short_history and are not scanned for moves."
   },
-  "generated_at": "2026-12-09T00:17:55.223814+00:00",
+  "generated_at": "2026-12-09T01:42:41.405412+00:00",
   "limitations": {
     "discovery_is_not_conviction": "A candidate here is evidence, not a rating. proven_status is copied read-only from the committed registry and is never written, and no PROVEN threshold was added, relaxed or reused as a discovery cut.",
     "entry_window_is_defined_not_inferred": "A pre-move entry is a buy at or after the move's start observation and strictly before its +20% confirmation. Requiring entry before confirmation is what prevents look-ahead; a wallet that bought after the move was already +20% is not counted as early.",
@@ -59,25 +59,25 @@
   "schema_version": 1,
   "source": {
     "artifact": "gmgn_wallet_history.json.gz",
-    "bytes": 215372833,
-    "md5": "87c8b6e0c65d59f20dd4d208bbb8f54f",
+    "bytes": 215569413,
+    "md5": "97d8589cf8ecb9ffe3170e988e09642e",
     "proven_status_mutated": false,
     "proven_status_source": "proven_wallet_registry.json",
     "provider": "gmgn",
-    "rows_in_source": 344085,
-    "wallets_in_source": 3996
+    "rows_in_source": 344385,
+    "wallets_in_source": 4002
   },
   "totals": {
     "assets_eligible": 0,
     "assets_eligible_with_moves": 0,
-    "assets_rejected_short_history": 27095,
-    "assets_with_priced_history": 17687,
+    "assets_rejected_short_history": 27153,
+    "assets_with_priced_history": 17717,
     "moves_with_no_pre_move_entry": 0,
-    "total_assets_scanned": 27095,
+    "total_assets_scanned": 27153,
     "total_plus20_events": 0,
     "total_pre_move_entries": 0,
     "total_wallets_observed_before_moves": 0,
-    "total_wallets_scanned": 3996,
+    "total_wallets_scanned": 4002,
     "wallets_with_repeated_independent_events": 0
   }
 }
