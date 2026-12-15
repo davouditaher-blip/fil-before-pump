@@ -61,6 +61,18 @@ class FuturesPrePumpEngineTests(unittest.TestCase):
         self.assertEqual(result["pre_pump_coverage_pct"], 0)
         self.assertEqual(result["pre_pump_state"], "INSUFFICIENT_DATA")
 
+    def test_empty_derivatives_snapshot_is_not_counted_as_coverage(self):
+        candidate = self.candidate()
+        candidate["futures_derivatives"] = {
+            "open_interest_change_pct": None,
+            "open_interest_usd": None,
+            "funding_rate": None,
+            "taker_buy_sell_ratio": None,
+            "exchange_count": 1,
+        }
+        result = score_candidate(candidate)
+        self.assertLess(result["pre_pump_coverage_pct"], 100)
+
 
 if __name__ == "__main__":
     unittest.main()
