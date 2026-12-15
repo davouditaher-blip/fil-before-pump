@@ -7,6 +7,7 @@ class FuturesPrePumpEngineTests(unittest.TestCase):
     def candidate(self):
         return {
             "wallet_conviction_score": 24,
+            "wallet_provider": "GMGN",
             "wallet_unique_active_count": 4,
             "wallet_unique_proven_count": 2,
             "wallet_unique_shared_count": 2,
