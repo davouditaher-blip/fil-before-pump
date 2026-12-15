@@ -9,6 +9,7 @@ import requests
 import wallet_history_validation as whv
 
 from confluence_engine import build_confluence
+from futures_pre_pump_engine import score_candidate as score_pre_pump_candidate
 from trade_readiness import build as build_trade_readiness
 from risk_engine import evaluate as evaluate_risk, filter_plans as filter_risk_plans
 from paper_trading import update as update_paper_trading
@@ -671,11 +672,13 @@ def candles(symbol, interval, limit=220):
 
 
 FUTURES_HISTORY_FILE = Path("futures_volume_history.json")
+FUTURES_DERIVATIVES_HISTORY_FILE = Path("futures_derivatives_history.json")
 
 
 def futures_tickers():
     out = {}
     sources = {}
+    exchange_sources = {}
 
     try:
         data = get_json(BASE_BINANCE_FUTURES + "/fapi/v1/ticker/24hr", timeout=30)
@@ -689,8 +692,22 @@ def futures_tickers():
                     "source": "Binance Futures",
                 }
                 sources[symbol] = "Binance Futures"
+                exchange_sources.setdefault(symbol, set()).add("Binance Futures")
     except requests.RequestException as e:
         print(f"Binance Futures ticker warning: {e}")
+
+    # Bulk public endpoint: funding rates for all currently listed contracts.
+    try:
+        premium_rows = get_json(BASE_BINANCE_FUTURES + "/fapi/v1/premiumIndex", timeout=30)
+        for item in premium_rows if isinstance(premium_rows, list) else []:
+            pair = item.get("symbol")
+            if pair and pair in out:
+                try:
+                    out[pair]["binance_funding_rate"] = float(item.get("lastFundingRate"))
+                except (TypeError, ValueError):
+                    pass
+    except requests.RequestException as e:
+        print(f"Binance Futures funding warning: {e}")
 
     try:
         data = get_json(BASE_BYBIT + "/v5/market/tickers", {"category": "linear"}, timeout=30)
@@ -702,6 +719,7 @@ def futures_tickers():
             price = float(x.get("lastPrice") or 0)
             if volume <= 0 or price <= 0:
                 continue
+            exchange_sources.setdefault(symbol, set()).add("Bybit Futures")
             if symbol not in out or volume > out[symbol]["volume"]:
                 out[symbol] = {
                     "volume": volume,
@@ -710,6 +728,16 @@ def futures_tickers():
                     "source": "Bybit Futures",
                 }
                 sources[symbol] = "Bybit Futures"
+            try:
+                oi_value = float(x.get("openInterestValue") or 0)
+                if oi_value > 0:
+                    out[symbol]["bybit_open_interest_usd"] = oi_value
+            except (TypeError, ValueError):
+                pass
+            try:
+                out[symbol]["bybit_funding_rate"] = float(x.get("fundingRate"))
+            except (TypeError, ValueError):
+                pass
     except requests.RequestException as e:
         print(f"Bybit Futures ticker warning: {e}")
 
@@ -727,6 +755,7 @@ def futures_tickers():
             price = float(x.get("last") or 0)
             if volume <= 0 or price <= 0:
                 continue
+            exchange_sources.setdefault(symbol, set()).add("Gate Futures")
             if symbol not in out or volume > out[symbol]["volume"]:
                 out[symbol] = {
                     "volume": volume,
@@ -735,11 +764,120 @@ def futures_tickers():
                     "source": "Gate Futures",
                 }
                 sources[symbol] = "Gate Futures"
+            try:
+                out[symbol]["gate_funding_rate"] = float(x.get("funding_rate"))
+            except (TypeError, ValueError):
+                pass
     except requests.RequestException as e:
         print(f"Gate Futures ticker warning: {e}")
 
+    for pair, item in out.items():
+        item["exchange_sources"] = sorted(exchange_sources.get(pair, set()))
     print(f"Futures ticker coverage: {len(out)} contracts; sources={sorted(set(sources.values()))}")
     return out
+
+
+def load_futures_derivatives_history():
+    if not FUTURES_DERIVATIVES_HISTORY_FILE.exists():
+        return {}
+    try:
+        data = json.loads(FUTURES_DERIVATIVES_HISTORY_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception as e:
+        print(f"Futures derivatives history warning: {e}")
+        return {}
+
+
+def save_futures_derivatives_history(history):
+    FUTURES_DERIVATIVES_HISTORY_FILE.write_text(json.dumps(history, indent=2), encoding="utf-8")
+
+
+def enrich_futures_derivatives(results, tickers):
+    """Attach observed derivatives metrics; missing values stay missing."""
+    history = load_futures_derivatives_history()
+    now = int(datetime.now(timezone.utc).timestamp())
+    binance_symbols = load_binance_futures_symbols()
+    selected = {
+        str(row.get("futures_contract") or "")
+        for row in sorted(results, key=lambda x: float(x.get("current_volume") or 0), reverse=True)[:50]
+    }
+    for row in results:
+        pair = str(row.get("futures_contract") or "")
+        ticker = tickers.get(pair) or {}
+        exchanges = ticker.get("exchange_sources") or []
+        oi_usd = None
+        oi_source = None
+        taker_ratio = None
+        funding = ticker.get("binance_funding_rate")
+        funding_source = "Binance Futures" if funding is not None else None
+
+        if pair in selected and pair in binance_symbols:
+            try:
+                oi = get_json(BASE_BINANCE_FUTURES + "/fapi/v1/openInterest", {"symbol": pair}, timeout=12)
+                units = float(oi.get("openInterest") or 0)
+                mark = float(ticker.get("price") or row.get("price_usd") or 0)
+                if units > 0 and mark > 0:
+                    oi_usd = units * mark
+                    oi_source = "Binance Futures"
+            except (requests.RequestException, TypeError, ValueError) as e:
+                print(f"Binance OI warning for {pair}: {e}")
+            try:
+                taker_rows = get_json(
+                    BASE_BINANCE_FUTURES + "/futures/data/takerlongshortRatio",
+                    {"symbol": pair, "period": "5m", "limit": 1}, timeout=12,
+                )
+                if isinstance(taker_rows, list) and taker_rows:
+                    taker_ratio = float(taker_rows[-1].get("buySellRatio"))
+            except (requests.RequestException, TypeError, ValueError) as e:
+                print(f"Binance taker-flow warning for {pair}: {e}")
+
+        if oi_usd is None and ticker.get("bybit_open_interest_usd") is not None:
+            try:
+                oi_usd = float(ticker.get("bybit_open_interest_usd"))
+                oi_source = "Bybit Futures"
+            except (TypeError, ValueError):
+                pass
+        if funding is None and ticker.get("bybit_funding_rate") is not None:
+            funding = ticker.get("bybit_funding_rate")
+            funding_source = "Bybit Futures"
+        if funding is None and ticker.get("gate_funding_rate") is not None:
+            funding = ticker.get("gate_funding_rate")
+            funding_source = "Gate Futures"
+
+        rows = history.setdefault(pair, [])
+        previous = next((item for item in reversed(rows)
+            if oi_usd is not None and item.get("open_interest_source") == oi_source
+            and item.get("open_interest_usd") is not None
+            and 0 < now - int(item.get("timestamp") or 0) <= 48 * 3600), None)
+        oi_change = None
+        if previous:
+            old_oi = float(previous.get("open_interest_usd") or 0)
+            if old_oi > 0:
+                oi_change = (oi_usd / old_oi - 1.0) * 100.0
+
+        snapshot = {
+            "timestamp": now,
+            "open_interest_usd": round(oi_usd, 4) if oi_usd is not None else None,
+            "open_interest_source": oi_source,
+            "funding_rate": funding,
+            "funding_source": funding_source,
+            "taker_buy_sell_ratio": taker_ratio,
+        }
+        if oi_usd is not None or funding is not None or taker_ratio is not None:
+            if not rows or rows[-1].get("timestamp") != now:
+                rows.append(snapshot)
+            history[pair] = [item for item in rows if now - int(item.get("timestamp") or 0) <= 30 * 86400][-500:]
+
+        row["futures_derivatives"] = {
+            "open_interest_change_pct": round(oi_change, 3) if oi_change is not None else None,
+            "funding_rate": funding,
+            "taker_buy_sell_ratio": taker_ratio,
+            "exchange_count": len(set(exchanges)),
+            "source": {"open_interest": oi_source, "funding": funding_source,
+                       "taker_flow": "Binance Futures" if taker_ratio is not None else None},
+            "observed_at": now,
+        }
+    save_futures_derivatives_history(history)
 
 
 def load_futures_history():
@@ -2222,7 +2360,9 @@ def format_coin(x):
     return (
         f"🔹 {x['name']} ({x['symbol']})  #{x['rank']}\n"
         f"وضعیت: {candidate_status(x)}\n"
-        f"امتیاز داخلی: {x['score']:.1f} | ۱ساعت {x['ch1']:+.2f}% | ۲۴ساعت {x['ch24']:+.2f}% | ۷روز {x['ch7']:+.2f}%\n"
+        f"امتیاز داخلی: {x['score']:.1f} | ۱ساعت {x['ch1']:+.2f}% | ۲۴ساعت فیوچرز {x['ch24']:+.2f}% | ۷روز {x['ch7']:+.2f}%\n"
+        f"🚦 Pre-Pump Intelligence: {x.get('pre_pump_score', 0):.1f}/100 | {x.get('pre_pump_state', 'UNAVAILABLE')} | پوشش داده {x.get('pre_pump_coverage_pct', 0):.0f}%\n"
+        f"   کیف‌پول {x.get('pre_pump_components', {}).get('wallet', 0):.1f}/30 | جریان حجم {x.get('pre_pump_components', {}).get('volume_flow', 0):.1f}/25 | مشتقه {x.get('pre_pump_components', {}).get('futures', 0):.1f}/20 | انباشت {x.get('pre_pump_components', {}).get('accumulation', 0):.1f}/15 | بنیاد {x.get('pre_pump_components', {}).get('fundamentals', 0):.1f}/10\n"
         f"💰 حجم ۲۴ساعت: {f('1d')} | "
         f"حجم ۲روز قبل: {f('2d')} | حجم ۳روز قبل: {f('3d')}\n"
         f"🐋 حجم ۷روز و ۱۴روز در تحلیل داخلی حفظ شده و فقط نمایش داده نمی‌شود.\n"        f"ولت: {wallet_status} | ارائه‌دهنده: {x.get('wallet_provider','N/A')} | همپوشانی: {x.get('wallet_overlap', 0)}\n"
@@ -2477,7 +2617,14 @@ def main():
             "score": score,
             "reasons": reasons,
             "stage": stage,
-            "price_usd": float(q.get("price") or 0),
+            "price_usd": float(ticker.get("price") or q.get("price") or 0),
+            "futures_change24": float(ticker.get("change24") or 0),
+            "futures_exchange_count": len(ticker.get("exchange_sources") or []),
+            "coin_metadata": {
+                "circulating_supply": coin.get("circulating_supply"),
+                "total_supply": coin.get("total_supply"),
+                "max_supply": coin.get("max_supply"),
+            },
             "vol_changes": changes,
             "current_volume": ticker["volume"],
             "tech": {},
@@ -2485,7 +2632,7 @@ def main():
             "futures_source": ticker.get("source"),
             "futures_contract": pair,
             "ch1": float(q.get("percent_change_1h") or 0),
-            "ch24": float(q.get("percent_change_24h") or 0),
+            "ch24": float(ticker.get("change24") or 0),
             "ch7": float(q.get("percent_change_7d") or 0),
         })
 
@@ -2502,6 +2649,7 @@ def main():
         x["vol_changes"].get("3d") or -999999,
     ), reverse=True)
 
+    enrich_futures_derivatives(results, ftickers)
     requested_filters = [x for x in os.environ.get("BOT_FILTER", "all").split(",") if x and x != "all"]
 
     # Layer 1: GMGN Smart Money FIRST.
@@ -2598,7 +2746,9 @@ def main():
     }
     for result in results:
         build_confluence(result, market_context)
+        score_pre_pump_candidate(result)
         result["reasons"].append(f"Fil Confluence: {result['fil_confluence_score']:.1f}/100")
+        result["reasons"].append(f"Pre-Pump Intelligence: {result['pre_pump_score']:.1f}/100 ({result['pre_pump_state']})")
 
     # لایه تکنیکال در این نسخه اجرا نمی‌شود؛ فیلتر اصلی ولت‌محور است.
     save_history(history)
@@ -2666,6 +2816,8 @@ def main():
     # Smart Money evidence lead the candidate list. Volume remains an important
     # supporting signal, but technical strength is intentionally not used here.
     results.sort(key=lambda x: (
+        float(x.get("pre_pump_score", 0) or 0),
+        float(x.get("pre_pump_coverage_pct", 0) or 0),
         float(x.get("fil_confluence_score", 0) or 0),
         float(x.get("wallet_conviction_score", 0) or 0),
         int(x.get("wallet_unique_proven_count", 0) or 0),
@@ -2772,6 +2924,8 @@ def main():
         + "بازار فیوچرز/پرپچوال: Binance + Bybit + Gate\n"
         "اولویت: 🐋 Smart Money → 👛 ولت مشترک → سابقه ولت → وضعیت خروج → 🐳 نهنگ → 💰 حجم\n"
         "لایه‌های پشتیبان: GMGN + Solscan + GoldRush + حجم فیوچرز + BTC/ETH\n"
+        "امتیاز Pre-Pump: کیف‌پول ۳۰ + Volume Flow ۲۵ + Futures ۲۰ + انباشت ۱۵ + بنیاد ۱۰.\n"
+        "Open Interest/Funding/Taker فقط با داده واقعی امتیاز می‌گیرند؛ کمبود داده جداگانه گزارش می‌شود.\n"
         "تکنیکال از این نسخه حذف شده تا سیگنال‌ها شلوغ نشوند.\n"
         "منبع حجم: فیوچرز زنده + تاریخچه روزانه فیوچرز\n"
         "نمایش حجم: ۲۴ساعت / ۱روز قبل / ۲روز قبل\n"
