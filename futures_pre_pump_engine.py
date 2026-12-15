@@ -185,7 +185,7 @@ def _accumulation(result: dict[str, Any]) -> tuple[float, dict[str, Any], bool]:
         score -= 2
     return _clamp(score, 15.0), {
         "available": True, "futures_change24_pct": change,
-        "volume_1d_pct": one, "volume_2d_pct": two, "spot_context_7d_pct": week,
+        "volume_1d_pct": one, "volume_2d_pct": two, "futures_change7_pct": week,
         "early_price_state": bool(change is not None and change <= 8),
     }, True
 
