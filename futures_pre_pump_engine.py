@@ -39,7 +39,15 @@ def _clamp(value: float, maximum: float) -> float:
 
 def _wallet(result: dict[str, Any]) -> tuple[float, dict[str, Any], bool]:
     score = _number(result.get("wallet_conviction_score"))
-    if score is None:
+    source_present = bool(
+        result.get("gmgn")
+        or result.get("wallet_provider")
+        or result.get("wallet")
+        or result.get("radar_wallet_count") is not None
+        or int(result.get("wallet_profile_wallet_count") or 0) > 0
+        or result.get("wallet_conviction_wallets")
+    )
+    if score is None or not source_present:
         return 0.0, {"available": False}, False
     active = int(result.get("wallet_unique_active_count") or 0)
     proven = int(result.get("wallet_unique_proven_count") or 0)
