@@ -782,14 +782,21 @@ def load_futures_derivatives_history():
         return {}
     try:
         data = json.loads(FUTURES_DERIVATIVES_HISTORY_FILE.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
     except Exception as e:
-        print(f"Futures derivatives history warning: {e}")
-        return {}
+        raise RuntimeError(
+            f"Futures derivatives history is unreadable; refusing to overwrite it: {e}"
+        ) from e
+    if not isinstance(data, dict):
+        raise RuntimeError("Futures derivatives history has an invalid root; refusing to overwrite it.")
+    if any(not isinstance(rows, list) for rows in data.values()):
+        raise RuntimeError("Futures derivatives history has an invalid symbol series; refusing to overwrite it.")
+    return data
 
 
 def save_futures_derivatives_history(history):
-    FUTURES_DERIVATIVES_HISTORY_FILE.write_text(json.dumps(history, indent=2), encoding="utf-8")
+    temp_path = FUTURES_DERIVATIVES_HISTORY_FILE.with_suffix(".json.tmp")
+    temp_path.write_text(json.dumps(history, indent=2), encoding="utf-8")
+    temp_path.replace(FUTURES_DERIVATIVES_HISTORY_FILE)
 
 
 def enrich_futures_derivatives(results, tickers):
