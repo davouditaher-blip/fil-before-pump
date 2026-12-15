@@ -870,6 +870,7 @@ def enrich_futures_derivatives(results, tickers):
 
         row["futures_derivatives"] = {
             "open_interest_change_pct": round(oi_change, 3) if oi_change is not None else None,
+            "open_interest_usd": round(oi_usd, 4) if oi_usd is not None else None,
             "funding_rate": funding,
             "taker_buy_sell_ratio": taker_ratio,
             "exchange_count": len(set(exchanges)),
