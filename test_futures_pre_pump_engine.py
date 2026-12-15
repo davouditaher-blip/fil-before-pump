@@ -74,6 +74,13 @@ class FuturesPrePumpEngineTests(unittest.TestCase):
         result = score_candidate(candidate)
         self.assertLess(result["pre_pump_coverage_pct"], 100)
 
+    def test_zero_wallet_score_without_provider_is_not_covered(self):
+        candidate = self.candidate()
+        candidate.pop("wallet_provider")
+        result = score_candidate(candidate)
+        self.assertEqual(result["pre_pump_components"]["wallet"], 0)
+        self.assertLess(result["pre_pump_coverage_pct"], 100)
+
 
 if __name__ == "__main__":
     unittest.main()
