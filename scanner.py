@@ -1026,6 +1026,26 @@ def futures_volume_signals(pair, current_volume, history, current_source=None):
         out[name] = pct(current_volume, old.get("volume")) if old else None
     return out
 
+
+def futures_price_change(pair, current_price, history, current_source=None, days=7):
+    """Return a forward-safe price change using the selected perpetual venue."""
+    source_map = {
+        "Binance Futures": "binance_futures",
+        "Bybit Futures": "bybit_futures",
+        "Gate Futures": "gate_futures",
+    }
+    wanted = source_map.get(current_source)
+    rows = history.get(pair, [])
+    if wanted:
+        rows = [x for x in rows if x.get("source") == wanted]
+    rows = sorted(rows, key=lambda x: x.get("timestamp", 0))
+    if not rows or not current_price or current_price <= 0:
+        return None
+    now = int(datetime.now(timezone.utc).timestamp())
+    old = nearest(rows, now - days * 86400, 72 * 3600)
+    old_price = float(old.get("price") or 0) if old else 0
+    return pct(float(current_price), old_price) if old_price > 0 else None
+
 def ema(values, period):
     if len(values) < period:
         return None
@@ -1158,8 +1178,10 @@ def score_coin(coin, volume_info, tech):
     quote = coin["quote"]["USD"]
     ch1 = float(quote.get("percent_change_1h") or 0)
     ch24 = float(quote.get("percent_change_24h") or 0)
-    ch7 = float(quote.get("percent_change_7d") or 0)
-    ch30 = float(quote.get("percent_change_30d") or 0)
+    raw_ch7 = quote.get("percent_change_7d")
+    ch7 = float(raw_ch7) if raw_ch7 is not None else None
+    raw_ch30 = quote.get("percent_change_30d")
+    ch30 = float(raw_ch30) if raw_ch30 is not None else None
     market_cap = float(quote.get("market_cap") or 0)
     volume = float(quote.get("volume_24h") or 0)
 
@@ -1224,9 +1246,9 @@ def score_coin(coin, volume_info, tech):
         score -= 4
         reasons.append("price already moving")
 
-    if ch7 <= 12:
+    if ch7 is not None and ch7 <= 12:
         score += 3
-    if ch30 <= 30:
+    if ch30 is not None and ch30 <= 30:
         score += 2
     if ch1 > 0:
         score += 2
@@ -2302,7 +2324,8 @@ def apply_gmgn_signals(result, signal):
     buy_usd = float(signal.get("buy_usd", 0) or 0)
     overlap = int(signal.get("overlap", 0) or 0)
     proven = int(signal.get("proven_wallet_count", 0) or 0)
-    early_price = float(result.get("ch24") or 0) <= 8 and float(result.get("ch7") or 0) <= 20
+    week_change = result.get("ch7")
+    early_price = float(result.get("ch24") or 0) <= 8 and (week_change is None or float(week_change) <= 20)
     if proven and early_price:
         score += min(20, 10 + proven * 5)
         reasons.append(f"ردپای {proven} ولت معتبر قبل از پامپ")
@@ -2368,7 +2391,7 @@ def format_coin(x):
     return (
         f"🔹 {x['name']} ({x['symbol']})  #{x['rank']}\n"
         f"وضعیت: {candidate_status(x)}\n"
-        f"امتیاز داخلی: {x['score']:.1f} | ۱ساعت {x['ch1']:+.2f}% | ۲۴ساعت فیوچرز {x['ch24']:+.2f}% | ۷روز {x['ch7']:+.2f}%\n"
+        f"امتیاز داخلی: {x['score']:.1f} | ۲۴ساعت فیوچرز {x['ch24']:+.2f}% | ۷روز فیوچرز {('N/A' if x.get('ch7') is None else f\"{x['ch7']:+.2f}%\")}\\n"
         f"🚦 Pre-Pump Intelligence: {x.get('pre_pump_score', 0):.1f}/100 | {x.get('pre_pump_state', 'UNAVAILABLE')} | پوشش داده {x.get('pre_pump_coverage_pct', 0):.0f}%\n"
         f"   کیف‌پول {x.get('pre_pump_components', {}).get('wallet', 0):.1f}/30 | جریان حجم {x.get('pre_pump_components', {}).get('volume_flow', 0):.1f}/25 | مشتقه {x.get('pre_pump_components', {}).get('futures', 0):.1f}/20 | انباشت {x.get('pre_pump_components', {}).get('accumulation', 0):.1f}/15 | بنیاد {x.get('pre_pump_components', {}).get('fundamentals', 0):.1f}/10\n"
         f"💰 حجم ۲۴ساعت: {f('1d')} | "
@@ -2613,6 +2636,13 @@ def main():
         coin_for_score["quote"] = dict(coin["quote"])
         coin_for_score["quote"]["USD"] = dict(q)
         coin_for_score["quote"]["USD"]["volume_24h"] = ticker["volume"]
+        futures_change7 = futures_price_change(
+            pair, ticker.get("price"), fhistory, ticker.get("source"), days=7
+        )
+        coin_for_score["quote"]["USD"]["percent_change_1h"] = None
+        coin_for_score["quote"]["USD"]["percent_change_24h"] = ticker.get("change24")
+        coin_for_score["quote"]["USD"]["percent_change_7d"] = futures_change7
+        coin_for_score["quote"]["USD"]["percent_change_30d"] = None
         if not available:
             score, reasons, stage = 1.0, ["futures contract", "futures volume history pending"], "WATCH"
         else:
@@ -2639,9 +2669,9 @@ def main():
             "quote": q,
             "futures_source": ticker.get("source"),
             "futures_contract": pair,
-            "ch1": float(q.get("percent_change_1h") or 0),
+            "ch1": None,
             "ch24": float(ticker.get("change24") or 0),
-            "ch7": float(q.get("percent_change_7d") or 0),
+            "ch7": futures_change7,
         })
 
     # ================================================================
@@ -2743,14 +2773,13 @@ def main():
         wallet_conviction_signals(result, profile_rows, performance_memory)
 
     # Final wallet-first confluence: no duplicate wallet scoring and no technical gate.
-    market_map = {str(c.get("symbol") or "").upper(): c for c in coins}
-    btc = market_map.get("BTC", {}).get("quote", {}).get("USD", {})
-    eth = market_map.get("ETH", {}).get("quote", {}).get("USD", {})
+    btc_ticker = ftickers.get("BTCUSDT") or {}
+    eth_ticker = ftickers.get("ETHUSDT") or {}
     market_context = {
-        "btc24": float(btc.get("percent_change_24h") or 0),
-        "eth24": float(eth.get("percent_change_24h") or 0),
-        "btc7": float(btc.get("percent_change_7d") or 0),
-        "eth7": float(eth.get("percent_change_7d") or 0),
+        "btc24": float(btc_ticker.get("change24") or 0),
+        "eth24": float(eth_ticker.get("change24") or 0),
+        "btc7": futures_price_change("BTCUSDT", btc_ticker.get("price"), fhistory, btc_ticker.get("source"), days=7) or 0,
+        "eth7": futures_price_change("ETHUSDT", eth_ticker.get("price"), fhistory, eth_ticker.get("source"), days=7) or 0,
     }
     for result in results:
         build_confluence(result, market_context)
@@ -2888,16 +2917,17 @@ def main():
         f"{paper_state.get('summary', {}).get('win_count', 0)} wins"
     )
 
-    market_map = {str(c.get("symbol") or "").upper(): c for c in coins}
-    btc = market_map.get("BTC", {}).get("quote", {}).get("USD", {})
-    eth = market_map.get("ETH", {}).get("quote", {}).get("USD", {})
-    btc24 = float(btc.get("percent_change_24h") or 0) if btc else 0
-    eth24 = float(eth.get("percent_change_24h") or 0) if eth else 0
-    btc7 = float(btc.get("percent_change_7d") or 0) if btc else 0
-    eth7 = float(eth.get("percent_change_7d") or 0) if eth else 0
+    btc_ticker = ftickers.get("BTCUSDT") or {}
+    eth_ticker = ftickers.get("ETHUSDT") or {}
+    btc24 = float(btc_ticker.get("change24") or 0)
+    eth24 = float(eth_ticker.get("change24") or 0)
+    btc7 = futures_price_change("BTCUSDT", btc_ticker.get("price"), fhistory, btc_ticker.get("source"), days=7)
+    eth7 = futures_price_change("ETHUSDT", eth_ticker.get("price"), fhistory, eth_ticker.get("source"), days=7)
+    btc7_text = "N/A" if btc7 is None else f"{btc7:+.2f}%"
+    eth7_text = "N/A" if eth7 is None else f"{eth7:+.2f}%"
     market_regime_text = (
-        f"BTC/ETH: BTC 24h {btc24:+.2f}% / 7d {btc7:+.2f}% | "
-        f"ETH 24h {eth24:+.2f}% / 7d {eth7:+.2f}%\n"
+        f"BTC/ETH Futures: BTC 24h {btc24:+.2f}% / 7d {btc7_text} | "
+        f"ETH 24h {eth24:+.2f}% / 7d {eth7_text}\n"
     )
 
     total_accum = sum(int(x.get("wallet_accumulation", 0) or 0) for x in results)
@@ -2964,7 +2994,7 @@ def main():
                 short = w[:8] + "…" + w[-6:] if len(w) > 18 else w
                 wallets.append(short)
             follow_lines.append(
-                f"🔸 {x['name']} ({x['symbol']}) #{x['rank']} | 24h {x['ch24']:+.2f}% | 7d {x['ch7']:+.2f}%"
+                f"🔸 {x['name']} ({x['symbol']}) #{x['rank']} | 24h Futures {x['ch24']:+.2f}% | 7d Futures {('N/A' if x.get('ch7') is None else f\"{x['ch7']:+.2f}%\")}"
             )
             follow_lines.append(
                 f"   🧠 GMGN معتبر: {g.get('proven_wallet_count', 0)} | "
