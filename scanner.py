@@ -2914,14 +2914,20 @@ def main():
         f"{len(rejected_plans)} risk-rejected"
     )
 
-    # Advance the exchange-free paper book only with risk-approved plans.
-    # Real exchange orders remain disabled.
-    paper_state = update_paper_trading(approved_plans)
-    print(
-        f"Paper trading: {paper_state.get('summary', {}).get('open_count', 0)} open | "
-        f"{paper_state.get('summary', {}).get('closed_count', 0)} closed | "
-        f"{paper_state.get('summary', {}).get('win_count', 0)} wins"
-    )
+    # The manual one-time scan can run in read-only paper-book mode.
+    # Default behavior is preserved for the regular scanner; the dedicated
+    # manual workflow sets PAPER_TRADING_ENABLED=0 so no paper state changes.
+    paper_enabled = os.environ.get("PAPER_TRADING_ENABLED", "true").strip().lower() in {"1", "true", "yes", "on"}
+    if paper_enabled:
+        paper_state = update_paper_trading(approved_plans)
+        print(
+            f"Paper trading: {paper_state.get('summary', {}).get('open_count', 0)} open | "
+            f"{paper_state.get('summary', {}).get('closed_count', 0)} closed | "
+            f"{paper_state.get('summary', {}).get('win_count', 0)} wins"
+        )
+    else:
+        paper_state = {"summary": {}}
+        print("Paper trading update disabled; paper_trades.json remains untouched.")
 
     btc_ticker = ftickers.get("BTCUSDT") or {}
     eth_ticker = ftickers.get("ETHUSDT") or {}

@@ -1,0 +1,181 @@
+name: Manual One-Time Pre-Pump Scan
+
+on:
+  workflow_dispatch:
+    inputs:
+      rank_range:
+        description: "Assets to scan"
+        required: true
+        type: choice
+        options:
+          - all
+          - top100
+          - 101_200
+          - 201_300
+        default: all
+      filter:
+        description: "Candidate filter"
+        required: true
+        type: choice
+        options:
+          - all
+          - smart
+          - whale
+          - wallet
+          - volume
+        default: all
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scanner-history-writer
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      SOLSCAN_API_KEY: ${{ secrets.SOLSCAN_API_KEY }}
+      GOLDRUSH_API_KEY: ${{ secrets.GOLDRUSH_API_KEY }}
+      COINGLASS_API_KEY: ${{ secrets.COINGLASS_API_KEY }}
+      GMGN_API_KEY: ${{ secrets.GMGN_API_KEY }}
+      NANSEN_API_KEY: ${{ secrets.NANSEN_API_KEY }}
+      BOT_RANK_RANGE: ${{ inputs.rank_range }}
+      BOT_FILTER: ${{ inputs.filter }}
+      PAPER_TRADING_ENABLED: "0"
+      LIVE_ORDERS_ENABLED: "False"
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 10
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install requests pytest
+          npm install -g gmgn-cli
+
+      - name: Restore compressed GMGN archive
+        run: |
+          set -euo pipefail
+          if [ -f gmgn_wallet_history.json.gz ]; then
+            gzip -t gmgn_wallet_history.json.gz
+            gzip -dc gmgn_wallet_history.json.gz > gmgn_wallet_history.json.tmp
+            python -m json.tool gmgn_wallet_history.json.tmp >/dev/null
+            mv gmgn_wallet_history.json.tmp gmgn_wallet_history.json
+          else
+            echo "No compressed archive; using existing legacy archive if present."
+          fi
+
+      - name: Recover legacy GMGN metadata and capture baseline
+        run: |
+          set -euo pipefail
+          python recover_gmgn_history_metadata.py
+          if [ -f gmgn_wallet_history.json ]; then
+            cp gmgn_wallet_history.json gmgn_wallet_history.baseline.json
+          else
+            printf '{}\n' > gmgn_wallet_history.baseline.json
+          fi
+          python validate_gmgn_history_preservation.py --baseline gmgn_wallet_history.baseline.json --current gmgn_wallet_history.baseline.json
+
+      - name: Validate Python modules
+        run: |
+          python -m py_compile scanner.py futures_pre_pump_engine.py wallet_quality_engine.py wallet_enhancement.py gmgn_layer.py wallet_clustering.py wallet_radar.py wallet_signal_profiles.py trade_readiness.py risk_engine.py paper_trading.py reverse_historical_discovery.py
+
+      - name: Build wallet quality from existing history
+        run: WALLET_QUALITY_ONLY=1 python wallet_quality_engine.py
+
+      - name: Build wallet clusters and radar
+        run: |
+          python wallet_clustering.py
+          python wallet_radar.py
+
+      - name: Run exactly one integrated futures scanner pass
+        run: python wallet_quality_engine.py
+
+      - name: Restore baseline GMGN metadata after scanner merge
+        run: python merge_gmgn_history_metadata.py --baseline gmgn_wallet_history.baseline.json --current gmgn_wallet_history.json
+
+      - name: Rebuild descriptive wallet signal profiles
+        run: python wallet_signal_profiles.py
+
+      - name: Refresh reverse historical discovery and validate
+        run: |
+          python reverse_historical_discovery.py
+          python test_historical_replay.py
+          python smoke_test.py
+          python e2e_validate.py
+          python final_integration_gate.py
+
+      - name: Validate and persist scan history without touching paper book
+        run: |
+          set -euo pipefail
+          if [ ! -f gmgn_wallet_history.json ]; then
+            echo "GMGN history file missing; refusing to overwrite the archive."
+            exit 1
+          fi
+          python validate_gmgn_history_preservation.py --baseline gmgn_wallet_history.baseline.json --current gmgn_wallet_history.json
+          python -m json.tool gmgn_wallet_history.json >/dev/null
+          gzip -n -9 -c gmgn_wallet_history.json > gmgn_wallet_history.json.gz.tmp
+          gzip -t gmgn_wallet_history.json.gz.tmp
+          archive_bytes="$(wc -c < gmgn_wallet_history.json.gz.tmp)"
+          if [ "$archive_bytes" -ge 90000000 ]; then
+            echo "Compressed GMGN archive is unexpectedly large (${archive_bytes} bytes); refusing to commit."
+            exit 1
+          fi
+          mv gmgn_wallet_history.json.gz.tmp gmgn_wallet_history.json.gz
+          rm -f gmgn_wallet_history.json gmgn_wallet_history.baseline.json
+          git rm --cached -f --ignore-unmatch gmgn_wallet_history.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add volume_history.json wallet_history.json wallet_events.json futures_volume_history.json futures_derivatives_history.json gmgn_wallet_history.json.gz gmgn_history_recovery_done.json wallet_quality.json wallet_clusters.json wallet_radar.json wallet_signal_profiles.json trade_readiness.json reverse_historical_discovery.json
+          if git diff --cached --quiet; then
+            echo "No history changes to commit."
+            exit 0
+          fi
+          git commit -m "Persist one-time futures pre-pump scan"
+          for attempt in 1 2 3 4 5; do
+            git fetch --deepen=20 origin main
+            if ! git rebase origin/main; then
+              echo "Rebase conflict; refusing to choose between history archives."
+              git rebase --abort || true
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "One-time scan history persisted."
+              exit 0
+            fi
+            echo "Push raced with another writer; retrying safely."
+            sleep 10
+          done
+          exit 1
+
+      - name: Preserve generated histories if scan fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: one-time-scan-failure-${{ github.run_id }}
+          path: |
+            gmgn_wallet_history.json.gz
+            gmgn_wallet_history.json
+            gmgn_wallet_history.baseline.json
+            futures_derivatives_history.json
+            futures_volume_history.json
+            volume_history.json
+            wallet_history.json
+            wallet_events.json
+            reverse_historical_discovery.json
+          if-no-files-found: ignore
+          retention-days: 90
