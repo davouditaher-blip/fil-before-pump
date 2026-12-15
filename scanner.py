@@ -790,6 +790,8 @@ def load_futures_derivatives_history():
         raise RuntimeError("Futures derivatives history has an invalid root; refusing to overwrite it.")
     if any(not isinstance(rows, list) for rows in data.values()):
         raise RuntimeError("Futures derivatives history has an invalid symbol series; refusing to overwrite it.")
+    if any(not isinstance(item, dict) for rows in data.values() for item in rows):
+        raise RuntimeError("Futures derivatives history contains an invalid observation; refusing to overwrite it.")
     return data
 
 
