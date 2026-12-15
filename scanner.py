@@ -2381,6 +2381,10 @@ def candidate_status(x):
     return "WATCH"
 
 
+def format_pct(value):
+    return "N/A" if value is None else f"{float(value):+.2f}%"
+
+
 def format_coin(x):
     v = x["vol_changes"]
 
@@ -2391,7 +2395,7 @@ def format_coin(x):
     return (
         f"🔹 {x['name']} ({x['symbol']})  #{x['rank']}\n"
         f"وضعیت: {candidate_status(x)}\n"
-        f"امتیاز داخلی: {x['score']:.1f} | ۲۴ساعت فیوچرز {x['ch24']:+.2f}% | ۷روز فیوچرز {('N/A' if x.get('ch7') is None else f\"{x['ch7']:+.2f}%\")}\\n"
+        f"امتیاز داخلی: {x['score']:.1f} | ۲۴ساعت فیوچرز {x['ch24']:+.2f}% | ۷روز فیوچرز {format_pct(x.get('ch7'))}\n"
         f"🚦 Pre-Pump Intelligence: {x.get('pre_pump_score', 0):.1f}/100 | {x.get('pre_pump_state', 'UNAVAILABLE')} | پوشش داده {x.get('pre_pump_coverage_pct', 0):.0f}%\n"
         f"   کیف‌پول {x.get('pre_pump_components', {}).get('wallet', 0):.1f}/30 | جریان حجم {x.get('pre_pump_components', {}).get('volume_flow', 0):.1f}/25 | مشتقه {x.get('pre_pump_components', {}).get('futures', 0):.1f}/20 | انباشت {x.get('pre_pump_components', {}).get('accumulation', 0):.1f}/15 | بنیاد {x.get('pre_pump_components', {}).get('fundamentals', 0):.1f}/10\n"
         f"💰 حجم ۲۴ساعت: {f('1d')} | "
@@ -2994,7 +2998,7 @@ def main():
                 short = w[:8] + "…" + w[-6:] if len(w) > 18 else w
                 wallets.append(short)
             follow_lines.append(
-                f"🔸 {x['name']} ({x['symbol']}) #{x['rank']} | 24h Futures {x['ch24']:+.2f}% | 7d Futures {('N/A' if x.get('ch7') is None else f\"{x['ch7']:+.2f}%\")}"
+                f"🔸 {x['name']} ({x['symbol']}) #{x['rank']} | 24h Futures {x['ch24']:+.2f}% | 7d Futures {format_pct(x.get('ch7'))}"
             )
             follow_lines.append(
                 f"   🧠 GMGN معتبر: {g.get('proven_wallet_count', 0)} | "
