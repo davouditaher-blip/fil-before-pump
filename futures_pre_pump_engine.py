@@ -87,14 +87,14 @@ def _volume(result: dict[str, Any]) -> tuple[float, dict[str, Any], bool]:
 
 def _futures(result: dict[str, Any]) -> tuple[float, dict[str, Any], bool]:
     data = result.get("futures_derivatives") or {}
-    if not data:
-        return 0.0, {"available": False}, False
-
     score = 0.0
     oi_change = _number(data.get("open_interest_change_pct"))
+    oi_current = _number(data.get("open_interest_usd"))
     funding = _number(data.get("funding_rate"))
     taker_ratio = _number(data.get("taker_buy_sell_ratio"))
     exchange_count = int(data.get("exchange_count") or 0)
+    if oi_change is None and oi_current is None and funding is None and taker_ratio is None and exchange_count < 2:
+        return 0.0, {"available": False}, False
 
     if oi_change is not None:
         if oi_change >= 10:
@@ -134,6 +134,7 @@ def _futures(result: dict[str, Any]) -> tuple[float, dict[str, Any], bool]:
     return _clamp(score, 20.0), {
         "available": True,
         "open_interest_change_pct": oi_change,
+        "open_interest_usd": oi_current,
         "funding_rate": funding,
         "taker_buy_sell_ratio": taker_ratio,
         "exchange_count": exchange_count,
