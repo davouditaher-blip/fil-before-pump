@@ -1,7 +1,14 @@
+import importlib.util
 import unittest
+from pathlib import Path
 
-from .github.scripts.dispatch_workflow import RequestError, validate_request
-
+MODULE_PATH = Path(__file__).parent / ".github" / "scripts" / "dispatch_workflow.py"
+SPEC = importlib.util.spec_from_file_location("dispatch_workflow", MODULE_PATH)
+DISPATCH = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(DISPATCH)
+RequestError = DISPATCH.RequestError
+validate_request = DISPATCH.validate_request
 
 OWNER = "davouditaher-blip"
 REPO = "davouditaher-blip/fil-before-pump"
@@ -18,12 +25,8 @@ def issue(body, title="[assistant-run]", author=OWNER, state="open"):
 
 class DispatchValidationTests(unittest.TestCase):
     def test_accepts_manual_scan(self):
-        workflow, inputs = validate_request(
-            issue('{"workflow":"manual-one-time-scan.yml","inputs":{"rank_range":"top100","filter":"smart"}}'),
-            {"login": OWNER},
-            REPO,
-            '{"workflow":"manual-one-time-scan.yml","inputs":{"rank_range":"top100","filter":"smart"}}',
-        )
+        body = '{"workflow":"manual-one-time-scan.yml","inputs":{"rank_range":"top100","filter":"smart"}}'
+        workflow, inputs = validate_request(issue(body), {"login": OWNER}, REPO, body)
         self.assertEqual(workflow, "manual-one-time-scan.yml")
         self.assertEqual(inputs["rank_range"], "top100")
 
