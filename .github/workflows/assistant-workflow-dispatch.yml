@@ -1,0 +1,36 @@
+name: Assistant Workflow Dispatch Bridge
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+concurrency:
+  group: assistant-workflow-dispatch
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    if: >-
+      github.event.issue.user.login == 'davouditaher-blip' &&
+      github.event.sender.login == 'davouditaher-blip' &&
+      github.event.issue.title == '[assistant-run]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout default branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Validate request and dispatch allowlisted workflow
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: python .github/scripts/dispatch_workflow.py --event "$GITHUB_EVENT_PATH"
