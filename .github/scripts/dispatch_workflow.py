@@ -27,6 +27,9 @@ ALLOWED = {
         "required": {"wallet", "chain", "limit"},
         "choices": {"chain": {"eth", "bsc", "base", "sol"}},
     },
+    "assistant-bridge-self-test.yml": {
+        "required": {"test_id"},
+    },
 }
 
 
