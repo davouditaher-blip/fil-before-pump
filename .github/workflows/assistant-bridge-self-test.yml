@@ -1,0 +1,24 @@
+name: Assistant Bridge Self-Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_id:
+        description: "Identifier for this safe dispatch verification"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify-dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Confirm workflow_dispatch reached this workflow
+        env:
+          TEST_ID: ${{ inputs.test_id }}
+        run: |
+          echo "Assistant workflow dispatch bridge self-test passed."
+          echo "Test ID: ${TEST_ID}"
