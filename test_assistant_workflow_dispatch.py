@@ -30,6 +30,12 @@ class DispatchValidationTests(unittest.TestCase):
         self.assertEqual(workflow, "manual-one-time-scan.yml")
         self.assertEqual(inputs["rank_range"], "top100")
 
+    def test_accepts_bridge_self_test(self):
+        body = '{"workflow":"assistant-bridge-self-test.yml","inputs":{"test_id":"bridge-check-001"}}'
+        workflow, inputs = validate_request(issue(body), {"login": OWNER}, REPO, body)
+        self.assertEqual(workflow, "assistant-bridge-self-test.yml")
+        self.assertEqual(inputs["test_id"], "bridge-check-001")
+
     def test_accepts_valid_evm_backfill(self):
         body = '{"workflow":"gmgn-wallet-backfill.yml","inputs":{"wallet":"0x' + "a" * 40 + '","chain":"eth","limit":"100"}}'
         workflow, inputs = validate_request(issue(body), {"login": OWNER}, REPO, body)
