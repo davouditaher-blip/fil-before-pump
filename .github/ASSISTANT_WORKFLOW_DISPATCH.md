@@ -4,6 +4,19 @@ This bridge lets the repository owner request a manual GitHub Actions run throug
 
 ## Request protocol
 
+A no-op bridge self-test verifies dispatch without running the scanner or backfill:
+
+```json
+{
+  "workflow": "assistant-bridge-self-test.yml",
+  "inputs": {
+    "test_id": "bridge-check-001"
+  }
+}
+```
+
+This test workflow only prints a success message and the supplied test ID.
+
 Create an issue with the exact title:
 
 `[assistant-run]`
@@ -41,7 +54,7 @@ The example wallet above is a format placeholder, not a recommended backfill tar
 
 - Only issue author and event sender `davouditaher-blip` are accepted.
 - The repository name is fixed to `davouditaher-blip/fil-before-pump`.
-- Only the two workflow filenames above are allowlisted; the target ref is always `main`.
+- Only the three workflow filenames above are allowlisted; the target ref is always `main`.
 - Input names, values, wallet format, and backfill page limit are validated before dispatch.
 - Extra JSON keys, duplicate keys, arbitrary refs, arbitrary workflow names, and oversized bodies are rejected.
 - The bridge uses the short-lived repository-scoped `GITHUB_TOKEN`; it does not require a PAT or a new repository secret.
