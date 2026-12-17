@@ -218,6 +218,7 @@ def history_event_identity(wallet: Any, row: dict[str, Any]) -> tuple:
     """Stable identity shared by deduplication, merging, and preservation checks."""
     wallet_key = wallet_identity(wallet) or str(wallet or "").strip()
     chain = _identity_value(row.get("chain")).lower()
+    chain = _CHAIN_ALIASES.get(chain, chain)
     tx = _identity_value(
         row.get("transaction_hash") or row.get("tx_hash") or
         row.get("transactionHash") or row.get("id")
