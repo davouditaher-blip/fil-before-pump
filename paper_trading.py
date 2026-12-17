@@ -227,6 +227,7 @@ def _update_locked(
     }
 
     still_open = []
+    closed_symbols = set()
     for pos in state["open"]:
         symbol = str(pos.get("symbol") or "").upper()
         plan = by_symbol.get(symbol)
@@ -258,6 +259,7 @@ def _update_locked(
         if reason:
             _close(pos, current, reason, now, account)
             state["closed"].append(pos)
+            closed_symbols.add(symbol)
         else:
             still_open.append(pos)
     state["open"] = still_open
@@ -282,7 +284,7 @@ def _update_locked(
             continue
         symbol = str(plan.get("symbol") or "").upper()
         entry = _num(prices.get(symbol), _num(plan.get("price_usd")))
-        if not symbol or entry <= 0 or symbol in open_symbols:
+        if not symbol or entry <= 0 or symbol in open_symbols or symbol in closed_symbols:
             continue
         if daily_blocked or len(state["open"]) >= MAX_OPEN:
             break
