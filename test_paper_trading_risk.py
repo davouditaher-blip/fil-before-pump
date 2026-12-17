@@ -15,7 +15,8 @@ def ready_plan(symbol="BTC", price=100.0):
         "wallet_exit_pressure": 10,
         "risk": {
             "max_account_risk_pct": 1.0, "stop_loss_pct": 3.0,
-            "take_profit_pct": 6.0, "leverage_cap": 4,
+            "take_profit_pct": 6.0, "take_profit_1_pct": 6.0,
+            "take_profit_2_pct": 6.0, "leverage_cap": 4,
         },
     }
 
@@ -63,7 +64,7 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertLess(position["notional_usd"], 100 / 3)
         self.assertGreater(position["notional_usd"], 32)
         self.assertAlmostEqual(position["initial_margin_usd"], position["notional_usd"] / 4, places=5)
-        self.assertAlmostEqual(position["entry_fee_usd"], (100 / 3) * 0.0005, places=7)
+        self.assertAlmostEqual(position["entry_fee_usd"], position["notional_usd"] * 0.0005, places=7)
         self.assertEqual(position["leverage"], 4)
 
     def test_take_profit_closes_and_charges_both_sides(self):
@@ -73,8 +74,8 @@ class PaperTradingRiskTests(unittest.TestCase):
         closed = state["closed"][-1]
         self.assertEqual(closed["exit_reason"], "TAKE_PROFIT_2")
         self.assertGreater(closed["gross_pnl_usd"], 0)
-        self.assertGreater(closed["entry_fee_usd"] + closed["exit_fee_usd"], closed["entry_fee_usdt"])
-        self.assertAlmostEqual(closed["net_pnl_usdt"], closed["gross_pnl_usdt"] - closed["fees_usdt"], places=7)
+        self.assertGreater(closed["exit_fee_usd"], 0)
+        self.assertAlmostEqual(closed["net_pnl_usd"], closed["gross_pnl_usd"] - closed["entry_fee_usd"] - closed["exit_fee_usd"], places=7)
 
     def test_stop_loss_closes(self):
         paper_trading.update([ready_plan()], enabled=True)
@@ -94,7 +95,7 @@ class PaperTradingRiskTests(unittest.TestCase):
         losing.append(ready_plan("NEXT"))
         state = paper_trading.update(losing, enabled=True)
         self.assertEqual(len(state["closed"]), 3)
-        self.assertLessEqual(state["summary"]["daily_realized_pnl_usdt"], -3.0)
+        self.assertLessEqual(state["summary"]["account"]["daily_pnl_usd"], -3.0)
         self.assertEqual(len(state["open"]), 0)
 
     def test_corrupt_state_is_never_overwritten(self):
