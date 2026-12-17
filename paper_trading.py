@@ -351,10 +351,22 @@ def _close(
     position.update(details)
 
 
+def open_positions_for_monitoring() -> list[dict[str, Any]]:
+    """Read open positions without mutating the paper ledger."""
+    lock_path = STATE_FILE.with_name(STATE_FILE.name + ".lock")
+    with lock_path.open("a+", encoding="utf-8") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_SH)
+        try:
+            return [dict(row) for row in _load().get("open", [])]
+        finally:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+
 def update(
     plans: list[dict[str, Any]],
     current_prices: dict[str, Any] | None = None,
     *,
+    stop_candles: dict[str, Any] | None = None,
     enabled: bool = False,
 ) -> dict[str, Any]:
     """Serialize paper-state updates; mutation requires explicit opt-in."""
@@ -368,7 +380,12 @@ def update(
     with lock_path.open("a+", encoding="utf-8") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         try:
-            return _update_locked(plans, prices)
+            price_sources = {
+                str(symbol).upper(): str(quote.get("source") or "")
+                for symbol, quote in (current_prices or {}).items()
+                if isinstance(quote, dict)
+            }
+            return _update_locked(plans, prices, stop_candles or {}, price_sources)
         finally:
             fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
 
@@ -376,6 +393,8 @@ def update(
 def _update_locked(
     plans: list[dict[str, Any]],
     current_prices: dict[str, float] | None = None,
+    stop_candles: dict[str, Any] | None = None,
+    price_sources: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     state = _load()
     account = state["account"]
@@ -389,39 +408,96 @@ def _update_locked(
     still_open = []
     closed_symbols = set()
     stale_open_position = False
+    stop_candles = stop_candles if isinstance(stop_candles, dict) else {}
+    price_sources = price_sources if isinstance(price_sources, dict) else {}
     for pos in state["open"]:
         symbol = str(pos.get("symbol") or "").upper()
-        plan = by_symbol.get(symbol)
         current = prices.get(symbol, 0.0)
-        if current <= 0:
-            pos["last_seen_at"] = now
-            still_open.append(pos)
-            # Any unquoted open position makes aggregate equity incomplete;
-            # legacy positions are unquantified, not safe to silently omit.
-            stale_open_position = True
-            continue
+        source = str(pos.get("source") or "")
+        candles = stop_candles.get(symbol)
+        candle_error = False
+        normalized = []
+        if current <= 0 or not source or price_sources.get(symbol) != source or not isinstance(candles, list):
+            candle_error = True
+        else:
+            for row in candles:
+                if not isinstance(row, (list, tuple)) or len(row) < 5:
+                    candle_error = True
+                    break
+                try:
+                    ts = int(row[0])
+                    op, high, low, close = (_num(row[i], float("nan")) for i in range(1, 5))
+                except (TypeError, ValueError, OverflowError):
+                    candle_error = True
+                    break
+                if ts <= 0 or not all(math.isfinite(v) and v > 0 for v in (op, high, low, close)) or low > high:
+                    candle_error = True
+                    break
+                normalized.append((ts, op, high, low, close))
+            normalized.sort(key=lambda item: item[0])
         entry = _num(pos.get("entry_price"))
         sl = _num(pos.get("stop_price"))
         tp1 = _num(pos.get("take_profit_1_price"))
         tp2 = _num(pos.get("take_profit_2_price"))
-        pos["last_price"] = current
-        pos["last_seen_at"] = now
-        if entry > 0:
-            move = ((current - entry) / entry) * 100.0
-            pos["mfe_pct"] = max(_num(pos.get("mfe_pct")), move)
-            pos["mae_pct"] = min(_num(pos.get("mae_pct")), move)
+        entry_time = pos.get("entry_time")
+        try:
+            entry_ms = int(datetime.fromisoformat(str(entry_time).replace("Z", "+00:00")).timestamp() * 1000)
+        except (TypeError, ValueError, OverflowError):
+            entry_ms = 0
+            candle_error = True
+        # A candle is processed only after it has closed. Start at the first
+        # full minute after entry to avoid attributing pre-entry lows/highs.
+        last_checked = _num(pos.get("last_stop_check_candle_ts"), 0)
+        expected = int(last_checked) + 60000 if last_checked else ((entry_ms // 60000) + 1) * 60000
+        completed = [item for item in normalized if item[0] >= expected and item[0] + 60000 <= int(datetime.now(timezone.utc).timestamp() * 1000)]
+        if not completed or candle_error:
+            stale_open_position = True
+            pos["stop_monitoring_complete"] = False
+            pos["last_seen_at"] = now
+            still_open.append(pos)
+            continue
+        # The candle stream must be contiguous; a missing minute means we
+        # cannot safely conclude that the stop was never crossed.
+        for previous, following in zip(completed, completed[1:]):
+            if following[0] - previous[0] != 60000:
+                candle_error = True
+                break
+        if completed[0][0] != expected:
+            candle_error = True
+        if candle_error:
+            stale_open_position = True
+            pos["stop_monitoring_complete"] = False
+            pos["last_seen_at"] = now
+            still_open.append(pos)
+            continue
 
         reason = None
-        if sl > 0 and current <= sl:
-            reason = "STOP_LOSS"
-        elif tp2 > 0 and current >= tp2:
-            reason = "TAKE_PROFIT_2"
-        elif tp1 > 0 and current >= tp1 and not pos.get("tp1_touched"):
-            pos["tp1_touched"] = True
-            pos["tp1_touched_at"] = now
-
+        fill_market = current
+        for ts, op, high, low, close in completed:
+            if entry > 0:
+                pos["mfe_pct"] = max(_num(pos.get("mfe_pct")), ((high - entry) / entry) * 100.0)
+                pos["mae_pct"] = min(_num(pos.get("mae_pct")), ((low - entry) / entry) * 100.0)
+            stop_hit = sl > 0 and low <= sl
+            target_hit = tp2 > 0 and high >= tp2
+            if stop_hit:
+                # OHLC cannot reveal event order. Stop wins ties; gap-through
+                # fills at the candle open, otherwise at the stop trigger.
+                reason = "STOP_LOSS"
+                fill_market = min(op, sl) if op <= sl else sl
+                break
+            if target_hit:
+                reason = "TAKE_PROFIT_2"
+                fill_market = max(op, tp2) if op >= tp2 else tp2
+                break
+            if tp1 > 0 and high >= tp1 and not pos.get("tp1_touched"):
+                pos["tp1_touched"] = True
+                pos["tp1_touched_at"] = datetime.fromtimestamp(ts / 1000, timezone.utc).isoformat()
+        pos["last_stop_check_candle_ts"] = completed[-1][0]
+        pos["stop_monitoring_complete"] = True
+        pos["last_price"] = current
+        pos["last_seen_at"] = now
         if reason:
-            _close(pos, current, reason, now, account)
+            _close(pos, fill_market, reason, now, account)
             state["closed"].append(pos)
             closed_symbols.add(symbol)
         else:
@@ -444,7 +520,7 @@ def _update_locked(
     reserved_open_risk = _reserved_open_stop_risk(state["open"])
     unknown_open_risk = _has_unquantified_open_risk(state["open"])
     daily_risk_used = max(0.0, -daily_pnl) + reserved_open_risk
-    daily_blocked = daily_pnl <= -daily_limit or unknown_open_risk or daily_risk_used >= daily_limit
+    daily_blocked = daily_pnl <= -daily_limit or unknown_open_risk or daily_risk_used >= daily_limit or stale_open_position
 
     open_symbols = {str(p.get("symbol") or "").upper() for p in state["open"]}
     # Never size a new position against equity containing a stale open-position mark.
@@ -518,6 +594,9 @@ def _update_locked(
             "entry_slippage_rate": SLIPPAGE_RATE,
             "entry_slippage_usd": round(quantity * entry_slippage, 8),
             "entry_time": now,
+            "source": str((price_sources or {}).get(symbol) or ""),
+            "last_stop_check_candle_ts": 0,
+            "stop_monitoring_complete": False,
             "last_price": round(entry, 12),
             "quantity": round(quantity, 12),
             "notional_usd": round(notional, 8),
@@ -612,6 +691,7 @@ def _update_locked(
             "daily_loss_reserved_open_risk_usd": round(reserved_open_risk, 8),
             "daily_risk_used_usd": round(daily_risk_used, 8) if not stale_open_position else None,
             "mark_to_market_complete": not stale_open_position,
+            "stop_monitoring_complete": not stale_open_position,
             "daily_loss_limit_usd": round(daily_limit, 8),
             "daily_loss_blocked": daily_blocked or stale_open_position,
             "risk_per_trade_pct": RISK_PER_TRADE_PCT,
