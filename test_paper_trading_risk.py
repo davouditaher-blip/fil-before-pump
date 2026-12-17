@@ -130,6 +130,14 @@ class PaperTradingRiskTests(unittest.TestCase):
             [ready_plan()], current_prices=fresh_prices(ready_plan(), age_seconds=600), enabled=True
         )
         self.assertTrue(stale["disabled"])
+        unsupported = paper_trading.update(
+            [ready_plan()], current_prices=fresh_prices(ready_plan(), source="Unknown Exchange"), enabled=True
+        )
+        self.assertTrue(unsupported["disabled"])
+        future = paper_trading.update(
+            [ready_plan()], current_prices=fresh_prices(ready_plan(), age_seconds=-60), enabled=True
+        )
+        self.assertTrue(future["disabled"])
         self.assertFalse(self.state_path.exists())
 
     def test_emergency_stop_blocks_paper_state_mutation(self):
