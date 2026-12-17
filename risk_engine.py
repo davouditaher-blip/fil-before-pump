@@ -16,7 +16,7 @@ def evaluate(plan: dict) -> dict:
         leverage = float(risk.get("leverage_cap") or 0)
         price = float(plan.get("price_usd") or 0)
         stop_pct = abs(float(risk.get("stop_loss_pct") or 0))
-        take_pct = abs(float(risk.get("take_profit_pct") or risk.get("take_profit_1_pct") or 0))
+        take_pct = abs(float(risk.get("take_profit_1_pct") or risk.get("take_profit_pct") or 0))
         exit_pressure = float(plan.get("wallet_exit_pressure") or 0)
     except (TypeError, ValueError):
         account_risk = leverage = price = stop_pct = take_pct = 0.0
