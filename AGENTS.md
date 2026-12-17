@@ -109,4 +109,10 @@ When requesting a review, explicitly provide the exact target HEAD SHA and ask C
 - not run scans, Backfill, paper simulations, or live execution unless separately authorized.
 
 A review receipt is not a clean review. A finding is considered closed only when its current-head status and evidence are recorded and its review thread is resolved. Keep live execution disabled.
+### Canonical ledger contract
 
+The machine-readable canonical ledger is `codex_review_ledger.json` at the repository root. Every new Codex finding must have a stable ID of the form `CF-<ROOT-CAUSE-SLUG>` and one canonical record containing:
+- `finding_id`, `invariant`, `first_seen_commit`, `last_reviewed_commit`, `status`;
+- `evidence`, `regression_test`, `fix_commit`, and `review_thread_ids`.
+
+Codex review output must include the finding ID and status for every finding. Repeated wording or changed line numbers must reuse the existing ID. A new ID is allowed only for a demonstrably different root cause. The automated gate checks that a review receipt matches the exact PR head, CI checks have completed successfully, and no non-outdated Codex finding thread remains unresolved. Outdated threads are historical context, not current blockers. The gate never silently resolves findings and never enables scans, Backfill, paper simulation, or live execution.
