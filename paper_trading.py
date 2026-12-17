@@ -108,6 +108,16 @@ def _load() -> dict[str, Any]:
         raise RuntimeError("refusing to load a non-paper or execution-enabled trading state")
     if not isinstance(data.get("open", []), list) or not isinstance(data.get("closed", []), list):
         raise RuntimeError("refusing to overwrite paper-trading state with invalid open/closed collections")
+    equity_history = data.get("equity_history", [])
+    if not isinstance(equity_history, list):
+        raise RuntimeError("refusing to overwrite paper-trading state with invalid equity history")
+    for point in equity_history:
+        if not isinstance(point, dict) or not math.isfinite(_num(point.get("equity_usd"), float("nan"))):
+            raise RuntimeError("refusing to overwrite paper-trading state with invalid equity history point")
+    if "equity_history_baseline_peak_usd" in data:
+        baseline_peak = _num(data.get("equity_history_baseline_peak_usd"), float("nan"))
+        if not math.isfinite(baseline_peak) or baseline_peak <= 0:
+            raise RuntimeError("refusing to overwrite paper-trading state with invalid equity history baseline")
     if any(not isinstance(x, dict) for x in data.get("open", []) + data.get("closed", [])):
         raise RuntimeError("refusing to overwrite paper-trading state with invalid trade records")
 
@@ -202,14 +212,31 @@ def calculate_performance_metrics(state: dict[str, Any]) -> dict[str, Any]:
     equity = _num((state.get("account") or {}).get("initial_equity_usd"), INITIAL_EQUITY_USD)
     peak = equity
     max_drawdown = 0.0
-    for value in pnls:
-        equity += value
-        peak = max(peak, equity)
-        if peak > 0:
-            max_drawdown = max(max_drawdown, (peak - equity) / peak * 100.0)
+    equity_history = state.get("equity_history")
+    if isinstance(equity_history, list) and equity_history:
+        # The baseline is the realized-equity high-water mark before the first
+        # mark-to-market sample. Subsequent samples preserve open-position peaks
+        # and troughs across updates, not just the latest quote.
+        peak = max(
+            equity,
+            _num(state.get("equity_history_baseline_peak_usd"), equity),
+        )
+        for point in equity_history:
+            point_equity = _num(point.get("equity_usd"), float("nan")) if isinstance(point, dict) else float("nan")
+            if not math.isfinite(point_equity):
+                continue
+            if peak > 0:
+                max_drawdown = max(max_drawdown, (peak - point_equity) / peak * 100.0)
+            peak = max(peak, point_equity)
+    else:
+        for value in pnls:
+            equity += value
+            peak = max(peak, equity)
+            if peak > 0:
+                max_drawdown = max(max_drawdown, (peak - equity) / peak * 100.0)
 
-    # Include the latest mark-to-market equity point so open-position losses
-    # cannot disappear from the reported drawdown while trades remain open.
+    # Also include the latest mark-to-market point for older states without a
+    # recorded equity curve and to reflect the newest quote in every report.
     open_positions = state.get("open") if isinstance(state.get("open"), list) else []
     account = state.get("account") if isinstance(state.get("account"), dict) else {}
     mark_to_market_equity = None
@@ -490,6 +517,20 @@ def _update_locked(
     daily_pnl = snapshot["equity_usd"] - _num(account.get("daily_start_equity_usd"))
     closed = state["closed"]
     accounted_closed = [p for p in closed if p.get("accounting_status") == "ACCOUNTED"]
+    # Persist every account-level mark so maximum drawdown captures the
+    # worst observed open-position equity, including troughs before recovery.
+    if "equity_history" not in state:
+        realized_equity = _num(account.get("initial_equity_usd"), INITIAL_EQUITY_USD)
+        baseline_peak = realized_equity
+        for row in state["closed"]:
+            if isinstance(row, dict) and row.get("accounting_status") == "ACCOUNTED":
+                pnl = _num(row.get("net_pnl_usd"), float("nan"))
+                if math.isfinite(pnl):
+                    realized_equity += pnl
+                    baseline_peak = max(baseline_peak, realized_equity)
+        state["equity_history_baseline_peak_usd"] = round(baseline_peak, 8)
+        state["equity_history"] = []
+    state["equity_history"].append({"at": now, "equity_usd": snapshot["equity_usd"]})
     performance = calculate_performance_metrics(state)
     wins = sum(_num(p.get("net_pnl_usd")) > 0 for p in accounted_closed)
     losses = sum(_num(p.get("net_pnl_usd")) <= 0 for p in accounted_closed)
