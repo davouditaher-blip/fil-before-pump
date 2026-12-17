@@ -121,7 +121,7 @@ jobs:
                   const codexThreadOnHead = thread.comments.nodes.some(c =>
                     (c.author?.login || "").includes("codex") &&
                     c.originalCommit?.oid === head &&
-                    /codex-code-review-finding:v1|\\*\\*<sub>/i.test(c.body || "")
+                    /codex-code-review-finding:v1/i.test(c.body || "")
                   );
                   if (codexThreadOnHead && !thread.isResolved && !thread.isOutdated) {
                     currentUnresolved.push(thread);
