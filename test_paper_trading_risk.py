@@ -250,6 +250,41 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertTrue(state["legacy_reconciliation_required"])
         self.assertTrue(state["summary"]["account"]["daily_loss_blocked"])
 
+    def test_partial_candle_batch_advances_cursor_and_keeps_entries_blocked(self):
+        plan, position, base_ms = self._open_position_with_candle_cursor("LONGGAP")
+        new_plan = ready_plan("NEW")
+        partial = [
+            self._candle(base_ms + offset * 60000, 100, 101, 99, 100)
+            for offset in range(1, 1001)
+        ]
+        state = paper_trading.update(
+            [new_plan], current_prices=fresh_prices(plan, new_plan),
+            stop_candles={"LONGGAP": partial}, enabled=True,
+        )
+        self.assertEqual(len(state["open"]), 1)
+        self.assertEqual(state["open"][0]["last_stop_check_candle_ts"], base_ms + 1000 * 60000)
+        self.assertFalse(state["open"][0]["stop_monitoring_complete"])
+        self.assertEqual(state["summary"]["account"]["daily_loss_blocked"], True)
+
+    def test_daily_rollover_counts_stop_close_in_new_day_loss(self):
+        plan, position, base_ms = self._open_position_with_candle_cursor("ROLLOVERSTOP")
+        yesterday = (datetime.now(timezone.utc).date() - timedelta(days=1)).isoformat()
+        persisted = json.loads(self.state_path.read_text(encoding="utf-8"))
+        persisted["account"]["daily_date_utc"] = yesterday
+        persisted["account"]["daily_start_equity_usd"] = 100.0
+        self.state_path.write_text(json.dumps(persisted), encoding="utf-8")
+        stop = position["stop_price"]
+        candles = self._full_candle_coverage(
+            base_ms, self._candle(base_ms + 60000, 100, 101, stop - 1, 99)
+        )
+        state = paper_trading.update(
+            [plan], current_prices=fresh_prices(plan), stop_candles={"ROLLOVERSTOP": candles},
+            enabled=True,
+        )
+        self.assertEqual(len(state["open"]), 0)
+        self.assertLess(state["summary"]["account"]["daily_pnl_usd"], 0)
+        self.assertTrue(state["summary"]["account"]["daily_loss_blocked"])
+
     def test_daily_rollover_waits_for_complete_fresh_position_marks(self):
         plan, position, base_ms = self._open_position_with_candle_cursor("ROLL")
         yesterday = (datetime.now(timezone.utc).date() - timedelta(days=1)).isoformat()
