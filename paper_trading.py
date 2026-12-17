@@ -169,7 +169,13 @@ def _reserved_open_stop_risk(open_positions: list[dict[str, Any]]) -> float:
 
 
 def _has_unquantified_open_risk(open_positions: list[dict[str, Any]]) -> bool:
-    return any(not _is_accounted(position) for position in open_positions)
+    for position in open_positions:
+        if not _is_accounted(position):
+            return True
+        risk = _num(position.get("actual_stop_risk_usd"), float("nan"))
+        if not math.isfinite(risk) or risk < 0:
+            return True
+    return False
 
 
 def _used_margin(open_positions: list[dict[str, Any]]) -> float:
@@ -541,7 +547,8 @@ def _update_locked(
         )
         snapshot = _account_snapshot(state)
         daily_pnl = snapshot["equity_usd"] - _num(account.get("daily_start_equity_usd"))
-        daily_blocked = daily_pnl <= -daily_limit
+        daily_risk_used = max(0.0, -daily_pnl) + _reserved_open_stop_risk(state["open"])
+        daily_blocked = daily_pnl <= -daily_limit or _has_unquantified_open_risk(state["open"]) or daily_risk_used >= daily_limit
 
     snapshot = _account_snapshot(state)
     daily_pnl = snapshot["equity_usd"] - _num(account.get("daily_start_equity_usd"))
@@ -599,9 +606,10 @@ def _update_locked(
             "initial_equity_usd": round(_num(account.get("initial_equity_usd")), 8),
             "daily_pnl_usd": round(daily_pnl, 8) if not stale_open_position else None,
             "daily_loss_reserved_open_risk_usd": round(reserved_open_risk, 8),
-            "daily_risk_used_usd": round(daily_risk_used, 8),
+            "daily_risk_used_usd": round(daily_risk_used, 8) if not stale_open_position else None,
+            "mark_to_market_complete": not stale_open_position,
             "daily_loss_limit_usd": round(daily_limit, 8),
-            "daily_loss_blocked": daily_blocked,
+            "daily_loss_blocked": daily_blocked or stale_open_position,
             "risk_per_trade_pct": RISK_PER_TRADE_PCT,
             "max_leverage": MAX_LEVERAGE,
             "taker_fee_rate": fee_rate if "fee_rate" in locals() else TAKER_FEE_RATE,
