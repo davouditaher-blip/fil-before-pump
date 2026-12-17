@@ -57,6 +57,18 @@ def build_report(root: Path, env: dict[str, str]) -> dict[str, Any]:
 
     rank_range = env.get("BOT_RANK_RANGE", "unknown")
     scan_filter = env.get("BOT_FILTER", "unknown")
+    stages = {
+        "restore_archive": env.get("STAGE_RESTORE_ARCHIVE", "unavailable"),
+        "recover_history": env.get("STAGE_RECOVER_HISTORY", "unavailable"),
+        "validate_modules": env.get("STAGE_VALIDATE_MODULES", "unavailable"),
+        "wallet_quality": env.get("STAGE_WALLET_QUALITY", "unavailable"),
+        "wallet_radar": env.get("STAGE_WALLET_RADAR", "unavailable"),
+        "scanner_pass": env.get("STAGE_SCANNER_PASS", "unavailable"),
+        "merge_metadata": env.get("STAGE_MERGE_METADATA", "unavailable"),
+        "signal_profiles": env.get("STAGE_SIGNAL_PROFILES", "unavailable"),
+        "historical_validation": env.get("STAGE_HISTORICAL_VALIDATION", "unavailable"),
+        "persist_history": env.get("STAGE_PERSIST_HISTORY", "unavailable"),
+    }
     live_disabled = env.get("LIVE_ORDERS_ENABLED", "").strip().lower() in {"0", "false", "no"}
     paper_disabled = env.get("PAPER_TRADING_ENABLED", "").strip().lower() in {"0", "false", "no"}
 
@@ -99,6 +111,7 @@ def build_report(root: Path, env: dict[str, str]) -> dict[str, Any]:
             ),
         },
         "selection": {"rank_range": rank_range, "filter": scan_filter},
+        "stages": stages,
         "summary": summary,
         "safety": safety,
         "available_outputs": files,
@@ -139,6 +152,9 @@ def render_markdown(report: dict[str, Any]) -> str:
     for key, label in labels.items():
         value = summary.get(key)
         lines.append(f"- {label}: {value if value is not None else 'unavailable'}")
+    lines.extend(["", "## Stage-by-stage progress"])
+    for stage, outcome in report.get("stages", {}).items():
+        lines.append(f"- {stage.replace('_', ' ').title()}: **{outcome}**")
     lines.extend(["", "## Safety"])
     lines.append(f"- Live orders disabled by workflow: **{safety['live_orders_disabled_by_workflow']}**")
     lines.append(f"- Paper trading disabled by workflow: **{safety['paper_trading_disabled_by_workflow']}**")
