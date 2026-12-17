@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from risk_engine import evaluate
+from execution_safety import paper_trading_enabled, emergency_stop_active
 
 STATE_FILE = Path("paper_trades.json")
 SCHEMA_VERSION = 2
@@ -24,6 +25,8 @@ MAX_LEVERAGE = 4.0
 DAILY_LOSS_LIMIT_USD = 3.0
 MAX_OPEN = 10
 TAKER_FEE_RATE = 0.0005
+MAX_PRICE_AGE_SECONDS = 120
+ALLOWED_FUTURES_SOURCES = {"Binance Futures", "Bybit Futures", "Gate Futures"}
 
 
 def _now() -> str:
@@ -54,6 +57,32 @@ def _new_account() -> dict[str, Any]:
         "taker_fee_rate": TAKER_FEE_RATE,
     }
 
+
+
+def _fresh_price_map(current_prices: dict[str, Any] | None) -> dict[str, float]:
+    """Accept only timestamped, recent futures quotes from supported venues."""
+    if not isinstance(current_prices, dict):
+        return {}
+    now = datetime.now(timezone.utc)
+    fresh: dict[str, float] = {}
+    for symbol, quote in current_prices.items():
+        if not isinstance(quote, dict):
+            continue
+        source = str(quote.get("source") or "")
+        if source not in ALLOWED_FUTURES_SOURCES:
+            continue
+        try:
+            observed = datetime.fromisoformat(str(quote.get("observed_at") or "").replace("Z", "+00:00"))
+            if observed.tzinfo is None:
+                continue
+            age = (now - observed.astimezone(timezone.utc)).total_seconds()
+        except (TypeError, ValueError, OverflowError):
+            continue
+        price = _num(quote.get("price"), -1.0)
+        if age < -5 or age > MAX_PRICE_AGE_SECONDS or price <= 0:
+            continue
+        fresh[str(symbol).upper()] = price
+    return fresh
 
 def _load() -> dict[str, Any]:
     if not STATE_FILE.exists():
@@ -202,13 +231,17 @@ def update(
     enabled: bool = False,
 ) -> dict[str, Any]:
     """Serialize paper-state updates; mutation requires explicit opt-in."""
-    if not enabled:
-        return {"mode": "PAPER_ONLY", "disabled": True, "orders_enabled": False, "summary": {"orders_enabled": False}}
+    if not enabled or not paper_trading_enabled():
+        reason = "emergency_stop_active" if emergency_stop_active() else "explicit_opt_in_required"
+        return {"mode": "PAPER_ONLY", "disabled": True, "reason": reason, "orders_enabled": False, "summary": {"orders_enabled": False}}
+    prices = _fresh_price_map(current_prices)
+    if not prices:
+        return {"mode": "PAPER_ONLY", "disabled": True, "reason": "no_fresh_futures_prices", "orders_enabled": False, "summary": {"orders_enabled": False}}
     lock_path = STATE_FILE.with_name(STATE_FILE.name + ".lock")
     with lock_path.open("a+", encoding="utf-8") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         try:
-            return _update_locked(plans, current_prices)
+            return _update_locked(plans, prices)
         finally:
             fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
 
@@ -231,7 +264,7 @@ def _update_locked(
     for pos in state["open"]:
         symbol = str(pos.get("symbol") or "").upper()
         plan = by_symbol.get(symbol)
-        current = prices.get(symbol, 0.0) or _num((plan or {}).get("price_usd"))
+        current = prices.get(symbol, 0.0)
         if current <= 0:
             pos["last_seen_at"] = now
             still_open.append(pos)
@@ -283,7 +316,7 @@ def _update_locked(
         if not evaluate(plan)["approved"]:
             continue
         symbol = str(plan.get("symbol") or "").upper()
-        entry = _num(prices.get(symbol), _num(plan.get("price_usd")))
+        entry = _num(prices.get(symbol), 0.0)
         if not symbol or entry <= 0 or symbol in open_symbols or symbol in closed_symbols:
             continue
         if daily_blocked or len(state["open"]) >= MAX_OPEN:
