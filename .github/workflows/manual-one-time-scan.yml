@@ -190,7 +190,6 @@ jobs:
           GITHUB_REF: ${{ github.ref }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_SERVER_URL: ${{ github.server_url }}
-          GITHUB_STEP_SUMMARY: ${{ github.step_summary }}
           SCAN_JOB_STATUS: ${{ job.status }}
         run: python .github/scripts/build_scan_report.py
 
