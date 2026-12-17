@@ -233,6 +233,9 @@ class PaperTradingRiskTests(unittest.TestCase):
         base = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(minutes=5)
         base_ms = int(base.timestamp() * 1000)
         persisted = json.loads(self.state_path.read_text(encoding="utf-8"))
+        # Tighten this isolated test's cap so the two realized stop losses
+        # must block any subsequent entry without relying on an assumed fill.
+        persisted["account"]["daily_loss_limit_usd"] = 1.5
         candle_map = {}
         for position in persisted["open"]:
             position["entry_time"] = base.isoformat()
@@ -249,7 +252,8 @@ class PaperTradingRiskTests(unittest.TestCase):
             stop_candles=candle_map, enabled=True,
         )
         self.assertEqual(len(state["closed"]), 2)
-        self.assertGreaterEqual(state["summary"]["account"]["daily_pnl_usd"], -3.0)
+        self.assertLessEqual(state["summary"]["account"]["daily_pnl_usd"], -1.5)
+        self.assertTrue(state["summary"]["account"]["daily_loss_blocked"])
         self.assertEqual(len(state["open"]), 0)
 
 
