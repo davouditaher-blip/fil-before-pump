@@ -86,6 +86,16 @@ class PaperTradingRiskTests(unittest.TestCase):
         state = paper_trading.update(plans, enabled=True)
         self.assertEqual(len(state["open"]), 10)
 
+    def test_daily_loss_limit_blocks_new_entries_after_three_stops(self):
+        opening = [ready_plan("L" + str(i)) for i in range(3)]
+        paper_trading.update(opening, enabled=True)
+        losing = [ready_plan("L" + str(i), price=97) for i in range(3)]
+        losing.append(ready_plan("NEXT"))
+        state = paper_trading.update(losing, enabled=True)
+        self.assertEqual(len(state["closed"]), 3)
+        self.assertLessEqual(state["summary"]["daily_realized_pnl_usdt"], -3.0)
+        self.assertEqual(len(state["open"]), 0)
+
     def test_corrupt_state_is_never_overwritten(self):
         self.state_path.write_text("{bad json", encoding="utf-8")
         with self.assertRaises(ValueError):
