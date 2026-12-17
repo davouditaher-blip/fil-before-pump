@@ -761,7 +761,7 @@ def provisional_discovery(ungated: Mapping[str, Any], limit: int = 100) -> dict[
     preview = []
     event_fields = (
         "event_id", "chain", "asset_address", "symbol", "entry_ts",
-        "confirmation_ts", "lead_time_seconds", "entry_price",
+        "move_start_ts", "confirmation_ts", "lead_time_seconds", "entry_price",
         "move_start_price", "confirmation_price", "price_change_pct",
         "entry_from_trade_timestamp", "exit_ts", "exit_price",
     )
@@ -775,6 +775,8 @@ def provisional_discovery(ungated: Mapping[str, Any], limit: int = 100) -> dict[
                 "max_lead_time_seconds", "proven_status", "data_quality_flags",
             )
         }
+        item["candidate_status"] = "PROVISIONAL_SHORT_HISTORY"
+        item["eligible_for_proven"] = False
         events = profile.get("events") or []
         item["events"] = [
             {key: event.get(key) for key in event_fields if key in event}
