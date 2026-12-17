@@ -470,8 +470,7 @@ class PaperTradingRiskTests(unittest.TestCase):
             [str(newer), "100", "101", "99", "100"],
             [str(older), "100", "101", "99", "100"],
         ]}}
-        with patch.object(scanner, "bybit_symbol", return_value=("BTCUSDT", "linear")), \\
-             patch.object(scanner, "get_json", return_value=response) as request:
+        with patch.object(scanner, "bybit_symbol", return_value=("BTCUSDT", "linear")), patch.object(scanner, "get_json", return_value=response) as request:
             rows = scanner.fetch_stop_candles("BTC", "Bybit Futures", start_ms)
         params = request.call_args.args[1]
         self.assertEqual(params["start"], start_ms)
