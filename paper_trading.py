@@ -207,13 +207,34 @@ def calculate_performance_metrics(state: dict[str, Any]) -> dict[str, Any]:
         peak = max(peak, equity)
         if peak > 0:
             max_drawdown = max(max_drawdown, (peak - equity) / peak * 100.0)
+
+    # Include the latest mark-to-market equity point so open-position losses
+    # cannot disappear from the reported drawdown while trades remain open.
+    open_positions = state.get("open") if isinstance(state.get("open"), list) else []
+    account = state.get("account") if isinstance(state.get("account"), dict) else {}
+    mark_to_market_equity = None
+    unrealized_net = 0.0
+    if account:
+        snapshot = _account_snapshot({"account": account, "open": open_positions})
+        mark_to_market_equity = snapshot["equity_usd"]
+        unrealized_net = snapshot["unrealized_net_pnl_usd"]
+        if peak > 0:
+            max_drawdown = max(
+                max_drawdown,
+                (peak - mark_to_market_equity) / peak * 100.0,
+            )
+        peak = max(peak, mark_to_market_equity)
+
     count = len(pnls)
     return {
         "net_profit_usd": round(sum(pnls), 8),
         "gross_profit_usd": round(gains, 8),
         "gross_loss_usd": round(losses, 8),
         "profit_factor": round(gains / abs(losses), 6) if losses < 0 else (None if gains == 0 else None),
-        "max_drawdown_pct": round(max_drawdown, 6),
+        "max_drawdown_pct": round(max(0.0, max_drawdown), 6),
+        "mark_to_market_equity_usd": round(mark_to_market_equity, 8) if mark_to_market_equity is not None else None,
+        "open_unrealized_net_pnl_usd": round(unrealized_net, 8),
+        "open_position_count": len(open_positions),
         "closed_trade_count": count,
         "legacy_unaccounted_closed_count": len(closed) - count,
         "win_count": sum(value > 0 for value in pnls),
