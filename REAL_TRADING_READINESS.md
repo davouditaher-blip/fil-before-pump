@@ -11,6 +11,15 @@
 - The simulator never uses the plan's cached `price_usd` as a substitute for a fresh futures quote.
 - Paper state remains `PAPER_ONLY`; `orders_enabled` must remain `false`.
 
+## Paper Trading accounting and reporting
+
+- Entry and exit fills include a conservative provisional 5 bps slippage allowance per side (`SLIPPAGE_RATE=0.0005`) in addition to the 5 bps taker fee per side.
+- Long entries are filled above the observed market quote; long exits are filled below it. Stop sizing includes adverse exit slippage and both taker fees.
+- Open-position equity marks include estimated exit slippage and exit fees. Closed records retain market trigger price, simulated fill price, entry/exit slippage cost, fees, gross PnL and net PnL.
+- `summary.performance` reports net profit, Profit Factor, maximum peak-to-trough drawdown, accounted closed-trade count, win rate, expectancy and total modeled slippage. Legacy/unaccounted positions are excluded from these metrics and counted separately.
+- Profit Factor is undefined (`null`) when there are no losing closed trades; it must not be interpreted as a pass until a meaningful sample exists.
+- The 5 bps slippage assumption is a conservative placeholder, not a measured venue-specific estimate. Before any live-trading proposal, replace or validate it against observed spread, order size, volatility and venue execution data.
+
 ## Required paper-forward evidence before any live-execution proposal
 
 All conditions below must pass; a high win rate alone is not sufficient.
