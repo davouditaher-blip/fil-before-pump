@@ -3047,7 +3047,7 @@ def main():
     # manual workflow sets PAPER_TRADING_ENABLED=0 so no paper state changes.
     paper_enabled = paper_trading_is_enabled()
     if paper_enabled:
-        paper_state = update_paper_trading(approved_plans)
+        paper_state = update_paper_trading(approved_plans, enabled=True)
         print(
             f"Paper trading: {paper_state.get('summary', {}).get('open_count', 0)} open | "
             f"{paper_state.get('summary', {}).get('closed_count', 0)} closed | "
