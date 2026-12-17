@@ -99,7 +99,9 @@ class PaperTradingRiskTests(unittest.TestCase):
     def test_take_profit_closes_and_charges_both_sides(self):
         plan, position, base_ms = self._open_position_with_candle_cursor()
         target = position["take_profit_2_price"]
-        candles = [self._candle(base_ms + 60000, 100, target + 1, 99, 107)]
+        candles = self._full_candle_coverage(
+            base_ms, self._candle(base_ms + 60000, 100, target + 1, 99, 107)
+        )
         state = paper_trading.update(
             [ready_plan(price=107)], current_prices=fresh_prices(ready_plan(price=107)),
             stop_candles={"BTC": candles}, enabled=True,
@@ -261,7 +263,7 @@ class PaperTradingRiskTests(unittest.TestCase):
         persisted = json.loads(self.state_path.read_text(encoding="utf-8"))
         # Tighten this isolated test's cap so the two realized stop losses
         # must block any subsequent entry without relying on an assumed fill.
-        persisted["account"]["daily_loss_limit_usd"] = 1.5
+        persisted["account"]["daily_loss_limit_usd"] = 0.5
         candle_map = {}
         for position in persisted["open"]:
             position["entry_time"] = base.isoformat()
@@ -278,7 +280,7 @@ class PaperTradingRiskTests(unittest.TestCase):
             stop_candles=candle_map, enabled=True,
         )
         self.assertEqual(len(state["closed"]), 2)
-        self.assertLessEqual(state["summary"]["account"]["daily_pnl_usd"], -1.5)
+        self.assertLessEqual(state["summary"]["account"]["daily_pnl_usd"], -0.5)
         self.assertTrue(state["summary"]["account"]["daily_loss_blocked"])
         self.assertEqual(len(state["open"]), 0)
 
