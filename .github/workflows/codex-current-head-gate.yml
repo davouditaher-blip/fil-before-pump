@@ -80,16 +80,6 @@ jobs:
                 return m && head.startsWith(m[1]);
               });
 
-              const requestMarker = `<!-- codex-review-requested:${head} -->`;
-              const alreadyRequested = comments.some(c => (c.body || "").includes(requestMarker));
-              if (!reviewedCurrentHead && !alreadyRequested) {
-                await github.rest.issues.createComment({
-                  owner, repo, issue_number: number,
-                  body: `@codex review\n\nAutomated current-head review request. Review **only** \`${head}\` and follow the finding lifecycle in AGENTS.md. Report only reproducible current-head root causes; classify historical/fixed/duplicate findings without repeating them. Do not run scans, Backfill, paper simulation, or live execution.\n\n${requestMarker}`
-                });
-                core.notice(`PR #${number}: requested Codex review for ${shortHead}.`);
-              }
-
               const { data: checks } = await github.rest.checks.listForRef({
                 owner, repo, ref: head, per_page: 100
               });
@@ -138,6 +128,17 @@ jobs:
               const fresh = reviewedCurrentHead;
               const cleanThreads = currentUnresolved.length === 0;
               const ciReady = pendingChecks.length === 0 && failedChecks.length === 0 && relevantChecks.length > 0;
+
+              // Wait for CI before requesting review; rapid commits should not create review spam.
+              const requestMarker = `<!-- codex-review-requested:${head} -->`;
+              const alreadyRequested = comments.some(c => (c.body || "").includes(requestMarker));
+              if (ciReady && !reviewedCurrentHead && !alreadyRequested) {
+                await github.rest.issues.createComment({
+                  owner, repo, issue_number: number,
+                  body: `@codex review\\n\\nAutomated current-head review request. Review **only** \\`${head}\\` and follow the finding lifecycle in AGENTS.md. Report only reproducible current-head root causes; classify historical/fixed/duplicate findings without repeating them. Do not run scans, Backfill, paper simulation, or live execution.\\n\\n${requestMarker}`
+                });
+                core.notice(`PR #${number}: requested Codex review for ${shortHead}.`);
+              }
               const status = fresh && cleanThreads && ciReady ? "PASS" : "BLOCKED";
               core.summary.addHeading(`PR #${number} — ${status}`);
               core.summary.addRaw(`Head: \`${head}\`\n\n`);
