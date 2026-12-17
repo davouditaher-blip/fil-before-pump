@@ -1,11 +1,14 @@
 """Regression tests for the fail-closed paper risk pipeline."""
+import os
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
 import paper_trading
 from risk_engine import evaluate
+from execution_safety import live_orders_enabled
 from trade_readiness import build_trade_plan
 
 
@@ -21,14 +24,34 @@ def ready_plan(symbol="BTC", price=100.0):
     }
 
 
+
+def fresh_prices(*plans, age_seconds=0, source="Binance Futures"):
+    observed_at = (datetime.now(timezone.utc) - timedelta(seconds=age_seconds)).isoformat()
+    return {
+        plan["symbol"]: {
+            "price": plan["price_usd"],
+            "source": source,
+            "observed_at": observed_at,
+        }
+        for plan in plans
+    }
+
+
 class PaperTradingRiskTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.state_path = Path(self.tmp.name) / "paper_trades.json"
         self.path_patch = patch.object(paper_trading, "STATE_FILE", self.state_path)
         self.path_patch.start()
+        self.env_patch = patch.dict(os.environ, {
+            "PAPER_TRADING_ENABLED": "1",
+            "PAPER_TRADING_KILL_SWITCH": "0",
+            "EMERGENCY_STOP": "0",
+        }, clear=False)
+        self.env_patch.start()
 
     def tearDown(self):
+        self.env_patch.stop()
         self.path_patch.stop()
         self.tmp.cleanup()
 
@@ -58,7 +81,7 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertFalse(self.state_path.exists())
 
     def test_entry_size_and_entry_fee(self):
-        state = paper_trading.update([ready_plan()], enabled=True)
+        state = paper_trading.update([ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True)
         self.assertEqual(len(state["open"]), 1)
         position = state["open"][0]
         self.assertLess(position["notional_usd"], 100 / 3)
@@ -69,7 +92,7 @@ class PaperTradingRiskTests(unittest.TestCase):
 
     def test_take_profit_closes_and_charges_both_sides(self):
         paper_trading.update([ready_plan()], enabled=True)
-        state = paper_trading.update([ready_plan(price=106)], enabled=True)
+        state = paper_trading.update([ready_plan(price=106)], current_prices=fresh_prices(ready_plan(price=106)), enabled=True)
         self.assertEqual(len(state["open"]), 0)
         closed = state["closed"][-1]
         self.assertEqual(closed["exit_reason"], "TAKE_PROFIT_2")
@@ -79,24 +102,56 @@ class PaperTradingRiskTests(unittest.TestCase):
 
     def test_stop_loss_closes(self):
         paper_trading.update([ready_plan()], enabled=True)
-        state = paper_trading.update([ready_plan(price=97)], enabled=True)
+        state = paper_trading.update([ready_plan(price=97)], current_prices=fresh_prices(ready_plan(price=97)), enabled=True)
         self.assertEqual(len(state["open"]), 0)
         self.assertEqual(state["closed"][-1]["exit_reason"], "STOP_LOSS")
 
     def test_open_position_cap_is_ten(self):
         plans = [ready_plan("C" + str(i)) for i in range(12)]
-        state = paper_trading.update(plans, enabled=True)
+        state = paper_trading.update(plans, current_prices=fresh_prices(*plans), enabled=True)
         self.assertEqual(len(state["open"]), 10)
 
     def test_daily_loss_limit_blocks_new_entries_after_three_stops(self):
         opening = [ready_plan("L" + str(i)) for i in range(4)]
-        paper_trading.update(opening, enabled=True)
+        paper_trading.update(opening, current_prices=fresh_prices(*opening), enabled=True)
         losing = [ready_plan("L" + str(i), price=97) for i in range(4)]
         losing.append(ready_plan("NEXT"))
-        state = paper_trading.update(losing, enabled=True)
+        state = paper_trading.update(losing, current_prices=fresh_prices(*losing), enabled=True)
         self.assertEqual(len(state["closed"]), 4)
         self.assertLessEqual(state["summary"]["account"]["daily_pnl_usd"], -3.0)
         self.assertEqual(len(state["open"]), 0)
+
+
+    def test_missing_or_stale_futures_prices_fail_closed(self):
+        missing = paper_trading.update([ready_plan()], current_prices={}, enabled=True)
+        self.assertTrue(missing["disabled"])
+        self.assertEqual(missing["reason"], "no_fresh_futures_prices")
+        stale = paper_trading.update(
+            [ready_plan()], current_prices=fresh_prices(ready_plan(), age_seconds=600), enabled=True
+        )
+        self.assertTrue(stale["disabled"])
+        self.assertFalse(self.state_path.exists())
+
+    def test_emergency_stop_blocks_paper_state_mutation(self):
+        os.environ["EMERGENCY_STOP"] = "1"
+        result = paper_trading.update(
+            [ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True
+        )
+        self.assertTrue(result["disabled"])
+        self.assertEqual(result["reason"], "emergency_stop_active")
+        self.assertFalse(self.state_path.exists())
+
+    def test_live_orders_cannot_be_armed_by_environment(self):
+        os.environ["LIVE_ORDERS_ENABLED"] = "1"
+        self.assertFalse(live_orders_enabled())
+
+    def test_risk_gate_rejects_non_finite_inputs(self):
+        plan = ready_plan()
+        plan["risk"]["max_account_risk_pct"] = float("nan")
+        self.assertIn("account_risk_out_of_bounds", evaluate(plan)["blockers"])
+        plan = ready_plan()
+        plan["risk"] = "malformed"
+        self.assertFalse(evaluate(plan)["approved")
 
     def test_corrupt_state_is_never_overwritten(self):
         self.state_path.write_text("{bad json", encoding="utf-8")
