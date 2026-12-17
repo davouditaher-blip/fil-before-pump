@@ -11,6 +11,7 @@ from pathlib import Path
 
 from confluence_engine import BUCKET_CAPS, PAPER_READY_MIN_CONFLUENCE, SCALE_MAX, _caps_reachable
 from risk_engine import MAX_ACCOUNT_RISK_PCT, MAX_LEVERAGE, MAX_STOP_LOSS_PCT, MIN_TAKE_PROFIT_PCT
+from execution_safety import LIVE_EXECUTION_IMPLEMENTED
 
 REQUIRED_CODE = [
     "scanner.py",
@@ -72,6 +73,8 @@ def main() -> None:
     # invariant, so it is checked before any artifact is read.
     if not _caps_reachable():
         errors.append("a confluence bucket cap is unreachable, so the 100-point scale is not honest")
+    if LIVE_EXECUTION_IMPLEMENTED:
+        errors.append("live execution must remain unavailable until a separately reviewed adapter exists")
     for name in REQUIRED_CODE:
         if not Path(name).is_file():
             errors.append(f"missing code module: {name}")
