@@ -94,7 +94,7 @@ jobs:
                 owner, repo, ref: head, per_page: 100
               });
               const relevantChecks = checks.check_runs.filter(c =>
-                c.name !== "Codex Current-Head Review Gate"
+                !c.name.startsWith("Codex Current-Head Review Gate")
               );
               const pendingChecks = relevantChecks.filter(c => c.status !== "completed");
               const failedChecks = relevantChecks.filter(c =>
