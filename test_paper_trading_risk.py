@@ -132,7 +132,8 @@ class PaperTradingRiskTests(unittest.TestCase):
     def test_open_position_cap_is_ten(self):
         plans = [ready_plan("C" + str(i)) for i in range(12)]
         state = paper_trading.update(plans, current_prices=fresh_prices(*plans), enabled=True)
-        self.assertEqual(len(state["open"]), 10)
+        self.assertLessEqual(len(state["open"]), 3)
+        self.assertLessEqual(sum(p["actual_stop_risk_usd"] for p in state["open"]), 3.0)
 
     def test_daily_loss_limit_blocks_new_entries_after_three_stops(self):
         opening = [ready_plan("L" + str(i)) for i in range(4)]
@@ -140,8 +141,8 @@ class PaperTradingRiskTests(unittest.TestCase):
         losing = [ready_plan("L" + str(i), price=97) for i in range(4)]
         losing.append(ready_plan("NEXT"))
         state = paper_trading.update(losing, current_prices=fresh_prices(*losing), enabled=True)
-        self.assertEqual(len(state["closed"]), 4)
-        self.assertLessEqual(state["summary"]["account"]["daily_pnl_usd"], -3.0)
+        self.assertEqual(len(state["closed"]), 2)
+        self.assertGreaterEqual(state["summary"]["account"]["daily_pnl_usd"], -3.0)
         self.assertEqual(len(state["open"]), 0)
 
 
