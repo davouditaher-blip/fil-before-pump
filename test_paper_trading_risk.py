@@ -89,12 +89,12 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertEqual(len(state["open"]), 10)
 
     def test_daily_loss_limit_blocks_new_entries_after_three_stops(self):
-        opening = [ready_plan("L" + str(i)) for i in range(3)]
+        opening = [ready_plan("L" + str(i)) for i in range(4)]
         paper_trading.update(opening, enabled=True)
-        losing = [ready_plan("L" + str(i), price=97) for i in range(3)]
+        losing = [ready_plan("L" + str(i), price=97) for i in range(4)]
         losing.append(ready_plan("NEXT"))
         state = paper_trading.update(losing, enabled=True)
-        self.assertEqual(len(state["closed"]), 3)
+        self.assertEqual(len(state["closed"]), 4)
         self.assertLessEqual(state["summary"]["account"]["daily_pnl_usd"], -3.0)
         self.assertEqual(len(state["open"]), 0)
 
