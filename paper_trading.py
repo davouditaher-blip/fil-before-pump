@@ -25,6 +25,8 @@ MAX_LEVERAGE = 4.0
 DAILY_LOSS_LIMIT_USD = 3.0
 MAX_OPEN = 10
 TAKER_FEE_RATE = 0.0005
+# Conservative provisional market-order slippage: 5 bps on entry and exit.
+SLIPPAGE_RATE = 0.0005
 MAX_PRICE_AGE_SECONDS = 120
 ALLOWED_FUTURES_SOURCES = {"Binance Futures", "Bybit Futures", "Gate Futures"}
 
@@ -164,8 +166,9 @@ def _account_snapshot(state: dict[str, Any]) -> dict[str, float]:
         qty = _num(position.get("quantity"))
         if mark <= 0 or qty <= 0:
             continue
-        unrealized_gross += qty * (mark - _num(position.get("entry_price")))
-        estimated_exit_fees += qty * mark * _num(account.get("taker_fee_rate"), TAKER_FEE_RATE)
+        exit_fill = mark * (1.0 - SLIPPAGE_RATE)
+        unrealized_gross += qty * (exit_fill - _num(position.get("entry_price")))
+        estimated_exit_fees += qty * exit_fill * _num(account.get("taker_fee_rate"), TAKER_FEE_RATE)
     unrealized_net = unrealized_gross - estimated_exit_fees
     equity = _num(account.get("initial_equity_usd")) + realized + unrealized_net
     margin = _used_margin(state["open"])
@@ -180,9 +183,47 @@ def _account_snapshot(state: dict[str, Any]) -> dict[str, float]:
     }
 
 
+def calculate_performance_metrics(state: dict[str, Any]) -> dict[str, Any]:
+    """Read-only realized performance metrics; legacy/unaccounted rows are excluded."""
+    if not isinstance(state, dict):
+        state = {}
+    closed = state.get("closed") if isinstance(state.get("closed"), list) else []
+    accounted = [
+        row for row in closed
+        if isinstance(row, dict) and row.get("accounting_status") == "ACCOUNTED"
+        and math.isfinite(_num(row.get("net_pnl_usd"), float("nan")))
+    ]
+    pnls = [_num(row.get("net_pnl_usd")) for row in accounted]
+    gains = sum(value for value in pnls if value > 0)
+    losses = sum(value for value in pnls if value < 0)
+    equity = _num((state.get("account") or {}).get("initial_equity_usd"), INITIAL_EQUITY_USD)
+    peak = equity
+    max_drawdown = 0.0
+    for value in pnls:
+        equity += value
+        peak = max(peak, equity)
+        if peak > 0:
+            max_drawdown = max(max_drawdown, (peak - equity) / peak * 100.0)
+    count = len(pnls)
+    return {
+        "net_profit_usd": round(sum(pnls), 8),
+        "gross_profit_usd": round(gains, 8),
+        "gross_loss_usd": round(losses, 8),
+        "profit_factor": round(gains / abs(losses), 6) if losses < 0 else (None if gains == 0 else None),
+        "max_drawdown_pct": round(max_drawdown, 6),
+        "closed_trade_count": count,
+        "legacy_unaccounted_closed_count": len(closed) - count,
+        "win_count": sum(value > 0 for value in pnls),
+        "loss_count": sum(value < 0 for value in pnls),
+        "win_rate_pct": round(sum(value > 0 for value in pnls) / count * 100.0, 4) if count else 0.0,
+        "expectancy_usd": round(sum(pnls) / count, 8) if count else 0.0,
+        "slippage_cost_usd": round(sum(_num(row.get("total_slippage_usd")) for row in accounted), 8),
+    }
+
+
 def _close(
     position: dict[str, Any],
-    exit_price: float,
+    market_exit_price: float,
     reason: str,
     at: str,
     account: dict[str, Any],
@@ -190,10 +231,14 @@ def _close(
     entry = _num(position.get("entry_price"))
     if entry <= 0:
         return
+    exit_price = market_exit_price * (1.0 - SLIPPAGE_RATE)
+    exit_slippage = max(0.0, market_exit_price - exit_price)
     pnl_pct = ((exit_price - entry) / entry) * 100.0
     details: dict[str, Any] = {
         "status": "CLOSED",
+        "exit_market_price": round(market_exit_price, 12),
         "exit_price": round(exit_price, 12),
+        "exit_slippage_rate": SLIPPAGE_RATE,
         "exit_reason": reason,
         "exit_time": at,
         "pnl_pct": round(pnl_pct, 4),
@@ -212,6 +257,9 @@ def _close(
             "gross_pnl_usd": round(gross, 8),
             "entry_fee_usd": round(entry_fee, 8),
             "exit_fee_usd": round(exit_fee, 8),
+            "entry_slippage_usd": round(_num(position.get("entry_slippage_usd")), 8),
+            "exit_slippage_usd": round(qty * exit_slippage, 8),
+            "total_slippage_usd": round(_num(position.get("entry_slippage_usd")) + qty * exit_slippage, 8),
             "net_pnl_usd": round(net, 8),
             "pnl_multiple_of_risk": round(
                 net / _num(position.get("risk_budget_usd"), 1.0), 4
@@ -316,8 +364,8 @@ def _update_locked(
         if not evaluate(plan)["approved"]:
             continue
         symbol = str(plan.get("symbol") or "").upper()
-        entry = _num(prices.get(symbol), 0.0)
-        if not symbol or entry <= 0 or symbol in open_symbols or symbol in closed_symbols:
+        market_entry = _num(prices.get(symbol), 0.0)
+        if not symbol or market_entry <= 0 or symbol in open_symbols or symbol in closed_symbols:
             continue
         if daily_blocked or len(state["open"]) >= MAX_OPEN:
             break
@@ -342,11 +390,14 @@ def _update_locked(
         if equity <= 0 or available_margin <= 0 or risk_pct <= 0:
             continue
 
+        entry = market_entry * (1.0 + SLIPPAGE_RATE)
+        entry_slippage = entry - market_entry
         stop_price = entry * (1.0 - stop_pct / 100.0)
+        stop_fill = stop_price * (1.0 - SLIPPAGE_RATE)
         fee_rate = _num(account.get("taker_fee_rate"), TAKER_FEE_RATE)
         risk_budget = equity * risk_pct / 100.0
-        # Per-unit loss includes the stop move and both sides' taker fees.
-        loss_per_unit = (entry - stop_price) + entry * fee_rate + stop_price * fee_rate
+        # Per-unit stop loss includes entry/exit slippage and both taker fees.
+        loss_per_unit = (entry - stop_fill) + entry * fee_rate + stop_fill * fee_rate
         if loss_per_unit <= 0:
             continue
         risk_qty = risk_budget / loss_per_unit
@@ -367,6 +418,9 @@ def _update_locked(
             "status": "OPEN",
             "accounting_version": 1,
             "entry_price": round(entry, 12),
+            "entry_market_price": round(market_entry, 12),
+            "entry_slippage_rate": SLIPPAGE_RATE,
+            "entry_slippage_usd": round(quantity * entry_slippage, 8),
             "entry_time": now,
             "last_price": round(entry, 12),
             "quantity": round(quantity, 12),
@@ -380,6 +434,7 @@ def _update_locked(
             "take_profit_1_price": round(entry * (1 + tp1_pct / 100.0), 12),
             "take_profit_2_price": round(entry * (1 + tp2_pct / 100.0), 12),
             "fee_rate": fee_rate,
+            "slippage_rate": SLIPPAGE_RATE,
             "wallet_conviction_score": plan.get("wallet_conviction_score"),
             "wallet_active": plan.get("wallet_active"),
             "wallet_proven": plan.get("wallet_proven"),
@@ -406,6 +461,7 @@ def _update_locked(
     daily_pnl = snapshot["equity_usd"] - _num(account.get("daily_start_equity_usd"))
     closed = state["closed"]
     accounted_closed = [p for p in closed if p.get("accounting_status") == "ACCOUNTED"]
+    performance = calculate_performance_metrics(state)
     wins = sum(_num(p.get("net_pnl_usd")) > 0 for p in accounted_closed)
     losses = sum(_num(p.get("net_pnl_usd")) <= 0 for p in accounted_closed)
     account["current_equity_usd"] = snapshot["equity_usd"]
@@ -421,6 +477,7 @@ def _update_locked(
         "legacy_closed_count": len(closed) - len(accounted_closed),
         "win_count": wins,
         "loss_count": losses,
+        "performance": performance,
         "orders_enabled": False,
         "account": {
             **snapshot,
