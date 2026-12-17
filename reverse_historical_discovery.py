@@ -705,6 +705,7 @@ def load_proven_status() -> dict[str, str]:
 def diagnose(
     history: Mapping[str, Sequence[Mapping[str, Any]]],
     proven_status: Mapping[str, str],
+    ungated_result: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """What the archive contains once the history gate is relaxed.
 
@@ -714,7 +715,7 @@ def diagnose(
     already-loaded registry rather than reading them again, so the diagnostic
     cannot disagree with the gated run about the input.
     """
-    ungated = build(history, proven_status, min_history_days=0)
+    ungated = ungated_result or build(history, proven_status, min_history_days=0)
     observations = asset_observations(history)
     spans = sorted(asset_history_days(v) for v in observations.values() if len(v) >= 2)
     return {
@@ -736,6 +737,84 @@ def diagnose(
         },
         "required_days": MIN_ASSET_HISTORY_DAYS,
     }
+
+
+def provisional_discovery(ungated: Mapping[str, Any], limit: int = 100) -> dict[str, Any]:
+    """Expose short-history leads without weakening the 90-day eligibility gate.
+
+    These are discovery leads only. They are never promoted to PROVEN and never
+    enter the canonical candidate set until the asset itself has >=90 days of
+    observed price history.
+    """
+    totals = dict(ungated.get("totals") or {})
+    candidates = ungated.get("candidates") or {}
+    ranked = sorted(
+        candidates.items(),
+        key=lambda item: (
+            int((item[1] or {}).get("independent_pre_pump_events") or 0),
+            int((item[1] or {}).get("distinct_assets") or 0),
+            float((item[1] or {}).get("median_lead_time_seconds") or 0),
+            str(item[0]),
+        ),
+        reverse=True,
+    )
+    preview = []
+    event_fields = (
+        "event_id", "chain", "asset_address", "symbol", "entry_ts",
+        "confirmation_ts", "lead_time_seconds", "entry_price",
+        "move_start_price", "confirmation_price", "price_change_pct",
+        "entry_from_trade_timestamp", "exit_ts", "exit_price",
+    )
+    for wallet, profile in ranked[:max(0, int(limit))]:
+        item = {
+            key: profile.get(key)
+            for key in (
+                "wallet", "independent_pre_pump_events", "distinct_assets",
+                "asset_identities", "mean_lead_time_seconds",
+                "median_lead_time_seconds", "min_lead_time_seconds",
+                "max_lead_time_seconds", "proven_status", "data_quality_flags",
+            )
+        }
+        events = profile.get("events") or []
+        item["events"] = [
+            {key: event.get(key) for key in event_fields if key in event}
+            for event in events[:5]
+        ]
+        item["additional_events_omitted"] = max(0, len(events) - 5)
+        preview.append(item)
+
+    return {
+        "status": "PROVISIONAL_SHORT_HISTORY",
+        "eligible_for_proven": False,
+        "eligible_for_canonical_candidates": False,
+        "history_gate_bypassed_for_discovery_only": True,
+        "required_asset_history_days": MIN_ASSET_HISTORY_DAYS,
+        "candidate_count": len(candidates),
+        "returned_candidate_count": len(preview),
+        "candidate_limit": limit,
+        "totals": {
+            key: totals.get(key)
+            for key in (
+                "assets_with_priced_history", "assets_rejected_short_history",
+                "assets_eligible", "total_plus20_events",
+                "total_pre_move_entries", "total_wallets_observed_before_moves",
+                "wallets_with_repeated_independent_events",
+            )
+        },
+        "ranking": [
+            "independent_pre_pump_events",
+            "distinct_assets",
+            "median_lead_time_seconds",
+        ],
+        "candidates": preview,
+        "note": (
+            "Short-history leads are visible for review but remain provisional. "
+            "The 90-day asset-history gate and the separate PROVEN wallet criteria "
+            "are unchanged."
+        ),
+    }
+
+
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -763,8 +842,19 @@ def main(argv: list[str] | None = None) -> int:
         supplemental_sources=supplemental_sources,
     )
     if not args.no_gate:
-        envelope["diagnostics"] = diagnose(history, load_proven_status())
-        # diagnostics is part of the artifact, so it must be inside the digest.
+        ungated = build(
+            history, proven,
+            min_history_days=0,
+            source_md5=before,
+            source_bytes=source_bytes,
+            source_artifact=source_artifact,
+            rows_total=primary_rows_total,
+            supplemental_sources=supplemental_sources,
+        )
+        envelope["diagnostics"] = diagnose(history, proven, ungated)
+        envelope["provisional_discovery"] = provisional_discovery(ungated, limit=100)
+        # diagnostics and provisional leads are part of the artifact, so they
+        # must be included in the deterministic payload digest.
         # build() sealed the digest before this key existed; re-seal or the stored
         # value would not describe the stored envelope.
         envelope["determinism"]["payload_sha256"] = payload_digest(envelope)
