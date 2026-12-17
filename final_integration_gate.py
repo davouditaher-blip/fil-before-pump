@@ -10,6 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 from confluence_engine import BUCKET_CAPS, PAPER_READY_MIN_CONFLUENCE, SCALE_MAX, _caps_reachable
+from risk_engine import MAX_ACCOUNT_RISK_PCT, MAX_LEVERAGE, MAX_STOP_LOSS_PCT, MIN_TAKE_PROFIT_PCT
 
 REQUIRED_CODE = [
     "scanner.py",
@@ -116,14 +117,22 @@ def main() -> None:
         if (plan.get("blockers") or []):
             errors.append(f"{plan.get('symbol')} is PAPER_READY with blockers")
         risk = plan.get("risk") or {}
-        if float(risk.get("max_account_risk_pct") or 0) <= 0 or float(risk.get("max_account_risk_pct") or 0) > 1:
+        if float(risk.get("max_account_risk_pct") or 0) <= 0 or float(risk.get("max_account_risk_pct") or 0) > MAX_ACCOUNT_RISK_PCT:
             errors.append(f"invalid account risk for {plan.get('symbol')}")
-        if float(risk.get("leverage_cap") or 0) <= 0 or float(risk.get("leverage_cap") or 0) > 3:
+        if float(risk.get("leverage_cap") or 0) <= 0 or float(risk.get("leverage_cap") or 0) > MAX_LEVERAGE:
             errors.append(f"invalid leverage cap for {plan.get('symbol')}")
+        if float(risk.get("stop_loss_pct") or 0) <= 0 or float(risk.get("stop_loss_pct") or 0) > MAX_STOP_LOSS_PCT:
+            errors.append(f"invalid stop-loss percentage for {plan.get('symbol')}")
+        if float(risk.get("take_profit_1_pct") or risk.get("take_profit_pct") or 0) < MIN_TAKE_PROFIT_PCT:
+            errors.append(f"take-profit below minimum for {plan.get('symbol')}")
+        if float(risk.get("take_profit_2_pct") or 0) < MIN_TAKE_PROFIT_PCT:
+            errors.append(f"second take-profit below minimum for {plan.get('symbol')}")
 
     paper = data.get("paper_trades.json", {})
     if paper.get("mode") != "PAPER_ONLY":
         errors.append("paper trading mode is not PAPER_ONLY")
+    if paper.get("orders_enabled") is not False:
+        errors.append("paper trading root orders_enabled is not false")
     if (paper.get("summary") or {}).get("orders_enabled") is not False:
         errors.append("paper trading orders_enabled is not false")
 
