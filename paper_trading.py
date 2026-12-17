@@ -226,7 +226,7 @@ def _close(
 
 def update(
     plans: list[dict[str, Any]],
-    current_prices: dict[str, float] | None = None,
+    current_prices: dict[str, Any] | None = None,
     *,
     enabled: bool = False,
 ) -> dict[str, Any]:
