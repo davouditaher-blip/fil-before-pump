@@ -59,6 +59,15 @@ def test_paper_trading_is_disabled_by_default(monkeypatch):
 
 def test_paper_trading_requires_explicit_opt_in(monkeypatch):
     monkeypatch.setenv("PAPER_TRADING_ENABLED", "1")
+    monkeypatch.setenv("PAPER_TRADING_KILL_SWITCH", "0")
+    monkeypatch.setenv("EMERGENCY_STOP", "0")
     assert scanner.paper_trading_is_enabled() is True
     monkeypatch.setenv("PAPER_TRADING_ENABLED", "0")
+    assert scanner.paper_trading_is_enabled() is False
+
+
+def test_paper_emergency_stop_overrides_opt_in(monkeypatch):
+    monkeypatch.setenv("PAPER_TRADING_ENABLED", "1")
+    monkeypatch.setenv("PAPER_TRADING_KILL_SWITCH", "0")
+    monkeypatch.setenv("EMERGENCY_STOP", "1")
     assert scanner.paper_trading_is_enabled() is False
