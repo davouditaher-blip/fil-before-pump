@@ -1,8 +1,10 @@
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent / ".github" / "scripts"))
 from build_scan_report import build_report, render_markdown
 
 
