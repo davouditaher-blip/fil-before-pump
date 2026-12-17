@@ -292,6 +292,47 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertEqual(second["equity_history"], history_before)
         self.assertFalse(second["orders_enabled"])
 
+
+    def test_incomplete_quotes_withhold_current_account_and_performance_marks(self):
+        opened = ready_plan("OPEN")
+        paper_trading.update([opened], current_prices=fresh_prices(opened), enabled=True)
+        other = ready_plan("OTHER")
+        state = paper_trading.update([other], current_prices=fresh_prices(other), enabled=True)
+        account = state["summary"]["account"]
+        self.assertIsNone(account["equity_usd"])
+        self.assertIsNone(account["unrealized_net_pnl_usd"])
+        self.assertIsNone(account["daily_pnl_usd"])
+        self.assertIsNone(state["summary"]["performance"]["mark_to_market_equity_usd"])
+        self.assertIsNone(state["summary"]["performance"]["open_unrealized_net_pnl_usd"])
+        self.assertIsNone(state["account"]["current_equity_usd"])
+
+    def test_open_stop_risk_is_reserved_against_daily_loss_cap(self):
+        plans = [ready_plan("R" + str(i)) for i in range(5)]
+        state = paper_trading.update(plans, current_prices=fresh_prices(*plans), enabled=True)
+        self.assertEqual(len(state["open"]), 2)
+        reserved = sum(p["actual_stop_risk_usd"] for p in state["open"])
+        self.assertLessEqual(reserved, 3.0)
+        self.assertGreater(state["summary"]["account"]["daily_loss_reserved_open_risk_usd"], 0)
+        self.assertGreaterEqual(
+            state["summary"]["account"]["daily_risk_used_usd"],
+            reserved,
+        )
+
+    def test_unknown_legacy_open_risk_blocks_new_entries(self):
+        self.state_path.write_text(json.dumps({
+            "mode": "PAPER_ONLY", "orders_enabled": False,
+            "open": [{"symbol": "LEGACY", "status": "OPEN", "entry_price": 100.0}],
+            "closed": [], "account": {
+                "initial_equity_usd": 100.0, "realized_pnl_usd": 0.0,
+                "daily_date_utc": paper_trading._today(),
+                "daily_start_equity_usd": 100.0,
+            },
+        }), encoding="utf-8")
+        candidate = ready_plan("NEW")
+        state = paper_trading.update([candidate], current_prices=fresh_prices(candidate), enabled=True)
+        self.assertEqual(len(state["open"]), 1)
+        self.assertEqual(state["open"][0]["symbol"], "LEGACY")
+
     def test_performance_drawdown_keeps_realized_history_when_mtm_curve_exists(self):
         state = {
             "account": {
