@@ -196,6 +196,32 @@ class PaperTradingRiskTests(unittest.TestCase):
         )
         self.assertEqual(state["closed"][-1]["exit_reason"], "STOP_LOSS")
 
+    def test_stale_tail_candle_coverage_blocks_new_entries(self):
+        opened, _, base_ms = self._open_position_with_candle_cursor("OPEN")
+        new_plan = ready_plan("NEW")
+        only_old_prefix = [self._candle(base_ms + 60000, 100, 101, 99, 100)]
+        state = paper_trading.update(
+            [new_plan], current_prices=fresh_prices(opened, new_plan),
+            stop_candles={"OPEN": only_old_prefix}, enabled=True,
+        )
+        self.assertEqual({row["symbol"] for row in state["open"]}, {"OPEN"})
+        self.assertFalse(state["open"][0]["stop_monitoring_complete"])
+
+    def test_exchange_source_mismatch_fails_closed(self):
+        opened, _, base_ms = self._open_position_with_candle_cursor("OPEN")
+        new_plan = ready_plan("NEW")
+        candles = self._full_candle_coverage(
+            base_ms, self._candle(base_ms + 60000, 100, 101, 99, 100)
+        )
+        state = paper_trading.update(
+            [new_plan],
+            current_prices=fresh_prices(opened, new_plan, source="Bybit Futures"),
+            stop_candles={"OPEN": candles},
+            enabled=True,
+        )
+        self.assertEqual({row["symbol"] for row in state["open"]}, {"OPEN"})
+        self.assertFalse(state["open"][0]["stop_monitoring_complete"])
+
     def test_missing_stop_candle_coverage_blocks_new_entries(self):
         opened, _, _ = self._open_position_with_candle_cursor("OPEN")
         new_plan = ready_plan("NEW")
