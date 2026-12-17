@@ -210,8 +210,20 @@ def calculate_performance_metrics(state: dict[str, Any]) -> dict[str, Any]:
     gains = sum(value for value in pnls if value > 0)
     losses = sum(value for value in pnls if value < 0)
     equity = _num((state.get("account") or {}).get("initial_equity_usd"), INITIAL_EQUITY_USD)
-    peak = equity
-    max_drawdown = 0.0
+    # Retain the realized closed-trade drawdown as historical evidence.
+    realized_equity = equity
+    realized_peak = equity
+    realized_max_drawdown = 0.0
+    for value in pnls:
+        realized_equity += value
+        realized_peak = max(realized_peak, realized_equity)
+        if realized_peak > 0:
+            realized_max_drawdown = max(
+                realized_max_drawdown,
+                (realized_peak - realized_equity) / realized_peak * 100.0,
+            )
+
+    max_drawdown = realized_max_drawdown
     equity_history = state.get("equity_history")
     if isinstance(equity_history, list) and equity_history:
         # The baseline is the realized-equity high-water mark before the first
@@ -229,11 +241,7 @@ def calculate_performance_metrics(state: dict[str, Any]) -> dict[str, Any]:
                 max_drawdown = max(max_drawdown, (peak - point_equity) / peak * 100.0)
             peak = max(peak, point_equity)
     else:
-        for value in pnls:
-            equity += value
-            peak = max(peak, equity)
-            if peak > 0:
-                max_drawdown = max(max_drawdown, (peak - equity) / peak * 100.0)
+        peak = realized_peak
 
     # Also include the latest mark-to-market point for older states without a
     # recorded equity curve and to reflect the newest quote in every report.
