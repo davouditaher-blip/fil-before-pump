@@ -123,6 +123,77 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertEqual(metrics["legacy_unaccounted_closed_count"], 1)
         self.assertAlmostEqual(metrics["slippage_cost_usd"], 0.3)
 
+    def _open_position_with_candle_cursor(self, symbol="BTC"):
+        plan = ready_plan(symbol)
+        opened = paper_trading.update(
+            [plan], current_prices=fresh_prices(plan), enabled=True
+        )
+        self.assertEqual(len(opened["open"]), 1)
+        position = opened["open"][0]
+        base = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(minutes=5)
+        base_ms = int(base.timestamp() * 1000)
+        state = json.loads(self.state_path.read_text(encoding="utf-8"))
+        state["open"][0]["entry_time"] = base.isoformat()
+        state["open"][0]["last_stop_check_candle_ts"] = base_ms
+        self.state_path.write_text(json.dumps(state), encoding="utf-8")
+        return plan, position, base_ms
+
+    def _candle(self, ts, op, high, low, close):
+        return [ts, str(op), str(high), str(low), str(close)]
+
+    def test_stop_crossing_is_detected_even_when_candle_recovers(self):
+        plan, position, base_ms = self._open_position_with_candle_cursor()
+        stop = position["stop_price"]
+        candles = [
+            self._candle(base_ms + 60000, 100, 101, stop - 0.5, 100),
+            self._candle(base_ms + 120000, 100, 102, 99, 101),
+        ]
+        state = paper_trading.update(
+            [plan], current_prices=fresh_prices(plan),
+            stop_candles={"BTC": candles}, enabled=True,
+        )
+        self.assertEqual(len(state["open"]), 0)
+        self.assertEqual(state["closed"][-1]["exit_reason"], "STOP_LOSS")
+        self.assertAlmostEqual(state["closed"][-1]["exit_market_price"], stop, places=8)
+
+    def test_gap_through_stop_uses_candle_open_as_conservative_fill(self):
+        plan, position, base_ms = self._open_position_with_candle_cursor()
+        stop = position["stop_price"]
+        gap_open = stop - 1.25
+        candles = [self._candle(base_ms + 60000, gap_open, stop, stop - 2, stop - 1)]
+        state = paper_trading.update(
+            [plan], current_prices=fresh_prices(plan),
+            stop_candles={"BTC": candles}, enabled=True,
+        )
+        self.assertEqual(state["closed"][-1]["exit_reason"], "STOP_LOSS")
+        self.assertAlmostEqual(state["closed"][-1]["exit_market_price"], gap_open, places=8)
+
+    def test_same_candle_stop_and_target_assumes_stop_first(self):
+        plan, position, base_ms = self._open_position_with_candle_cursor()
+        candles = [self._candle(
+            base_ms + 60000, 100,
+            position["take_profit_2_price"] + 1,
+            position["stop_price"] - 1, 100,
+        )]
+        state = paper_trading.update(
+            [plan], current_prices=fresh_prices(plan),
+            stop_candles={"BTC": candles}, enabled=True,
+        )
+        self.assertEqual(state["closed"][-1]["exit_reason"], "STOP_LOSS")
+
+    def test_missing_stop_candle_coverage_blocks_new_entries(self):
+        opened, _, _ = self._open_position_with_candle_cursor("OPEN")
+        new_plan = ready_plan("NEW")
+        prices = fresh_prices(opened, new_plan)
+        state = paper_trading.update(
+            [new_plan], current_prices=prices,
+            stop_candles={"OPEN": None}, enabled=True,
+        )
+        self.assertEqual({row["symbol"] for row in state["open"]}, {"OPEN"})
+        self.assertFalse(state["open"][0]["stop_monitoring_complete"])
+        self.assertTrue(state["summary"]["account"]["daily_loss_blocked"])
+        self.assertFalse(state["orders_enabled"])
+
     def test_stop_loss_closes(self):
         paper_trading.update([ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True)
         state = paper_trading.update([ready_plan(price=97)], current_prices=fresh_prices(ready_plan(price=97)), enabled=True)
