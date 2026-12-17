@@ -705,7 +705,16 @@ def fetch_stop_candles(symbol, source, start_time_ms=None):
                 return None
             params = {"category": "linear", "symbol": bybit_pair, "interval": "1", "limit": 1000}
             if start_ms:
+                # Bybit returns the newest rows first. Bound each request to a
+                # forward window so reversing the response always starts at the
+                # persisted cursor, even after outages longer than 1,000 minutes.
+                now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+                latest_closed_ms = (now_ms // 60000 - 1) * 60000
+                end_ms = min(start_ms + 999 * 60000, latest_closed_ms)
+                if end_ms < start_ms:
+                    return []
                 params["start"] = start_ms
+                params["end"] = end_ms
             data = get_json(BASE_BYBIT + "/v5/market/kline", params, timeout=15)
             rows = (data.get("result") or {}).get("list") if isinstance(data, dict) else None
             if not isinstance(rows, list):
