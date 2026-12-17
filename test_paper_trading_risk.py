@@ -97,8 +97,13 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertGreater(position["entry_slippage_usd"], 0)
 
     def test_take_profit_closes_and_charges_both_sides(self):
-        paper_trading.update([ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True)
-        state = paper_trading.update([ready_plan(price=107)], current_prices=fresh_prices(ready_plan(price=107)), enabled=True)
+        plan, position, base_ms = self._open_position_with_candle_cursor()
+        target = position["take_profit_2_price"]
+        candles = [self._candle(base_ms + 60000, 100, target + 1, 99, 107)]
+        state = paper_trading.update(
+            [ready_plan(price=107)], current_prices=fresh_prices(ready_plan(price=107)),
+            stop_candles={"BTC": candles}, enabled=True,
+        )
         self.assertEqual(len(state["open"]), 0)
         closed = state["closed"][-1]
         self.assertEqual(closed["exit_reason"], "TAKE_PROFIT_2")
@@ -195,8 +200,12 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertFalse(state["orders_enabled"])
 
     def test_stop_loss_closes(self):
-        paper_trading.update([ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True)
-        state = paper_trading.update([ready_plan(price=97)], current_prices=fresh_prices(ready_plan(price=97)), enabled=True)
+        plan, position, base_ms = self._open_position_with_candle_cursor()
+        candles = [self._candle(base_ms + 60000, 100, 101, 97, 97)]
+        state = paper_trading.update(
+            [ready_plan(price=97)], current_prices=fresh_prices(ready_plan(price=97)),
+            stop_candles={"BTC": candles}, enabled=True,
+        )
         self.assertEqual(len(state["open"]), 0)
         self.assertEqual(state["closed"][-1]["exit_reason"], "STOP_LOSS")
 
@@ -208,10 +217,24 @@ class PaperTradingRiskTests(unittest.TestCase):
 
     def test_daily_loss_limit_blocks_new_entries_after_three_stops(self):
         opening = [ready_plan("L" + str(i)) for i in range(4)]
-        paper_trading.update(opening, current_prices=fresh_prices(*opening), enabled=True)
+        opened_state = paper_trading.update(opening, current_prices=fresh_prices(*opening), enabled=True)
+        base = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(minutes=5)
+        base_ms = int(base.timestamp() * 1000)
+        persisted = json.loads(self.state_path.read_text(encoding="utf-8"))
+        candle_map = {}
+        for position in persisted["open"]:
+            position["entry_time"] = base.isoformat()
+            position["last_stop_check_candle_ts"] = base_ms
+            candle_map[position["symbol"]] = [
+                self._candle(base_ms + 60000, 100, 101, position["stop_price"] - 0.5, 97)
+            ]
+        self.state_path.write_text(json.dumps(persisted), encoding="utf-8")
         losing = [ready_plan("L" + str(i), price=97) for i in range(4)]
         losing.append(ready_plan("NEXT"))
-        state = paper_trading.update(losing, current_prices=fresh_prices(*losing), enabled=True)
+        state = paper_trading.update(
+            losing, current_prices=fresh_prices(*losing),
+            stop_candles=candle_map, enabled=True,
+        )
         self.assertEqual(len(state["closed"]), 2)
         self.assertGreaterEqual(state["summary"]["account"]["daily_pnl_usd"], -3.0)
         self.assertEqual(len(state["open"]), 0)
