@@ -271,6 +271,26 @@ class PaperTradingRiskTests(unittest.TestCase):
         metrics = paper_trading.calculate_performance_metrics(state)
         self.assertGreaterEqual(metrics["max_drawdown_pct"], 6.0)
 
+    def test_performance_drawdown_keeps_realized_history_when_mtm_curve_exists(self):
+        state = {
+            "account": {
+                "initial_equity_usd": 100.0,
+                "realized_pnl_usd": 10.0,
+                "taker_fee_rate": 0.0005,
+            },
+            "closed": [
+                {"accounting_status": "ACCOUNTED", "net_pnl_usd": 20.0},
+                {"accounting_status": "ACCOUNTED", "net_pnl_usd": -10.0},
+            ],
+            "open": [],
+            "equity_history_baseline_peak_usd": 120.0,
+            "equity_history": [
+                {"at": "2026-12-17T10:00:00+00:00", "equity_usd": 118.0},
+            ],
+        }
+        metrics = paper_trading.calculate_performance_metrics(state)
+        self.assertGreaterEqual(metrics["max_drawdown_pct"], 100.0 * 10.0 / 120.0)
+
     def test_corrupt_state_is_never_overwritten(self):
         self.state_path.write_text("{bad json", encoding="utf-8")
         with self.assertRaises(RuntimeError):
