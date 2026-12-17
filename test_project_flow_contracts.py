@@ -49,3 +49,16 @@ def test_symbol_only_rows_are_not_used_as_contract_flow(monkeypatch):
     monkeypatch.setattr(scanner, "_gmgn_history", lambda: history)
     scanner._GMGN_CONTRACT_FLOW_INDEX.clear()
     assert scanner.gmgn_flow_for_coin(coin, now_ts=1_800_000_100) == {}
+
+
+
+def test_paper_trading_is_disabled_by_default(monkeypatch):
+    monkeypatch.delenv("PAPER_TRADING_ENABLED", raising=False)
+    assert scanner.paper_trading_is_enabled() is False
+
+
+def test_paper_trading_requires_explicit_opt_in(monkeypatch):
+    monkeypatch.setenv("PAPER_TRADING_ENABLED", "1")
+    assert scanner.paper_trading_is_enabled() is True
+    monkeypatch.setenv("PAPER_TRADING_ENABLED", "0")
+    assert scanner.paper_trading_is_enabled() is False

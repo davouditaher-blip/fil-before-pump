@@ -30,6 +30,13 @@ CMC_API_KEY = os.environ.get("CMC_API_KEY", "")
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 
+
+def paper_trading_is_enabled(value=None):
+    """Fail closed: paper-book mutation requires an explicit opt-in."""
+    if value is None:
+        value = os.environ.get("PAPER_TRADING_ENABLED", "0")
+    return str(value).strip().lower() in {"1", "true", "yes", "on"}
+
 BASE_CMC = "https://pro-api.coinmarketcap.com"
 BASE_BINANCE = "https://api.binance.com"
 BASE_BINANCE_FUTURES = "https://fapi.binance.com"
@@ -3038,7 +3045,7 @@ def main():
     # The manual one-time scan can run in read-only paper-book mode.
     # Default behavior is preserved for the regular scanner; the dedicated
     # manual workflow sets PAPER_TRADING_ENABLED=0 so no paper state changes.
-    paper_enabled = os.environ.get("PAPER_TRADING_ENABLED", "true").strip().lower() in {"1", "true", "yes", "on"}
+    paper_enabled = paper_trading_is_enabled()
     if paper_enabled:
         paper_state = update_paper_trading(approved_plans)
         print(
