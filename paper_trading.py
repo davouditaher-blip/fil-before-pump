@@ -104,8 +104,10 @@ def update(plans: list[dict], *, enabled: bool = False) -> dict[str, Any]:
         return {"mode": "PAPER_ONLY", "disabled": True, "orders_enabled": False, "summary": {"orders_enabled": False}}
 
     state = _load()
+    prior_equity = _num(state.get("equity_usdt"), _num(state.get("initial_equity_usdt"), INITIAL_EQUITY_USDT))
     now = _now()
     today = now[:10]
+    closed_this_update = []
     by_symbol = {str(plan.get("symbol") or "").upper(): plan for plan in plans if plan.get("symbol")}
 
     still_open = []
@@ -128,6 +130,7 @@ def update(plans: list[dict], *, enabled: bool = False) -> dict[str, Any]:
         if reason:
             _close(position, current, reason, now)
             state["closed"].append(position)
+            closed_this_update.append(position)
         else:
             still_open.append(position)
     state["open"] = still_open
@@ -196,8 +199,10 @@ def update(plans: list[dict], *, enabled: bool = False) -> dict[str, Any]:
         state["open"].append(position)
         open_symbols.add(symbol)
 
-    realized_total = sum(_num(position.get("net_pnl_usdt")) for position in state["closed"])
-    state["equity_usdt"] = round(_num(state.get("initial_equity_usdt"), INITIAL_EQUITY_USDT) + realized_total, 8)
+    state["equity_usdt"] = round(
+        prior_equity + sum(_num(position.get("net_pnl_usdt")) for position in closed_this_update),
+        8,
+    )
     state["updated_at"] = now
     state["summary"] = {
         "open_count": len(state["open"]),
