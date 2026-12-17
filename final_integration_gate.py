@@ -52,6 +52,7 @@ REQUIRED_ARTIFACTS = [
     "wallet_paper_feedback.json",
     "wallet_signal_profiles.json",
     "historical_replay.json",
+    "reverse_historical_discovery.json",
 ]
 
 def load(path: str):
@@ -62,6 +63,53 @@ def _num(v, default=0.0):
         return float(v)
     except (TypeError, ValueError):
         return default
+
+def validate_reverse_discovery(discovery):
+    """Validate provisional historical leads without promoting them to conviction."""
+    errors = []
+    if not isinstance(discovery, dict):
+        return ["reverse historical discovery artifact is not an object"]
+    if discovery.get("mode") != "REVERSE_HISTORICAL_DISCOVERY_READ_ONLY":
+        errors.append("reverse historical discovery mode is not read-only")
+    if discovery.get("orders_enabled") is not False:
+        errors.append("reverse historical discovery orders_enabled is not false")
+    provisional = discovery.get("provisional_discovery")
+    if not isinstance(provisional, dict):
+        errors.append("reverse historical discovery is missing provisional_discovery")
+        return errors
+    if provisional.get("status") != "PROVISIONAL_SHORT_HISTORY":
+        errors.append("provisional discovery status is invalid")
+    if provisional.get("eligible_for_proven") is not False:
+        errors.append("provisional discovery must never be eligible for PROVEN")
+    if provisional.get("eligible_for_canonical_candidates") is not False:
+        errors.append("provisional discovery must stay outside canonical candidates")
+    try:
+        required_days = int(provisional.get("required_asset_history_days"))
+        candidate_count = int(provisional.get("candidate_count"))
+        returned_count = int(provisional.get("returned_candidate_count"))
+    except (TypeError, ValueError):
+        errors.append("provisional discovery counts/history threshold are invalid")
+        return errors
+    if required_days < 90:
+        errors.append("provisional discovery weakened the 90-day history threshold")
+    candidates = provisional.get("candidates")
+    if not isinstance(candidates, list):
+        errors.append("provisional discovery candidates is not a list")
+        return errors
+    if candidate_count < 0 or returned_count != len(candidates) or returned_count > candidate_count:
+        errors.append("provisional discovery candidate counts are inconsistent")
+    for index, candidate in enumerate(candidates):
+        if not isinstance(candidate, dict):
+            errors.append(f"provisional discovery candidate {index} is not an object")
+            continue
+        if not candidate.get("wallet"):
+            errors.append(f"provisional discovery candidate {index} has no wallet identity")
+        if candidate.get("candidate_status") != "PROVISIONAL_SHORT_HISTORY":
+            errors.append(f"provisional discovery candidate {index} has an invalid status")
+        if candidate.get("eligible_for_proven") is not False:
+            errors.append(f"provisional discovery candidate {index} can be promoted to PROVEN")
+    return errors
+
 
 def main() -> None:
     errors = []
@@ -84,6 +132,8 @@ def main() -> None:
             data[name] = load(name)
         except Exception as exc:
             errors.append(f"invalid artifact {name}: {exc}")
+
+    errors.extend(validate_reverse_discovery(data.get("reverse_historical_discovery.json")))
 
     readiness = data.get("trade_readiness.json", {})
     if readiness.get("mode") != "READ_ONLY_PAPER":
