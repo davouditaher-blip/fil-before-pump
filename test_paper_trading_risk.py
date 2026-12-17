@@ -247,6 +247,30 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertLess(metrics["mark_to_market_equity_usd"], 100.0)
         self.assertGreater(metrics["max_drawdown_pct"], 10.0)
 
+    def test_performance_drawdown_preserves_intraperiod_open_position_trough(self):
+        state = {
+            "account": {
+                "initial_equity_usd": 100.0,
+                "realized_pnl_usd": 0.0,
+                "taker_fee_rate": 0.0005,
+            },
+            "closed": [],
+            "open": [{
+                "accounting_version": 1,
+                "quantity": 1.0,
+                "entry_price": 100.0,
+                "last_price": 100.0,
+                "initial_margin_usd": 25.0,
+            }],
+            "equity_history_baseline_peak_usd": 100.0,
+            "equity_history": [
+                {"at": "2026-12-17T10:00:00+00:00", "equity_usd": 94.0},
+                {"at": "2026-12-17T10:05:00+00:00", "equity_usd": 99.0},
+            ],
+        }
+        metrics = paper_trading.calculate_performance_metrics(state)
+        self.assertGreaterEqual(metrics["max_drawdown_pct"], 6.0)
+
     def test_corrupt_state_is_never_overwritten(self):
         self.state_path.write_text("{bad json", encoding="utf-8")
         with self.assertRaises(RuntimeError):
