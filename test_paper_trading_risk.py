@@ -89,16 +89,36 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertAlmostEqual(position["initial_margin_usd"], position["notional_usd"] / 4, places=5)
         self.assertAlmostEqual(position["entry_fee_usd"], position["notional_usd"] * 0.0005, places=7)
         self.assertEqual(position["leverage"], 4)
+        self.assertGreater(position["entry_price"], position["entry_market_price"])
+        self.assertEqual(position["entry_slippage_rate"], paper_trading.SLIPPAGE_RATE)
+        self.assertGreater(position["entry_slippage_usd"], 0)
 
     def test_take_profit_closes_and_charges_both_sides(self):
         paper_trading.update([ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True)
-        state = paper_trading.update([ready_plan(price=106)], current_prices=fresh_prices(ready_plan(price=106)), enabled=True)
+        state = paper_trading.update([ready_plan(price=107)], current_prices=fresh_prices(ready_plan(price=107)), enabled=True)
         self.assertEqual(len(state["open"]), 0)
         closed = state["closed"][-1]
         self.assertEqual(closed["exit_reason"], "TAKE_PROFIT_2")
         self.assertGreater(closed["gross_pnl_usd"], 0)
         self.assertGreater(closed["exit_fee_usd"], 0)
         self.assertAlmostEqual(closed["net_pnl_usd"], closed["gross_pnl_usd"] - closed["entry_fee_usd"] - closed["exit_fee_usd"], places=7)
+        self.assertLess(closed["exit_price"], closed["exit_market_price"])
+        self.assertGreater(closed["exit_slippage_usd"], 0)
+        self.assertGreater(closed["total_slippage_usd"], closed["entry_slippage_usd"])
+
+    def test_performance_metrics_include_net_profit_factor_drawdown_and_count(self):
+        state = {"account": {"initial_equity_usd": 100.0}, "closed": [
+            {"accounting_status": "ACCOUNTED", "net_pnl_usd": 10.0, "total_slippage_usd": 0.2},
+            {"accounting_status": "ACCOUNTED", "net_pnl_usd": -5.0, "total_slippage_usd": 0.1},
+            {"accounting_status": "LEGACY_UNSIZED", "net_pnl_usd": 999.0},
+        ]}
+        metrics = paper_trading.calculate_performance_metrics(state)
+        self.assertEqual(metrics["net_profit_usd"], 5.0)
+        self.assertEqual(metrics["profit_factor"], 2.0)
+        self.assertGreater(metrics["max_drawdown_pct"], 0)
+        self.assertEqual(metrics["closed_trade_count"], 2)
+        self.assertEqual(metrics["legacy_unaccounted_closed_count"], 1)
+        self.assertAlmostEqual(metrics["slippage_cost_usd"], 0.3)
 
     def test_stop_loss_closes(self):
         paper_trading.update([ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True)
