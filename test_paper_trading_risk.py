@@ -275,6 +275,23 @@ class PaperTradingRiskTests(unittest.TestCase):
         metrics = paper_trading.calculate_performance_metrics(state)
         self.assertGreaterEqual(metrics["max_drawdown_pct"], 6.0)
 
+    def test_incomplete_quotes_do_not_record_mixed_age_equity_snapshot(self):
+        opened = ready_plan("OPEN")
+        first = paper_trading.update(
+            [opened], current_prices=fresh_prices(opened), enabled=True
+        )
+        history_before = list(first["equity_history"])
+        self.assertEqual(len(history_before), 1)
+
+        other = ready_plan("OTHER")
+        second = paper_trading.update(
+            [other], current_prices=fresh_prices(other), enabled=True
+        )
+
+        self.assertEqual({p["symbol"] for p in second["open"]}, {"OPEN"})
+        self.assertEqual(second["equity_history"], history_before)
+        self.assertFalse(second["orders_enabled"])
+
     def test_performance_drawdown_keeps_realized_history_when_mtm_curve_exists(self):
         state = {
             "account": {
