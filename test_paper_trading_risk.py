@@ -146,13 +146,21 @@ class PaperTradingRiskTests(unittest.TestCase):
     def _candle(self, ts, op, high, low, close):
         return [ts, str(op), str(high), str(low), str(close)]
 
+    def _full_candle_coverage(self, base_ms, first_candle):
+        rows = [first_candle]
+        latest = (int(datetime.now(timezone.utc).timestamp() * 1000) // 60000 - 1) * 60000
+        ts = base_ms + 120000
+        while ts <= latest:
+            rows.append(self._candle(ts, 100, 101, 99, 100))
+            ts += 60000
+        return rows
+
     def test_stop_crossing_is_detected_even_when_candle_recovers(self):
         plan, position, base_ms = self._open_position_with_candle_cursor()
         stop = position["stop_price"]
-        candles = [
-            self._candle(base_ms + 60000, 100, 101, stop - 0.5, 100),
-            self._candle(base_ms + 120000, 100, 102, 99, 101),
-        ]
+        candles = self._full_candle_coverage(
+            base_ms, self._candle(base_ms + 60000, 100, 101, stop - 0.5, 100)
+        )
         state = paper_trading.update(
             [plan], current_prices=fresh_prices(plan),
             stop_candles={"BTC": candles}, enabled=True,
@@ -165,7 +173,9 @@ class PaperTradingRiskTests(unittest.TestCase):
         plan, position, base_ms = self._open_position_with_candle_cursor()
         stop = position["stop_price"]
         gap_open = stop - 1.25
-        candles = [self._candle(base_ms + 60000, gap_open, stop, stop - 2, stop - 1)]
+        candles = self._full_candle_coverage(
+            base_ms, self._candle(base_ms + 60000, gap_open, stop, stop - 2, stop - 1)
+        )
         state = paper_trading.update(
             [plan], current_prices=fresh_prices(plan),
             stop_candles={"BTC": candles}, enabled=True,
@@ -175,11 +185,11 @@ class PaperTradingRiskTests(unittest.TestCase):
 
     def test_same_candle_stop_and_target_assumes_stop_first(self):
         plan, position, base_ms = self._open_position_with_candle_cursor()
-        candles = [self._candle(
+        candles = self._full_candle_coverage(base_ms, self._candle(
             base_ms + 60000, 100,
             position["take_profit_2_price"] + 1,
             position["stop_price"] - 1, 100,
-        )]
+        ))
         state = paper_trading.update(
             [plan], current_prices=fresh_prices(plan),
             stop_candles={"BTC": candles}, enabled=True,
@@ -201,7 +211,9 @@ class PaperTradingRiskTests(unittest.TestCase):
 
     def test_stop_loss_closes(self):
         plan, position, base_ms = self._open_position_with_candle_cursor()
-        candles = [self._candle(base_ms + 60000, 100, 101, 97, 97)]
+        candles = self._full_candle_coverage(
+            base_ms, self._candle(base_ms + 60000, 100, 101, 97, 97)
+        )
         state = paper_trading.update(
             [ready_plan(price=97)], current_prices=fresh_prices(ready_plan(price=97)),
             stop_candles={"BTC": candles}, enabled=True,
@@ -225,9 +237,10 @@ class PaperTradingRiskTests(unittest.TestCase):
         for position in persisted["open"]:
             position["entry_time"] = base.isoformat()
             position["last_stop_check_candle_ts"] = base_ms
-            candle_map[position["symbol"]] = [
-                self._candle(base_ms + 60000, 100, 101, position["stop_price"] - 0.5, 97)
-            ]
+            candle_map[position["symbol"]] = self._full_candle_coverage(
+                base_ms,
+                self._candle(base_ms + 60000, 100, 101, position["stop_price"] - 0.5, 97),
+            )
         self.state_path.write_text(json.dumps(persisted), encoding="utf-8")
         losing = [ready_plan("L" + str(i), price=97) for i in range(4)]
         losing.append(ready_plan("NEXT"))
