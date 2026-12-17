@@ -411,6 +411,25 @@ def _update_locked(
     legacy_close_requires_reconciliation = False
     stop_candles = stop_candles if isinstance(stop_candles, dict) else {}
     price_sources = price_sources if isinstance(price_sources, dict) else {}
+
+    # Establish a new UTC-day baseline before this update can realize any
+    # post-midnight stop/target exits. Require a fresh, same-venue quote for
+    # every open position; otherwise defer rollover and block entries below.
+    today = _today()
+    if account.get("daily_date_utc") != today:
+        all_marks_fresh = all(
+            prices.get(str(pos.get("symbol") or "").upper(), 0.0) > 0
+            and bool(pos.get("source"))
+            and price_sources.get(str(pos.get("symbol") or "").upper()) == str(pos.get("source") or "")
+            for pos in state["open"]
+        )
+        if all_marks_fresh:
+            for pos in state["open"]:
+                pos["last_price"] = prices[str(pos.get("symbol") or "").upper()]
+            baseline_snapshot = _account_snapshot(state)
+            account["daily_date_utc"] = today
+            account["daily_start_equity_usd"] = baseline_snapshot["equity_usd"]
+
     for pos in state["open"]:
         symbol = str(pos.get("symbol") or "").upper()
         current = prices.get(symbol, 0.0)
@@ -451,33 +470,30 @@ def _update_locked(
         last_checked = _num(pos.get("last_stop_check_candle_ts"), 0)
         expected = int(last_checked) + 60000 if last_checked else ((entry_ms // 60000) + 1) * 60000
         completed = [item for item in normalized if item[0] >= expected and item[0] + 60000 <= int(datetime.now(timezone.utc).timestamp() * 1000)]
-        if not completed or candle_error:
-            stale_open_position = True
-            pos["stop_monitoring_complete"] = False
-            pos["last_seen_at"] = now
-            still_open.append(pos)
-            continue
-        # The candle stream must be contiguous; a missing minute means we
-        # cannot safely conclude that the stop was never crossed.
-        for previous, following in zip(completed, completed[1:]):
-            if following[0] - previous[0] != 60000:
-                candle_error = True
-                break
-        latest_expected = (int(datetime.now(timezone.utc).timestamp() * 1000) // 60000 - 1) * 60000
-        if completed[0][0] != expected or completed[-1][0] != latest_expected:
-            # Also verify the tail: a contiguous but truncated/stale response
-            # must not be mistaken for full coverage through the latest minute.
-            candle_error = True
-        if candle_error:
+        if not completed or candle_error or completed[0][0] != expected:
             stale_open_position = True
             pos["stop_monitoring_complete"] = False
             pos["last_seen_at"] = now
             still_open.append(pos)
             continue
 
+        # Process the longest contiguous prefix from the saved cursor. A
+        # bounded API page may not reach the live tail after a long outage;
+        # advancing only through this verified prefix allows the next poll to
+        # fetch the next page while all entries remain blocked.
+        contiguous = [completed[0]]
+        for item in completed[1:]:
+            if item[0] - contiguous[-1][0] != 60000:
+                break
+            contiguous.append(item)
+        latest_expected = (int(datetime.now(timezone.utc).timestamp() * 1000) // 60000 - 1) * 60000
+        coverage_complete = contiguous[-1][0] == latest_expected
+        if not coverage_complete:
+            stale_open_position = True
+
         reason = None
         fill_market = current
-        for ts, op, high, low, close in completed:
+        for ts, op, high, low, close in contiguous:
             if entry > 0:
                 pos["mfe_pct"] = max(_num(pos.get("mfe_pct")), ((high - entry) / entry) * 100.0)
                 pos["mae_pct"] = min(_num(pos.get("mae_pct")), ((low - entry) / entry) * 100.0)
@@ -496,8 +512,8 @@ def _update_locked(
             if tp1 > 0 and high >= tp1 and not pos.get("tp1_touched"):
                 pos["tp1_touched"] = True
                 pos["tp1_touched_at"] = datetime.fromtimestamp(ts / 1000, timezone.utc).isoformat()
-        pos["last_stop_check_candle_ts"] = completed[-1][0]
-        pos["stop_monitoring_complete"] = True
+        pos["last_stop_check_candle_ts"] = contiguous[-1][0]
+        pos["stop_monitoring_complete"] = coverage_complete
         pos["last_price"] = current
         pos["last_seen_at"] = now
         if reason:
@@ -517,16 +533,9 @@ def _update_locked(
         or legacy_close_requires_reconciliation
     )
 
-    # Roll the UTC daily baseline only with a complete, fresh mark of every
-    # accounted open position. If coverage is stale, leave the prior date and
-    # baseline untouched; the first complete update after rollover establishes
-    # the new baseline from a fully marked account.
-    today = _today()
-    if account.get("daily_date_utc") != today and not stale_open_position:
-        snapshot = _account_snapshot(state)
-        account["daily_date_utc"] = today
-        account["daily_start_equity_usd"] = snapshot["equity_usd"]
-
+    # If quotes were incomplete at rollover, retain the previous date and
+    # baseline. A later update with complete fresh marks will establish it
+    # before any exits from that update are booked.
     snapshot = _account_snapshot(state)
     daily_pnl = snapshot["equity_usd"] - _num(account.get("daily_start_equity_usd"))
     daily_limit = abs(_num(account.get("daily_loss_limit_usd"), DAILY_LOSS_LIMIT_USD))
