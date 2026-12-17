@@ -690,6 +690,7 @@ def futures_tickers():
 
     try:
         data = get_json(BASE_BINANCE_FUTURES + "/fapi/v1/ticker/24hr", timeout=30)
+        binance_ticker_observed_at = datetime.now(timezone.utc).isoformat()
         for x in data if isinstance(data, list) else []:
             symbol = x.get("symbol")
             if symbol and symbol.endswith("USDT"):
@@ -698,6 +699,7 @@ def futures_tickers():
                     "price": float(x.get("lastPrice") or 0),
                     "change24": float(x.get("priceChangePercent") or 0),
                     "source": "Binance Futures",
+                    "observed_at": binance_ticker_observed_at,
                 }
                 sources[symbol] = "Binance Futures"
                 exchange_sources.setdefault(symbol, set()).add("Binance Futures")
@@ -719,6 +721,7 @@ def futures_tickers():
 
     try:
         data = get_json(BASE_BYBIT + "/v5/market/tickers", {"category": "linear"}, timeout=30)
+        bybit_ticker_observed_at = datetime.now(timezone.utc).isoformat()
         for x in ((data.get("result") or {}).get("list") or []):
             symbol = x.get("symbol")
             if not symbol or not symbol.endswith("USDT"):
@@ -734,6 +737,7 @@ def futures_tickers():
                     "price": price,
                     "change24": float(x.get("price24hPcnt") or 0) * 100,
                     "source": "Bybit Futures",
+                    "observed_at": bybit_ticker_observed_at,
                 }
                 sources[symbol] = "Bybit Futures"
             try:
@@ -754,6 +758,7 @@ def futures_tickers():
     # unauthenticated and provides USDT perpetual tickers.
     try:
         data = get_json(BASE_GATE + "/api/v4/futures/usdt/tickers", timeout=30)
+        gate_ticker_observed_at = datetime.now(timezone.utc).isoformat()
         for x in data if isinstance(data, list) else []:
             raw_symbol = x.get("contract")
             symbol = raw_symbol.replace("_", "") if raw_symbol else None
@@ -770,6 +775,7 @@ def futures_tickers():
                     "price": price,
                     "change24": float(x.get("change_percentage") or 0),
                     "source": "Gate Futures",
+                    "observed_at": gate_ticker_observed_at,
                 }
                 sources[symbol] = "Gate Futures"
             try:
@@ -779,10 +785,11 @@ def futures_tickers():
     except requests.RequestException as e:
         print(f"Gate Futures ticker warning: {e}")
 
-    observed_at = datetime.now(timezone.utc).isoformat()
     for pair, item in out.items():
         item["exchange_sources"] = sorted(exchange_sources.get(pair, set()))
-        item["observed_at"] = observed_at
+        # Preserve the timestamp captured immediately after the selected venue's
+        # ticker response; do not make a slow later request refresh stale quotes.
+        item.setdefault("observed_at", None)
     print(f"Futures ticker coverage: {len(out)} contracts; sources={sorted(set(sources.values()))}")
     return out
 
