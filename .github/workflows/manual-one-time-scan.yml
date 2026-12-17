@@ -68,6 +68,7 @@ jobs:
           npm install -g gmgn-cli
 
       - name: Restore compressed GMGN archive
+        id: restore_archive
         run: |
           set -euo pipefail
           if [ -f gmgn_wallet_history.json.gz ]; then
@@ -80,6 +81,7 @@ jobs:
           fi
 
       - name: Recover legacy GMGN metadata and capture baseline
+        id: recover_history
         run: |
           set -euo pipefail
           python recover_gmgn_history_metadata.py
@@ -91,27 +93,34 @@ jobs:
           python validate_gmgn_history_preservation.py --baseline gmgn_wallet_history.baseline.json --current gmgn_wallet_history.baseline.json
 
       - name: Validate Python modules
+        id: validate_modules
         run: |
           python -m py_compile scanner.py futures_pre_pump_engine.py wallet_quality_engine.py wallet_enhancement.py gmgn_layer.py wallet_clustering.py wallet_radar.py wallet_signal_profiles.py trade_readiness.py risk_engine.py paper_trading.py reverse_historical_discovery.py
 
       - name: Build wallet quality from existing history
+        id: wallet_quality
         run: WALLET_QUALITY_ONLY=1 python wallet_quality_engine.py
 
       - name: Build wallet clusters and radar
+        id: wallet_radar
         run: |
           python wallet_clustering.py
           python wallet_radar.py
 
       - name: Run exactly one integrated futures scanner pass
+        id: scanner_pass
         run: python wallet_quality_engine.py
 
       - name: Restore baseline GMGN metadata after scanner merge
+        id: merge_metadata
         run: python merge_gmgn_history_metadata.py --baseline gmgn_wallet_history.baseline.json --current gmgn_wallet_history.json
 
       - name: Rebuild descriptive wallet signal profiles
+        id: signal_profiles
         run: python wallet_signal_profiles.py
 
       - name: Refresh reverse historical discovery and validate
+        id: historical_validation
         run: |
           python reverse_historical_discovery.py
           python test_historical_replay.py
@@ -120,6 +129,7 @@ jobs:
           python final_integration_gate.py
 
       - name: Validate and persist scan history without touching paper book
+        id: persist_history
         run: |
           set -euo pipefail
           if [ ! -f gmgn_wallet_history.json ]; then
@@ -178,4 +188,36 @@ jobs:
             wallet_events.json
             reverse_historical_discovery.json
           if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Build run report and add it to the Actions summary
+        if: always()
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_WORKFLOW: ${{ github.workflow }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          SCAN_JOB_STATUS: ${{ job.status }}
+          STAGE_RESTORE_ARCHIVE: ${{ steps.restore_archive.outcome }}
+          STAGE_RECOVER_HISTORY: ${{ steps.recover_history.outcome }}
+          STAGE_VALIDATE_MODULES: ${{ steps.validate_modules.outcome }}
+          STAGE_WALLET_QUALITY: ${{ steps.wallet_quality.outcome }}
+          STAGE_WALLET_RADAR: ${{ steps.wallet_radar.outcome }}
+          STAGE_SCANNER_PASS: ${{ steps.scanner_pass.outcome }}
+          STAGE_MERGE_METADATA: ${{ steps.merge_metadata.outcome }}
+          STAGE_SIGNAL_PROFILES: ${{ steps.signal_profiles.outcome }}
+          STAGE_HISTORICAL_VALIDATION: ${{ steps.historical_validation.outcome }}
+          STAGE_PERSIST_HISTORY: ${{ steps.persist_history.outcome }}
+        run: python .github/scripts/build_scan_report.py
+
+      - name: Upload run report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: one-time-scan-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: scan-report/
+          if-no-files-found: warn
           retention-days: 90
