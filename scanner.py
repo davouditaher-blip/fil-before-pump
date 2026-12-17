@@ -615,10 +615,13 @@ def futures_symbol_info(symbol):
 def bybit_symbol(symbol):
     candidate = f"{str(symbol).upper()}USDT"
     spot, linear = load_bybit_symbols()
-    if candidate in spot:
-        return candidate, "spot"
+    # Futures stop monitoring must prefer the linear contract when the
+    # same symbol is also listed on spot. Spot candles cannot safely monitor
+    # a USDT perpetual position.
     if candidate in linear:
         return candidate, "linear"
+    if candidate in spot:
+        return candidate, "spot"
     return None, None
 
 
@@ -711,9 +714,15 @@ def fetch_stop_candles(symbol, source, start_time_ms=None):
         if source == "Gate Futures":
             if pair not in load_gate_futures_symbols():
                 return None
-            params = {"contract": gate_contract(symbol), "interval": "1m", "limit": 1000}
+            params = {"contract": gate_contract(symbol), "interval": "1m"}
             if start_ms:
+                # Gate rejects limit together with from/to. Use a bounded
+                # time-range page instead; the next poll resumes from the
+                # persisted cursor and advances through another contiguous batch.
                 params["from"] = start_ms // 1000
+                params["to"] = int(datetime.now(timezone.utc).timestamp()) - 60
+            else:
+                params["limit"] = 1000
             rows = get_json(BASE_GATE + "/api/v4/futures/usdt/candlesticks", params, timeout=15)
             if not isinstance(rows, list):
                 return None
@@ -3121,7 +3130,22 @@ def main():
             source = str(position.get("source") or "")
             if symbol:
                 cursor = int(position.get("last_stop_check_candle_ts") or 0)
-                stop_candles[symbol] = fetch_stop_candles(symbol, source, cursor + 60000 if cursor else None)
+                if cursor:
+                    start_ms = cursor + 60000
+                else:
+                    # A zero cursor is a real recovery case, not "fetch latest":
+                    # seed the first complete candle after this position entered.
+                    try:
+                        entry_dt = datetime.fromisoformat(
+                            str(position.get("entry_time") or "").replace("Z", "+00:00")
+                        )
+                        if entry_dt.tzinfo is None:
+                            raise ValueError("entry_time must be timezone-aware")
+                        entry_ms = int(entry_dt.timestamp() * 1000)
+                        start_ms = (entry_ms // 60000 + 1) * 60000
+                    except (TypeError, ValueError, OverflowError):
+                        start_ms = None
+                stop_candles[symbol] = fetch_stop_candles(symbol, source, start_ms)
         paper_state = update_paper_trading(
             approved_plans,
             current_prices=paper_prices,
