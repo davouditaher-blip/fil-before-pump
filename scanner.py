@@ -1981,9 +1981,9 @@ def goldrush_wallet_layer(coin):
     GoldRush's token_holders_v2 response carries concentration but never labels
     a transfer as a buy or sell, so we never infer flow from raw transfers.
     The three 7-day flow fields are instead filled from GMGN's own
-    provider-labelled smart-money trades for this symbol, which makes the EVM
-    project bucket able to exceed the concentration-only ceiling instead of
-    being structurally capped at 7/20.
+    provider-labelled smart-money trades matched on the exact chain+contract,
+    which makes the project bucket usable when a holder-map provider is down
+    without joining unrelated tokens that happen to share a symbol.
 
     Concentration is measured across every row the provider returned, and
     infrastructure is removed only from the smart-money holder list. Measuring
@@ -2027,8 +2027,8 @@ def goldrush_wallet_layer(coin):
             _GOLDRUSH_OUTCOMES[path] = GOLDRUSH_OUTCOME_UNUSABLE
             continue
 
-        # Contract-backed layer, so this asset is proven EVM. That is what
-        # makes the symbol-only GMGN join safe here and nowhere else.
+        # Holder-map data and GMGN flow are kept separate: GMGN flow is joined
+        # by exact chain+contract, never by symbol.
         flow = gmgn_flow_for_coin(coin)
         best = {
             "chain": chain,
