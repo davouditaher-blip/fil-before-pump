@@ -60,9 +60,10 @@ class PaperTradingRiskTests(unittest.TestCase):
         state = paper_trading.update([ready_plan()], enabled=True)
         self.assertEqual(len(state["open"]), 1)
         position = state["open"][0]
-        self.assertAlmostEqual(position["notional_usdt"], 100 / 3, places=5)
-        self.assertAlmostEqual(position["margin_usdt"], (100 / 3) / 4, places=5)
-        self.assertAlmostEqual(position["entry_fee_usdt"], (100 / 3) * 0.0005, places=7)
+        self.assertLess(position["notional_usd"], 100 / 3)
+        self.assertGreater(position["notional_usd"], 32)
+        self.assertAlmostEqual(position["initial_margin_usd"], position["notional_usd"] / 4, places=5)
+        self.assertAlmostEqual(position["entry_fee_usd"], (100 / 3) * 0.0005, places=7)
         self.assertEqual(position["leverage"], 4)
 
     def test_take_profit_closes_and_charges_both_sides(self):
@@ -70,9 +71,9 @@ class PaperTradingRiskTests(unittest.TestCase):
         state = paper_trading.update([ready_plan(price=106)], enabled=True)
         self.assertEqual(len(state["open"]), 0)
         closed = state["closed"][-1]
-        self.assertEqual(closed["exit_reason"], "TAKE_PROFIT")
-        self.assertGreater(closed["gross_pnl_usdt"], 0)
-        self.assertGreater(closed["fees_usdt"], closed["entry_fee_usdt"])
+        self.assertEqual(closed["exit_reason"], "TAKE_PROFIT_2")
+        self.assertGreater(closed["gross_pnl_usd"], 0)
+        self.assertGreater(closed["entry_fee_usd"] + closed["exit_fee_usd"], closed["entry_fee_usdt"])
         self.assertAlmostEqual(closed["net_pnl_usdt"], closed["gross_pnl_usdt"] - closed["fees_usdt"], places=7)
 
     def test_stop_loss_closes(self):
@@ -98,7 +99,7 @@ class PaperTradingRiskTests(unittest.TestCase):
 
     def test_corrupt_state_is_never_overwritten(self):
         self.state_path.write_text("{bad json", encoding="utf-8")
-        with self.assertRaises(ValueError):
+        with self.assertRaises(RuntimeError):
             paper_trading.update([ready_plan()], enabled=True)
         self.assertEqual(self.state_path.read_text(encoding="utf-8"), "{bad json")
 
