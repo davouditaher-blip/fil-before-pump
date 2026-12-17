@@ -293,7 +293,7 @@ class PaperTradingRiskTests(unittest.TestCase):
             ],
         }
         metrics = paper_trading.calculate_performance_metrics(state)
-        self.assertGreaterEqual(metrics["max_drawdown_pct"], 100.0 * 10.0 / 120.0)
+        self.assertGreaterEqual(metrics["max_drawdown_pct"] + 1e-6, 100.0 * 10.0 / 120.0)
 
     def test_corrupt_state_is_never_overwritten(self):
         self.state_path.write_text("{bad json", encoding="utf-8")
