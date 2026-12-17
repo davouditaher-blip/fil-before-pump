@@ -91,7 +91,7 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertEqual(position["leverage"], 4)
 
     def test_take_profit_closes_and_charges_both_sides(self):
-        paper_trading.update([ready_plan()], enabled=True)
+        paper_trading.update([ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True)
         state = paper_trading.update([ready_plan(price=106)], current_prices=fresh_prices(ready_plan(price=106)), enabled=True)
         self.assertEqual(len(state["open"]), 0)
         closed = state["closed"][-1]
@@ -101,7 +101,7 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertAlmostEqual(closed["net_pnl_usd"], closed["gross_pnl_usd"] - closed["entry_fee_usd"] - closed["exit_fee_usd"], places=7)
 
     def test_stop_loss_closes(self):
-        paper_trading.update([ready_plan()], enabled=True)
+        paper_trading.update([ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True)
         state = paper_trading.update([ready_plan(price=97)], current_prices=fresh_prices(ready_plan(price=97)), enabled=True)
         self.assertEqual(len(state["open"]), 0)
         self.assertEqual(state["closed"][-1]["exit_reason"], "STOP_LOSS")
@@ -151,12 +151,12 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertIn("account_risk_out_of_bounds", evaluate(plan)["blockers"])
         plan = ready_plan()
         plan["risk"] = "malformed"
-        self.assertFalse(evaluate(plan)["approved")
+        self.assertFalse(evaluate(plan)["approved"])
 
     def test_corrupt_state_is_never_overwritten(self):
         self.state_path.write_text("{bad json", encoding="utf-8")
         with self.assertRaises(RuntimeError):
-            paper_trading.update([ready_plan()], enabled=True)
+            paper_trading.update([ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True)
         self.assertEqual(self.state_path.read_text(encoding="utf-8"), "{bad json")
 
 
