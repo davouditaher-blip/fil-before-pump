@@ -3045,9 +3045,8 @@ def main():
         f"{len(rejected_plans)} risk-rejected"
     )
 
-    # The manual one-time scan can run in read-only paper-book mode.
-    # Default behavior is preserved for the regular scanner; the dedicated
-    # manual workflow sets PAPER_TRADING_ENABLED=0 so no paper state changes.
+    # Paper-book mutation is fail-closed for every workflow. It requires explicit
+    # opt-in, a released kill switch, and a fresh futures quote for each entry.
     paper_enabled = paper_trading_is_enabled()
     if paper_enabled:
         paper_prices = {
