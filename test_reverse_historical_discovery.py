@@ -333,6 +333,23 @@ class TestHistoryGateAndEmptyInput(unittest.TestCase):
         self.assertEqual(rhd.asset_observations(history), {})
 
 
+class TestProvisionalShortHistoryDiscovery(unittest.TestCase):
+    def test_short_history_leads_are_visible_but_never_eligible_for_proven(self):
+        history = {"0xprovisional": [
+            buy("0xprovisional", "SHORT", 1_000, 1.0),
+            sell("0xprovisional", "SHORT", 1_500, 1.25),
+        ]}
+        ungated = rhd.build(history, {}, min_history_days=0)
+        preview = rhd.provisional_discovery(ungated, limit=1)
+        self.assertEqual(preview["status"], "PROVISIONAL_SHORT_HISTORY")
+        self.assertFalse(preview["eligible_for_proven"])
+        self.assertFalse(preview["eligible_for_canonical_candidates"])
+        self.assertEqual(preview["candidate_count"], 1)
+        self.assertEqual(preview["returned_candidate_count"], 1)
+        self.assertEqual(preview["required_asset_history_days"], 90)
+        self.assertEqual(preview["candidates"][0]["wallet"], "0xprovisional")
+
+
 class TestWalletIdentityAndProvenance(unittest.TestCase):
     def test_evm_wallet_identity_is_case_canonicalised(self):
         # A real 40-hex address. A short "0xAbCdEf" is not an EVM address, so

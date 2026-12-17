@@ -1828,9 +1828,123 @@ def gmgn_flow_7d(history, symbol, now_ts, window_seconds=GMGN_FLOW_WINDOW_SECOND
 
 
 def gmgn_flow_for_symbol(symbol, now_ts=None):
-    """7-day GMGN flow for a symbol, read from the persisted history."""
+    """Legacy symbol-only flow; retained for diagnostics, never used for scoring."""
     now = now_ts or int(datetime.now(timezone.utc).timestamp())
     return gmgn_flow_7d(_gmgn_history(), symbol, now)
+
+
+_GMGN_CHAIN_ALIASES = {
+    "eth": "eth", "ethereum": "eth", "eth-mainnet": "eth",
+    "bsc": "bsc", "bnb": "bsc", "bsc-mainnet": "bsc",
+    "base": "base", "base-mainnet": "base",
+    "sol": "sol", "solana": "sol", "solana mainnet": "sol",
+}
+
+
+def _gmgn_chain_key(value):
+    key = _platform_key(value)
+    return _GMGN_CHAIN_ALIASES.get(key, "")
+
+
+_GMGN_CONTRACT_FLOW_INDEX = {}
+
+
+def _gmgn_contract_flow_index(window_seconds=GMGN_FLOW_WINDOW_SECONDS, now_ts=None):
+    """Build one bounded exact-contract index per scanner process, not per coin."""
+    cache_key = (int(window_seconds), int(now_ts) if now_ts is not None else "scan")
+    if cache_key in _GMGN_CONTRACT_FLOW_INDEX:
+        return _GMGN_CONTRACT_FLOW_INDEX[cache_key]
+    now = int(now_ts or datetime.now(timezone.utc).timestamp())
+    cutoff = now - int(window_seconds)
+    index = {}
+    for wallet, rows in (_gmgn_history() or {}).items():
+        if not wallet:
+            continue
+        for row in rows or []:
+            if not isinstance(row, dict):
+                continue
+            chain = _gmgn_chain_key(row.get("chain"))
+            address = str(row.get("address") or row.get("base_address") or row.get("token_address") or "").strip()
+            if not chain or not address:
+                continue
+            if chain != "sol":
+                address = address.lower()
+            ts = whv.event_ts(row)
+            if ts < cutoff or ts > now or ts <= 0:
+                continue
+            side = whv.event_side(row)
+            amount = whv.event_usd(row)
+            if amount <= 0 or side not in ("buy", "sell"):
+                continue
+            key = (chain, address)
+            entry = index.setdefault(key, {
+                "buyers": set(), "sellers": set(),
+                "buy_usd": 0.0, "sell_usd": 0.0, "rows": 0,
+            })
+            identity = str(wallet).lower()
+            entry["rows"] += 1
+            if side == "buy":
+                entry["buyers"].add(identity)
+                entry["buy_usd"] += amount
+            else:
+                entry["sellers"].add(identity)
+                entry["sell_usd"] += amount
+    _GMGN_CONTRACT_FLOW_INDEX[cache_key] = index
+    return index
+
+
+def gmgn_flow_for_coin(coin, now_ts=None, window_seconds=GMGN_FLOW_WINDOW_SECONDS):
+    """Exact-contract GMGN flow; ambiguous symbol-only rows are never joined.
+
+    A single index is built per process and matched by canonical chain+contract,
+    so the fallback remains inexpensive across the 300-asset futures universe.
+    """
+    contracts = set()
+    for platform in _platform_entries(coin or {}):
+        name = _platform_key(platform.get("name"))
+        address = str(platform.get("token_address") or platform.get("tokenAddress") or "").strip()
+        if not address:
+            continue
+        covalent_chain = COVALENT_CHAIN_BY_PLATFORM.get(name)
+        chain = _gmgn_chain_key(covalent_chain or name)
+        if not chain:
+            continue
+        if chain != "sol":
+            address = address.lower()
+        contracts.add((chain, address))
+    if not contracts:
+        return {}
+
+    index = _gmgn_contract_flow_index(window_seconds, now_ts=now_ts)
+    buyers, sellers = set(), set()
+    buy_usd = sell_usd = 0.0
+    matched_rows = 0
+    for chain, address in contracts:
+        entry = index.get((chain, address))
+        if not entry:
+            continue
+        buyers.update((chain, wallet) for wallet in entry["buyers"])
+        sellers.update((chain, wallet) for wallet in entry["sellers"])
+        buy_usd += entry["buy_usd"]
+        sell_usd += entry["sell_usd"]
+        matched_rows += entry["rows"]
+    if not matched_rows:
+        return {}
+    return {
+        "chain": sorted({chain for chain, _ in contracts}),
+        "mint": None,
+        "buy_sell_ratio_7d": round(buy_usd / sell_usd, 6) if sell_usd > 0 else None,
+        "buyers_7d": len(buyers),
+        "sellers_7d": len(sellers),
+        "buy_volume_7d": round(buy_usd, 2),
+        "sell_volume_7d": round(sell_usd, 2),
+        "flow_provider": FLOW_PROVIDER_GMGN,
+        "flow_semantics": FLOW_SEMANTICS_SMART_MONEY,
+        "flow_identity": "chain+contract",
+        "flow_matched_rows": matched_rows,
+        "provider": "GMGN-exact-contract-flow",
+        "holders": [],
+    }
 
 
 def _project_evidence_strength(layer):
@@ -1867,9 +1981,9 @@ def goldrush_wallet_layer(coin):
     GoldRush's token_holders_v2 response carries concentration but never labels
     a transfer as a buy or sell, so we never infer flow from raw transfers.
     The three 7-day flow fields are instead filled from GMGN's own
-    provider-labelled smart-money trades for this symbol, which makes the EVM
-    project bucket able to exceed the concentration-only ceiling instead of
-    being structurally capped at 7/20.
+    provider-labelled smart-money trades matched on the exact chain+contract,
+    which makes the project bucket usable when a holder-map provider is down
+    without joining unrelated tokens that happen to share a symbol.
 
     Concentration is measured across every row the provider returned, and
     infrastructure is removed only from the smart-money holder list. Measuring
@@ -1913,9 +2027,9 @@ def goldrush_wallet_layer(coin):
             _GOLDRUSH_OUTCOMES[path] = GOLDRUSH_OUTCOME_UNUSABLE
             continue
 
-        # Contract-backed layer, so this asset is proven EVM. That is what
-        # makes the symbol-only GMGN join safe here and nowhere else.
-        flow = gmgn_flow_for_symbol(coin.get("symbol"))
+        # Holder-map data and GMGN flow are kept separate: GMGN flow is joined
+        # by exact chain+contract, never by symbol.
+        flow = gmgn_flow_for_coin(coin)
         best = {
             "chain": chain,
             "mint": address,
@@ -2024,7 +2138,7 @@ def apply_wallet_signals(result, layer):
     ratio = layer.get("buy_sell_ratio_7d")
     if ratio is not None and ratio > 1.10:
         score += 12
-        reasons.append("Solana buy>sell 7d")
+        reasons.append("GMGN/on-chain buy>sell 7d")
     if layer.get("buyers_7d", 0) > layer.get("sellers_7d", 0):
         score += 6
         reasons.append("buyers > sellers 7d")
@@ -2729,13 +2843,20 @@ def main():
                 layer = solscan_wallet_layer(result["symbol"])
                 if layer:
                     layers.append(layer)
+            if coin:
+                # Exact chain+contract GMGN flow is independent of holder-map
+                # availability. Symbol-only history is deliberately excluded.
+                flow_layer = gmgn_flow_for_coin(coin)
+                if flow_layer:
+                    layers.append(flow_layer)
             if GOLDRUSH_API_KEY and coin:
                 layer = goldrush_wallet_layer(coin)
                 if layer:
                     layers.append(layer)
             for layer in layers:
                 layer["price_usd"] = float(result.get("price_usd") or 0)
-                wallet_layers.append(layer)
+                if layer.get("holders"):
+                    wallet_layers.append(layer)
                 apply_wallet_signals(result, layer)
             if layers:
                 result["wallet_provider"] = ",".join(sorted({l.get("provider", l.get("chain", "onchain")) for l in layers}))
@@ -2827,7 +2948,7 @@ def main():
         ratio = w.get("buy_sell_ratio_7d")
         buyers = int(w.get("buyers_7d", 0) or 0)
         sellers = int(w.get("sellers_7d", 0) or 0)
-        return ratio is not None and ratio > 1.10 and buyers > sellers
+        return buyers > sellers and (ratio is None or ratio > 1.10)
 
     before_guard = len(results)
     filtered_results = []
