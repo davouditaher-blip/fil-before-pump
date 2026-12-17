@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import paper_trading
+import scanner
 from risk_engine import evaluate
 from execution_safety import live_orders_enabled
 import final_integration_gate
@@ -444,6 +445,39 @@ class PaperTradingRiskTests(unittest.TestCase):
         }), encoding="utf-8")
         with self.assertRaisesRegex(RuntimeError, "taker fee rate"):
             paper_trading.update([ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True)
+
+    def test_malformed_persisted_realized_pnl_is_rejected(self):
+        for invalid in ("not-a-number", "NaN", float("nan"), float("inf"), None):
+            with self.subTest(invalid=invalid):
+                self.state_path.write_text(json.dumps({
+                    "mode": "PAPER_ONLY", "orders_enabled": False,
+                    "open": [], "closed": [],
+                    "account": {
+                        "initial_equity_usd": 100.0,
+                        "realized_pnl_usd": invalid,
+                    },
+                }), encoding="utf-8")
+                with self.assertRaisesRegex(RuntimeError, "realized_pnl_usd"):
+                    paper_trading.update(
+                        [ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True
+                    )
+
+    def test_bybit_stop_candle_fetch_uses_bounded_forward_page(self):
+        start_ms = int((datetime.now(timezone.utc) - timedelta(minutes=1500)).timestamp() * 1000)
+        older = start_ms
+        newer = start_ms + 60000
+        response = {"result": {"list": [
+            [str(newer), "100", "101", "99", "100"],
+            [str(older), "100", "101", "99", "100"],
+        ]}}
+        with patch.object(scanner, "bybit_symbol", return_value=("BTCUSDT", "linear")), \\
+             patch.object(scanner, "get_json", return_value=response) as request:
+            rows = scanner.fetch_stop_candles("BTC", "Bybit Futures", start_ms)
+        params = request.call_args.args[1]
+        self.assertEqual(params["start"], start_ms)
+        self.assertIn("end", params)
+        self.assertLessEqual(params["end"] - params["start"], 999 * 60000)
+        self.assertEqual([row[0] for row in rows], [older, newer])
 
     def test_final_gate_finite_number_rejects_nan(self):
         self.assertFalse(math.isfinite(final_integration_gate._finite_number(float("nan"))))
