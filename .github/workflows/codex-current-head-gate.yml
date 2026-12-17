@@ -9,6 +9,8 @@ on:
     types: [created]
   issue_comment:
     types: [created]
+  check_run:
+    types: [completed]
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
@@ -25,7 +27,7 @@ concurrency:
 
 jobs:
   gate:
-    if: github.event_name != 'issue_comment' || github.event.issue.pull_request != null
+    if: (github.event_name != 'issue_comment' || github.event.issue.pull_request != null) && (github.event_name != 'check_run' || github.event.check_run.name != 'gate')
     runs-on: ubuntu-latest
     steps:
       - name: Request and verify a Codex review for the exact PR head
@@ -41,6 +43,8 @@ jobs:
               prs = [context.payload.pull_request.number];
             } else if (context.payload.issue?.pull_request) {
               prs = [context.payload.issue.number];
+            } else if (context.payload.check_run?.pull_requests?.length) {
+              prs = [...new Set(context.payload.check_run.pull_requests.map(p => Number(p.number)).filter(Boolean))];
             } else if (context.payload.review?.pull_request_url) {
               const m = context.payload.review.pull_request_url.match(/\/pulls\/(\d+)$/);
               if (m) prs = [Number(m[1])];
