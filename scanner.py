@@ -1849,12 +1849,12 @@ def _gmgn_chain_key(value):
 _GMGN_CONTRACT_FLOW_INDEX = {}
 
 
-def _gmgn_contract_flow_index(window_seconds=GMGN_FLOW_WINDOW_SECONDS):
+def _gmgn_contract_flow_index(window_seconds=GMGN_FLOW_WINDOW_SECONDS, now_ts=None):
     """Build one bounded exact-contract index per scanner process, not per coin."""
-    cache_key = int(window_seconds)
+    cache_key = (int(window_seconds), int(now_ts) if now_ts is not None else "scan")
     if cache_key in _GMGN_CONTRACT_FLOW_INDEX:
         return _GMGN_CONTRACT_FLOW_INDEX[cache_key]
-    now = int(datetime.now(timezone.utc).timestamp())
+    now = int(now_ts or datetime.now(timezone.utc).timestamp())
     cutoff = now - cache_key
     index = {}
     for wallet, rows in (_gmgn_history() or {}).items():
@@ -1915,7 +1915,7 @@ def gmgn_flow_for_coin(coin, now_ts=None, window_seconds=GMGN_FLOW_WINDOW_SECOND
     if not contracts:
         return {}
 
-    index = _gmgn_contract_flow_index(window_seconds)
+    index = _gmgn_contract_flow_index(window_seconds, now_ts=now_ts)
     buyers, sellers = set(), set()
     buy_usd = sell_usd = 0.0
     matched_rows = 0
