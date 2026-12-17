@@ -26,6 +26,7 @@ class BuildScanReportTests(unittest.TestCase):
                 "LIVE_ORDERS_ENABLED": "False",
                 "PAPER_TRADING_ENABLED": "0",
                 "GITHUB_RUN_ID": "123",
+                "STAGE_SCANNER_PASS": "success",
             }
             report = build_report(root, env)
             self.assertEqual(report["summary"]["wallet_quality_profiles"], 2)
@@ -35,6 +36,7 @@ class BuildScanReportTests(unittest.TestCase):
             self.assertEqual(report["summary"]["paper_open_positions"], 1)
             self.assertTrue(report["safety"]["workflow_safety_flags_valid"])
             self.assertEqual(report["selection"]["rank_range"], "top100")
+            self.assertEqual(report["stages"]["scanner_pass"], "success")
             self.assertIn("Scan Run Report", render_markdown(report))
 
     def test_missing_data_is_unavailable_not_zero(self):
