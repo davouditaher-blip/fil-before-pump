@@ -203,6 +203,50 @@ class PaperTradingRiskTests(unittest.TestCase):
     def test_final_gate_finite_number_rejects_nan(self):
         self.assertFalse(math.isfinite(final_integration_gate._finite_number(float("nan"))))
 
+    def test_final_gate_take_profit_rejects_non_finite_values(self):
+        minimum = final_integration_gate.MIN_TAKE_PROFIT_PCT
+        for invalid in (float("nan"), float("inf"), float("-inf")):
+            self.assertFalse(final_integration_gate._finite_at_least(invalid, minimum))
+        self.assertFalse(final_integration_gate._finite_at_least(minimum - 0.01, minimum))
+        self.assertTrue(final_integration_gate._finite_at_least(minimum, minimum))
+
+    def test_final_gate_accepts_legacy_paper_shape_only_with_safe_summary(self):
+        self.assertTrue(final_integration_gate._paper_orders_flags_valid({
+            "mode": "PAPER_ONLY", "summary": {"orders_enabled": False}
+        }))
+        self.assertFalse(final_integration_gate._paper_orders_flags_valid({
+            "mode": "PAPER_ONLY", "orders_enabled": True,
+            "summary": {"orders_enabled": False}
+        }))
+        self.assertFalse(final_integration_gate._paper_orders_flags_valid({
+            "mode": "PAPER_ONLY", "summary": {"orders_enabled": True}
+        }))
+        self.assertFalse(final_integration_gate._paper_orders_flags_valid({
+            "mode": "PAPER_ONLY"
+        }))
+
+    def test_performance_drawdown_includes_open_mark_to_market_loss(self):
+        state = {
+            "account": {
+                "initial_equity_usd": 100.0,
+                "realized_pnl_usd": 0.0,
+                "taker_fee_rate": 0.0005,
+            },
+            "closed": [],
+            "open": [{
+                "accounting_version": 1,
+                "quantity": 1.0,
+                "entry_price": 100.0,
+                "last_price": 90.0,
+                "initial_margin_usd": 25.0,
+            }],
+        }
+        metrics = paper_trading.calculate_performance_metrics(state)
+        self.assertEqual(metrics["open_position_count"], 1)
+        self.assertLess(metrics["open_unrealized_net_pnl_usd"], 0)
+        self.assertLess(metrics["mark_to_market_equity_usd"], 100.0)
+        self.assertGreater(metrics["max_drawdown_pct"], 10.0)
+
     def test_corrupt_state_is_never_overwritten(self):
         self.state_path.write_text("{bad json", encoding="utf-8")
         with self.assertRaises(RuntimeError):
