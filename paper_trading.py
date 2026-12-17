@@ -408,6 +408,7 @@ def _update_locked(
     still_open = []
     closed_symbols = set()
     stale_open_position = False
+    legacy_close_requires_reconciliation = False
     stop_candles = stop_candles if isinstance(stop_candles, dict) else {}
     price_sources = price_sources if isinstance(price_sources, dict) else {}
     for pos in state["open"]:
@@ -500,22 +501,31 @@ def _update_locked(
         pos["last_price"] = current
         pos["last_seen_at"] = now
         if reason:
+            if not _is_accounted(pos):
+                legacy_close_requires_reconciliation = True
             _close(pos, fill_market, reason, now, account)
             state["closed"].append(pos)
             closed_symbols.add(symbol)
         else:
             still_open.append(pos)
     state["open"] = still_open
+    # Once an unquantified legacy position closes, its realized impact cannot
+    # be reconstructed safely. Keep new entries blocked until explicit ledger
+    # reconciliation; never silently release the unknown-risk reservation.
+    state["legacy_reconciliation_required"] = (
+        bool(state.get("legacy_reconciliation_required"))
+        or legacy_close_requires_reconciliation
+    )
 
-    # Start a new UTC daily accounting window without carrying yesterday's PnL into it.
+    # Roll the UTC daily baseline only with a complete, fresh mark of every
+    # accounted open position. If coverage is stale, leave the prior date and
+    # baseline untouched; the first complete update after rollover establishes
+    # the new baseline from a fully marked account.
     today = _today()
-    if account.get("daily_date_utc") != today:
+    if account.get("daily_date_utc") != today and not stale_open_position:
         snapshot = _account_snapshot(state)
         account["daily_date_utc"] = today
-        account["daily_start_equity_usd"] = (
-            snapshot["equity_usd"] if not stale_open_position
-            else _num(account.get("initial_equity_usd")) + _num(account.get("realized_pnl_usd"))
-        )
+        account["daily_start_equity_usd"] = snapshot["equity_usd"]
 
     snapshot = _account_snapshot(state)
     daily_pnl = snapshot["equity_usd"] - _num(account.get("daily_start_equity_usd"))
@@ -523,7 +533,12 @@ def _update_locked(
     reserved_open_risk = _reserved_open_stop_risk(state["open"])
     unknown_open_risk = _has_unquantified_open_risk(state["open"])
     daily_risk_used = max(0.0, -daily_pnl) + reserved_open_risk
-    daily_blocked = daily_pnl <= -daily_limit or unknown_open_risk or daily_risk_used >= daily_limit or stale_open_position
+    reconciliation_blocked = bool(state.get("legacy_reconciliation_required"))
+    daily_blocked = (
+        daily_pnl <= -daily_limit or unknown_open_risk
+        or daily_risk_used >= daily_limit or stale_open_position
+        or reconciliation_blocked
+    )
 
     open_symbols = {str(p.get("symbol") or "").upper() for p in state["open"]}
     # Never size a new position against equity containing a stale open-position mark.
@@ -697,6 +712,7 @@ def _update_locked(
             "stop_monitoring_complete": not stale_open_position,
             "daily_loss_limit_usd": round(daily_limit, 8),
             "daily_loss_blocked": daily_blocked or stale_open_position,
+            "legacy_reconciliation_required": reconciliation_blocked,
             "risk_per_trade_pct": RISK_PER_TRADE_PCT,
             "max_leverage": MAX_LEVERAGE,
             "taker_fee_rate": fee_rate if "fee_rate" in locals() else TAKER_FEE_RATE,
