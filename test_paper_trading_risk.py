@@ -1,5 +1,7 @@
 """Regression tests for the fail-closed paper risk pipeline."""
 import os
+import json
+import math
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -9,6 +11,7 @@ from unittest.mock import patch
 import paper_trading
 from risk_engine import evaluate
 from execution_safety import live_orders_enabled
+import final_integration_gate
 from trade_readiness import build_trade_plan
 
 
@@ -180,6 +183,25 @@ class PaperTradingRiskTests(unittest.TestCase):
         plan = ready_plan()
         plan["risk"] = "malformed"
         self.assertFalse(evaluate(plan)["approved"])
+
+    def test_missing_quote_for_existing_position_blocks_new_entries(self):
+        first = ready_plan("OPEN")
+        paper_trading.update([first], current_prices=fresh_prices(first), enabled=True)
+        other = ready_plan("NEW")
+        state = paper_trading.update([other], current_prices=fresh_prices(other), enabled=True)
+        self.assertEqual({p["symbol"] for p in state["open"]}, {"OPEN"})
+        self.assertEqual(state["summary"]["open_count"], 1)
+
+    def test_negative_persisted_fee_rate_is_rejected(self):
+        self.state_path.write_text(json.dumps({
+            "mode": "PAPER_ONLY", "orders_enabled": False, "open": [], "closed": [],
+            "account": {"initial_equity_usd": 100.0, "taker_fee_rate": -0.01},
+        }), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "taker fee rate"):
+            paper_trading.update([ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True)
+
+    def test_final_gate_finite_number_rejects_nan(self):
+        self.assertFalse(math.isfinite(final_integration_gate._finite_number(float("nan"))))
 
     def test_corrupt_state_is_never_overwritten(self):
         self.state_path.write_text("{bad json", encoding="utf-8")
