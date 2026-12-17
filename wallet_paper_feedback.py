@@ -87,7 +87,7 @@ def main():
 
     wallet_rows = []
     for identity, trades in wallet_groups.items():
-        pnls = [num(t.get("pnl_pct")) for t in trades]
+        pnls = [trade_return_pct(t) for t in trades]
         wins = sum(p > 0 for p in pnls)
         n = len(pnls)
         wallet_rows.append({
