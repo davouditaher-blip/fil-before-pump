@@ -1855,7 +1855,7 @@ def _gmgn_contract_flow_index(window_seconds=GMGN_FLOW_WINDOW_SECONDS, now_ts=No
     if cache_key in _GMGN_CONTRACT_FLOW_INDEX:
         return _GMGN_CONTRACT_FLOW_INDEX[cache_key]
     now = int(now_ts or datetime.now(timezone.utc).timestamp())
-    cutoff = now - cache_key
+    cutoff = now - int(window_seconds)
     index = {}
     for wallet, rows in (_gmgn_history() or {}).items():
         if not wallet:
