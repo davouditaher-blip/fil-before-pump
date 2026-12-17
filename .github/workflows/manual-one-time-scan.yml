@@ -179,3 +179,26 @@ jobs:
             reverse_historical_discovery.json
           if-no-files-found: ignore
           retention-days: 90
+
+      - name: Build run report and add it to the Actions summary
+        if: always()
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_WORKFLOW: ${{ github.workflow }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_STEP_SUMMARY: ${{ github.step_summary }}
+          SCAN_JOB_STATUS: ${{ job.status }}
+        run: python .github/scripts/build_scan_report.py
+
+      - name: Upload run report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: one-time-scan-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: scan-report/
+          if-no-files-found: warn
+          retention-days: 90
