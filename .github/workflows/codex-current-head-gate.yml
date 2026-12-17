@@ -104,7 +104,7 @@ jobs:
                           isResolved
                           isOutdated
                           comments(first: 20) {
-                            nodes { author { login } body }
+                            nodes { author { login } body originalCommit { oid } }
                           }
                         }
                         pageInfo { hasNextPage endCursor }
@@ -118,11 +118,12 @@ jobs:
                 const result = await github.graphql(query, { owner, repo, number, cursor });
                 const connection = result.repository.pullRequest.reviewThreads;
                 for (const thread of connection.nodes) {
-                  const codexThread = thread.comments.nodes.some(c =>
+                  const codexThreadOnHead = thread.comments.nodes.some(c =>
                     (c.author?.login || "").includes("codex") &&
-                    /codex-code-review-finding:v1|\*\*<sub>/i.test(c.body || "")
+                    c.originalCommit?.oid === head &&
+                    /codex-code-review-finding:v1|\\*\\*<sub>/i.test(c.body || "")
                   );
-                  if (codexThread && !thread.isResolved && !thread.isOutdated) {
+                  if (codexThreadOnHead && !thread.isResolved && !thread.isOutdated) {
                     currentUnresolved.push(thread);
                   }
                 }
