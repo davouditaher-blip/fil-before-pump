@@ -130,14 +130,22 @@ jobs:
               const ciReady = pendingChecks.length === 0 && failedChecks.length === 0 && relevantChecks.length > 0;
 
               // Wait for CI before requesting review; rapid commits should not create review spam.
-              const requestMarker = `<!-- codex-review-requested:${head} -->`;
+              const requestMarker = "<!-- codex-review-requested:" + head + " -->";
               const alreadyRequested = comments.some(c => (c.body || "").includes(requestMarker));
               if (ciReady && !reviewedCurrentHead && !alreadyRequested) {
+                const requestBody = [
+                  "@codex review",
+                  "",
+                  "Automated current-head review request. Review only this exact HEAD: " + head + ".",
+                  "Follow the finding lifecycle in AGENTS.md. Report only reproducible current-head root causes; classify historical/fixed/duplicate findings without repeating them.",
+                  "Do not run scans, Backfill, paper simulation, or live execution.",
+                  "",
+                  requestMarker
+                ].join("\n");
                 await github.rest.issues.createComment({
-                  owner, repo, issue_number: number,
-                  body: `@codex review\\n\\nAutomated current-head review request. Review **only** \\`${head}\\` and follow the finding lifecycle in AGENTS.md. Report only reproducible current-head root causes; classify historical/fixed/duplicate findings without repeating them. Do not run scans, Backfill, paper simulation, or live execution.\\n\\n${requestMarker}`
+                  owner, repo, issue_number: number, body: requestBody
                 });
-                core.notice(`PR #${number}: requested Codex review for ${shortHead}.`);
+                core.notice("PR #" + number + ": requested Codex review for " + shortHead + ".");
               }
               const status = fresh && cleanThreads && ciReady ? "PASS" : "BLOCKED";
               core.summary.addHeading(`PR #${number} — ${status}`);
