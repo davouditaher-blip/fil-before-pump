@@ -538,7 +538,11 @@ def _update_locked(
                     baseline_peak = max(baseline_peak, realized_equity)
         state["equity_history_baseline_peak_usd"] = round(baseline_peak, 8)
         state["equity_history"] = []
-    state["equity_history"].append({"at": now, "equity_usd": snapshot["equity_usd"]})
+    # A mark-to-market sample is valid only when every accounted open position
+    # has a fresh quote in this update. Otherwise the aggregate would mix fresh
+    # prices with stale last_price values and could conceal an equity trough.
+    if not stale_open_position:
+        state["equity_history"].append({"at": now, "equity_usd": snapshot["equity_usd"]})
     performance = calculate_performance_metrics(state)
     wins = sum(_num(p.get("net_pnl_usd")) > 0 for p in accounted_closed)
     losses = sum(_num(p.get("net_pnl_usd")) <= 0 for p in accounted_closed)
