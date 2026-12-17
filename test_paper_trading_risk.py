@@ -224,6 +224,62 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertEqual({row["symbol"] for row in state["open"]}, {"OPEN"})
         self.assertFalse(state["open"][0]["stop_monitoring_complete"])
 
+    def test_closed_legacy_position_keeps_new_entries_blocked(self):
+        plan, position, base_ms = self._open_position_with_candle_cursor("LEGACY")
+        persisted = json.loads(self.state_path.read_text(encoding="utf-8"))
+        legacy = persisted["open"][0]
+        for key in (
+            "accounting_version", "quantity", "actual_stop_risk_usd",
+            "initial_margin_usd", "entry_fee_usd", "risk_budget_usd",
+        ):
+            legacy.pop(key, None)
+        self.state_path.write_text(json.dumps(persisted), encoding="utf-8")
+        stop = position["stop_price"]
+        candles = self._full_candle_coverage(
+            base_ms, self._candle(base_ms + 60000, 100, 101, stop - 1, 99)
+        )
+        new_plan = ready_plan("NEW")
+        state = paper_trading.update(
+            [new_plan],
+            current_prices=fresh_prices(plan, new_plan),
+            stop_candles={"LEGACY": candles},
+            enabled=True,
+        )
+        self.assertEqual(len(state["open"]), 0)
+        self.assertEqual(state["closed"][-1]["accounting_status"], "LEGACY_UNSIZED")
+        self.assertTrue(state["legacy_reconciliation_required"])
+        self.assertTrue(state["summary"]["account"]["daily_loss_blocked"])
+
+    def test_daily_rollover_waits_for_complete_fresh_position_marks(self):
+        plan, position, base_ms = self._open_position_with_candle_cursor("ROLL")
+        yesterday = (datetime.now(timezone.utc).date() - timedelta(days=1)).isoformat()
+        persisted = json.loads(self.state_path.read_text(encoding="utf-8"))
+        persisted["account"]["daily_date_utc"] = yesterday
+        persisted["account"]["daily_start_equity_usd"] = 91.0
+        self.state_path.write_text(json.dumps(persisted), encoding="utf-8")
+
+        stale = paper_trading.update(
+            [plan], current_prices=fresh_prices(plan),
+            stop_candles={"ROLL": None}, enabled=True,
+        )
+        self.assertEqual(stale["account"]["daily_date_utc"], yesterday)
+        self.assertEqual(stale["account"]["daily_start_equity_usd"], 91.0)
+        self.assertTrue(stale["summary"]["account"]["daily_loss_blocked"])
+
+        candles = self._full_candle_coverage(
+            base_ms, self._candle(base_ms + 60000, 100, 101, 99, 100)
+        )
+        fresh = paper_trading.update(
+            [plan], current_prices=fresh_prices(plan),
+            stop_candles={"ROLL": candles}, enabled=True,
+        )
+        self.assertEqual(fresh["account"]["daily_date_utc"], paper_trading._today())
+        self.assertAlmostEqual(
+            fresh["account"]["daily_start_equity_usd"],
+            fresh["summary"]["account"]["equity_usd"], places=7,
+        )
+        self.assertAlmostEqual(fresh["summary"]["account"]["daily_pnl_usd"], 0.0, places=7)
+
     def test_missing_stop_candle_coverage_blocks_new_entries(self):
         opened, _, _ = self._open_position_with_candle_cursor("OPEN")
         new_plan = ready_plan("NEW")
