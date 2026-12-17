@@ -462,7 +462,10 @@ def _update_locked(
             if following[0] - previous[0] != 60000:
                 candle_error = True
                 break
-        if completed[0][0] != expected:
+        latest_expected = (int(datetime.now(timezone.utc).timestamp() * 1000) // 60000 - 1) * 60000
+        if completed[0][0] != expected or completed[-1][0] != latest_expected:
+            # Also verify the tail: a contiguous but truncated/stale response
+            # must not be mistaken for full coverage through the latest minute.
             candle_error = True
         if candle_error:
             stale_open_position = True
