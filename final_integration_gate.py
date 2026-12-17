@@ -21,6 +21,22 @@ def _finite_number(value, default=float("nan")):
         return default
     return number if math.isfinite(number) else default
 
+def _finite_at_least(value: float, minimum: float) -> bool:
+    """Reject NaN/Infinity as well as finite values below the required minimum."""
+    return math.isfinite(value) and value >= minimum
+
+
+def _paper_orders_flags_valid(paper: dict) -> bool:
+    """Accept legacy root shape only when its summary explicitly disables orders."""
+    if not isinstance(paper, dict):
+        return False
+    summary = paper.get("summary")
+    if not isinstance(summary, dict) or summary.get("orders_enabled") is not False:
+        return False
+    if "orders_enabled" in paper:
+        return paper.get("orders_enabled") is False
+    return True
+
 
 REQUIRED_CODE = [
     "scanner.py",
@@ -144,18 +160,16 @@ def main() -> None:
             errors.append(f"invalid leverage cap for {plan.get('symbol')}")
         if not 0 < stop_loss <= MAX_STOP_LOSS_PCT:
             errors.append(f"invalid stop-loss percentage for {plan.get('symbol')}")
-        if take_profit_1 < MIN_TAKE_PROFIT_PCT:
-            errors.append(f"take-profit below minimum for {plan.get('symbol')}")
-        if take_profit_2 < MIN_TAKE_PROFIT_PCT:
-            errors.append(f"second take-profit below minimum for {plan.get('symbol')}")
+        if not _finite_at_least(take_profit_1, MIN_TAKE_PROFIT_PCT):
+            errors.append(f"invalid or below-minimum take-profit for {plan.get('symbol')}")
+        if not _finite_at_least(take_profit_2, MIN_TAKE_PROFIT_PCT):
+            errors.append(f"invalid or below-minimum second take-profit for {plan.get('symbol')}")
 
     paper = data.get("paper_trades.json", {})
     if paper.get("mode") != "PAPER_ONLY":
         errors.append("paper trading mode is not PAPER_ONLY")
-    if paper.get("orders_enabled") is not False:
-        errors.append("paper trading root orders_enabled is not false")
-    if (paper.get("summary") or {}).get("orders_enabled") is not False:
-        errors.append("paper trading orders_enabled is not false")
+    if not _paper_orders_flags_valid(paper):
+        errors.append("paper trading orders_enabled is not explicitly false in the root or legacy summary")
 
     memory = data.get("wallet_performance_memory.json", {})
     if memory.get("mode") != "PAPER_ONLY":
