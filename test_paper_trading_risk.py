@@ -443,7 +443,7 @@ class PaperTradingRiskTests(unittest.TestCase):
             "mode": "PAPER_ONLY", "orders_enabled": False, "open": [], "closed": [],
             "account": {"initial_equity_usd": 100.0, "taker_fee_rate": -0.01},
         }), encoding="utf-8")
-        with self.assertRaisesRegex(RuntimeError, "taker fee rate"):
+        with self.assertRaisesRegex(RuntimeError, "taker_fee_rate"):
             paper_trading.update([ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True)
 
     def test_malformed_persisted_realized_pnl_is_rejected(self):
