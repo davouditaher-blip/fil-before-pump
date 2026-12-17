@@ -136,11 +136,28 @@ def _load() -> dict[str, Any]:
     defaults = _new_account()
     for key, value in defaults.items():
         account.setdefault(key, value)
-    if _num(account.get("initial_equity_usd")) <= 0:
-        raise RuntimeError("invalid paper account initial equity")
-    fee_rate = _num(account.get("taker_fee_rate"), -1.0)
-    if not math.isfinite(fee_rate) or not 0.0 <= fee_rate <= 0.01:
-        raise RuntimeError("invalid persisted paper account taker fee rate")
+    # Persisted account values are authoritative risk inputs. Never coerce
+    # malformed values (especially realized PnL) to defaults: doing so can
+    # erase losses and permit entries against overstated equity.
+    numeric_bounds = {
+        "initial_equity_usd": (0.0, float("inf"), False),
+        "realized_pnl_usd": (-float("inf"), float("inf"), True),
+        "daily_start_equity_usd": (0.0, float("inf"), False),
+        "daily_loss_limit_usd": (0.0, float("inf"), False),
+        "risk_per_trade_pct": (0.0, 100.0, False),
+        "max_leverage": (0.0, 100.0, False),
+        "taker_fee_rate": (0.0, 0.01, False),
+    }
+    for field, (minimum, maximum, allow_minimum) in numeric_bounds.items():
+        value = account.get(field)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise RuntimeError(f"invalid persisted paper account {field}")
+        if (value < minimum if allow_minimum else value <= minimum) or value > maximum:
+            raise RuntimeError(f"invalid persisted paper account {field}")
+    try:
+        datetime.fromisoformat(str(account.get("daily_date_utc")))
+    except (TypeError, ValueError):
+        raise RuntimeError("invalid persisted paper account daily_date_utc")
     data["schema_version"] = SCHEMA_VERSION
     return data
 
