@@ -676,15 +676,23 @@ def candles(symbol, interval, limit=220):
     return []
 
 
-def fetch_stop_candles(symbol, source):
-    """Fetch one-minute OHLC from the exact venue used to open the position."""
+def fetch_stop_candles(symbol, source, start_time_ms=None):
+    """Fetch the next contiguous one-minute OHLC batch from the position's venue.
+
+    The caller persists the last checked candle. Supplying that cursor as the
+    API start bound lets long outages recover in bounded batches instead of
+    repeatedly fetching only the newest 1,000 minutes.
+    """
     pair = f"{str(symbol).upper()}USDT"
     try:
+        start_ms = max(0, int(start_time_ms or 0))
         if source == "Binance Futures":
             if pair not in load_binance_futures_symbols():
                 return None
-            rows = get_json(BASE_BINANCE_FUTURES + "/fapi/v1/klines",
-                {"symbol": pair, "interval": "1m", "limit": 1000}, timeout=15)
+            params = {"symbol": pair, "interval": "1m", "limit": 1000}
+            if start_ms:
+                params["startTime"] = start_ms
+            rows = get_json(BASE_BINANCE_FUTURES + "/fapi/v1/klines", params, timeout=15)
             if not isinstance(rows, list):
                 return None
             return [[int(r[0]), r[1], r[2], r[3], r[4]] for r in rows if isinstance(r, list) and len(r) >= 5]
@@ -692,8 +700,10 @@ def fetch_stop_candles(symbol, source):
             bybit_pair, category = bybit_symbol(symbol)
             if not bybit_pair or category != "linear":
                 return None
-            data = get_json(BASE_BYBIT + "/v5/market/kline",
-                {"category": "linear", "symbol": bybit_pair, "interval": "1", "limit": 1000}, timeout=15)
+            params = {"category": "linear", "symbol": bybit_pair, "interval": "1", "limit": 1000}
+            if start_ms:
+                params["start"] = start_ms
+            data = get_json(BASE_BYBIT + "/v5/market/kline", params, timeout=15)
             rows = (data.get("result") or {}).get("list") if isinstance(data, dict) else None
             if not isinstance(rows, list):
                 return None
@@ -701,8 +711,10 @@ def fetch_stop_candles(symbol, source):
         if source == "Gate Futures":
             if pair not in load_gate_futures_symbols():
                 return None
-            rows = get_json(BASE_GATE + "/api/v4/futures/usdt/candlesticks",
-                {"contract": gate_contract(symbol), "interval": "1m", "limit": 1000}, timeout=15)
+            params = {"contract": gate_contract(symbol), "interval": "1m", "limit": 1000}
+            if start_ms:
+                params["from"] = start_ms // 1000
+            rows = get_json(BASE_GATE + "/api/v4/futures/usdt/candlesticks", params, timeout=15)
             if not isinstance(rows, list):
                 return None
             return [[int(r.get("t", 0)) * 1000, r.get("o"), r.get("h"), r.get("l"), r.get("c")]
@@ -3108,7 +3120,8 @@ def main():
             symbol = str(position.get("symbol") or "").upper()
             source = str(position.get("source") or "")
             if symbol:
-                stop_candles[symbol] = fetch_stop_candles(symbol, source)
+                cursor = int(position.get("last_stop_check_candle_ts") or 0)
+                stop_candles[symbol] = fetch_stop_candles(symbol, source, cursor + 60000 if cursor else None)
         paper_state = update_paper_trading(
             approved_plans,
             current_prices=paper_prices,
