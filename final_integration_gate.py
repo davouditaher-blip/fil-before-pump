@@ -23,6 +23,7 @@ REQUIRED_CODE = [
     "confluence_engine.py",
     "trade_readiness.py",
     "risk_engine.py",
+    "execution_safety.py",
     "paper_trading.py",
     "paper_performance.py",
     "wallet_paper_feedback.py",
