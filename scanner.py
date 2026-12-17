@@ -12,7 +12,7 @@ from confluence_engine import build_confluence
 from futures_pre_pump_engine import score_candidate as score_pre_pump_candidate
 from trade_readiness import build as build_trade_readiness
 from risk_engine import evaluate as evaluate_risk, filter_plans as filter_risk_plans
-from paper_trading import update as update_paper_trading
+from paper_trading import update as update_paper_trading, open_positions_for_monitoring
 from execution_safety import paper_trading_enabled as _paper_trading_enabled
 from wallet_intel_gate import (
     DISTRIBUTION_STATES,
@@ -674,6 +674,43 @@ def candles(symbol, interval, limit=220):
             except requests.RequestException:
                 pass
     return []
+
+
+def fetch_stop_candles(symbol, source):
+    """Fetch one-minute OHLC from the exact venue used to open the position."""
+    pair = f"{str(symbol).upper()}USDT"
+    try:
+        if source == "Binance Futures":
+            if pair not in load_binance_futures_symbols():
+                return None
+            rows = get_json(BASE_BINANCE_FUTURES + "/fapi/v1/klines",
+                {"symbol": pair, "interval": "1m", "limit": 1000}, timeout=15)
+            if not isinstance(rows, list):
+                return None
+            return [[int(r[0]), r[1], r[2], r[3], r[4]] for r in rows if isinstance(r, list) and len(r) >= 5]
+        if source == "Bybit Futures":
+            bybit_pair, category = bybit_symbol(symbol)
+            if not bybit_pair or category != "linear":
+                return None
+            data = get_json(BASE_BYBIT + "/v5/market/kline",
+                {"category": "linear", "symbol": bybit_pair, "interval": "1", "limit": 1000}, timeout=15)
+            rows = (data.get("result") or {}).get("list") if isinstance(data, dict) else None
+            if not isinstance(rows, list):
+                return None
+            return [[int(r[0]), r[1], r[2], r[3], r[4]] for r in reversed(rows) if isinstance(r, list) and len(r) >= 5]
+        if source == "Gate Futures":
+            if pair not in load_gate_futures_symbols():
+                return None
+            rows = get_json(BASE_GATE + "/api/v4/futures/usdt/candlesticks",
+                {"contract": gate_contract(symbol), "interval": "1m", "limit": 1000}, timeout=15)
+            if not isinstance(rows, list):
+                return None
+            return [[int(r.get("t", 0)) * 1000, r.get("o"), r.get("h"), r.get("l"), r.get("c")]
+                    for r in rows if isinstance(r, dict)]
+    except (requests.RequestException, TypeError, ValueError, KeyError, IndexError) as exc:
+        print(f"Paper stop-candle warning for {symbol} on {source}: {exc}")
+        return None
+    return None
 
 
 
@@ -3065,8 +3102,18 @@ def main():
             for pair, ticker in ftickers.items()
             if pair.endswith("USDT")
         }
+        open_positions = open_positions_for_monitoring()
+        stop_candles = {}
+        for position in open_positions:
+            symbol = str(position.get("symbol") or "").upper()
+            source = str(position.get("source") or "")
+            if symbol:
+                stop_candles[symbol] = fetch_stop_candles(symbol, source)
         paper_state = update_paper_trading(
-            approved_plans, current_prices=paper_prices, enabled=True
+            approved_plans,
+            current_prices=paper_prices,
+            stop_candles=stop_candles,
+            enabled=True,
         )
         print(
             f"Paper trading: {paper_state.get('summary', {}).get('open_count', 0)} open | "
