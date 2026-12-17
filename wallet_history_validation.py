@@ -76,6 +76,13 @@ HISTORY_FILE = Path("gmgn_wallet_history.json")
 # EVM addresses are 0x + exactly 40 hex characters. Only these are case-folded;
 # base58 Solana addresses are case-sensitive and must never be lowercased.
 _EVM_ADDRESS = re.compile(r"^0x[0-9a-fA-F]{40}$")
+_CHAIN_ALIASES = {
+    "ethereum": "eth", "eth-mainnet": "eth",
+    "bnb": "bsc", "bnb smart chain": "bsc", "bsc-mainnet": "bsc",
+    "base-mainnet": "base",
+    "solana": "sol", "solana-mainnet": "sol",
+    "polygon-mainnet": "polygon",
+}
 
 # Pre-pump success definition. Matches the existing rule in
 # gmgn_layer.analyze_wallet_activity / wallet_track_profile.
@@ -412,6 +419,11 @@ def asset_identity(row: dict[str, Any]) -> tuple[str, str] | None:
     chain = str(row.get("chain") or "").strip().lower()
     if not address or not chain:
         return None
+    chain = _CHAIN_ALIASES.get(chain, chain)
+    # EVM contract addresses are case-insensitive; Solana/base58 addresses are
+    # case-sensitive and must retain their exact spelling.
+    if _EVM_ADDRESS.fullmatch(address):
+        address = address.lower()
     return (chain, address)
 
 
