@@ -71,3 +71,9 @@ def test_paper_emergency_stop_overrides_opt_in(monkeypatch):
     monkeypatch.setenv("PAPER_TRADING_KILL_SWITCH", "0")
     monkeypatch.setenv("EMERGENCY_STOP", "1")
     assert scanner.paper_trading_is_enabled() is False
+
+def test_paper_kill_switch_defaults_on(monkeypatch):
+    monkeypatch.setenv("PAPER_TRADING_ENABLED", "1")
+    monkeypatch.delenv("PAPER_TRADING_KILL_SWITCH", raising=False)
+    monkeypatch.setenv("EMERGENCY_STOP", "0")
+    assert scanner.paper_trading_is_enabled() is False
