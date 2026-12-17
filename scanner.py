@@ -1828,9 +1828,98 @@ def gmgn_flow_7d(history, symbol, now_ts, window_seconds=GMGN_FLOW_WINDOW_SECOND
 
 
 def gmgn_flow_for_symbol(symbol, now_ts=None):
-    """7-day GMGN flow for a symbol, read from the persisted history."""
+    """Legacy symbol-only flow; retained for diagnostics, never used for scoring."""
     now = now_ts or int(datetime.now(timezone.utc).timestamp())
     return gmgn_flow_7d(_gmgn_history(), symbol, now)
+
+
+_GMGN_CHAIN_ALIASES = {
+    "eth": "eth", "ethereum": "eth", "eth-mainnet": "eth",
+    "bsc": "bsc", "bnb": "bsc", "bsc-mainnet": "bsc",
+    "base": "base", "base-mainnet": "base",
+    "sol": "sol", "solana": "sol", "solana mainnet": "sol",
+}
+
+
+def _gmgn_chain_key(value):
+    key = _platform_key(value)
+    return _GMGN_CHAIN_ALIASES.get(key, "")
+
+
+def gmgn_flow_for_coin(coin, now_ts=None, window_seconds=GMGN_FLOW_WINDOW_SECONDS):
+    """Exact-contract GMGN flow; ambiguous symbol-only rows are never joined.
+
+    GMGN history is matched by canonical chain + contract address. This allows
+    smart-money flow to remain available when a holder-map provider is down,
+    without attributing another token's trades merely because its ticker matches.
+    """
+    now = int(now_ts or datetime.now(timezone.utc).timestamp())
+    cutoff = now - int(window_seconds)
+    contracts = set()
+    for platform in _platform_entries(coin or {}):
+        name = _platform_key(platform.get("name"))
+        address = str(platform.get("token_address") or platform.get("tokenAddress") or "").strip()
+        if not address:
+            continue
+        covalent_chain = COVALENT_CHAIN_BY_PLATFORM.get(name)
+        chain = _gmgn_chain_key(covalent_chain or name)
+        if not chain:
+            continue
+        if chain != "sol":
+            address = address.lower()
+        contracts.add((chain, address))
+    if not contracts:
+        return {}
+
+    buyers, sellers = set(), set()
+    buy_usd = sell_usd = 0.0
+    matched_rows = 0
+    for wallet, rows in (_gmgn_history() or {}).items():
+        if not wallet:
+            continue
+        for row in rows or []:
+            if not isinstance(row, dict):
+                continue
+            chain = _gmgn_chain_key(row.get("chain"))
+            address = str(row.get("address") or row.get("base_address") or row.get("token_address") or "").strip()
+            if not chain or not address:
+                continue
+            if chain != "sol":
+                address = address.lower()
+            if (chain, address) not in contracts:
+                continue
+            ts = whv.event_ts(row)
+            if ts < cutoff or ts > now or ts <= 0:
+                continue
+            side = whv.event_side(row)
+            amount = whv.event_usd(row)
+            if amount <= 0 or side not in ("buy", "sell"):
+                continue
+            matched_rows += 1
+            identity = (chain, str(wallet).lower())
+            if side == "buy":
+                buyers.add(identity)
+                buy_usd += amount
+            else:
+                sellers.add(identity)
+                sell_usd += amount
+    if not matched_rows:
+        return {}
+    return {
+        "chain": sorted({chain for chain, _ in contracts}),
+        "mint": None,
+        "buy_sell_ratio_7d": round(buy_usd / sell_usd, 6) if sell_usd > 0 else None,
+        "buyers_7d": len(buyers),
+        "sellers_7d": len(sellers),
+        "buy_volume_7d": round(buy_usd, 2),
+        "sell_volume_7d": round(sell_usd, 2),
+        "flow_provider": FLOW_PROVIDER_GMGN,
+        "flow_semantics": FLOW_SEMANTICS_SMART_MONEY,
+        "flow_identity": "chain+contract",
+        "flow_matched_rows": matched_rows,
+        "provider": "GMGN-exact-contract-flow",
+        "holders": [],
+    }
 
 
 def _project_evidence_strength(layer):
@@ -1915,7 +2004,7 @@ def goldrush_wallet_layer(coin):
 
         # Contract-backed layer, so this asset is proven EVM. That is what
         # makes the symbol-only GMGN join safe here and nowhere else.
-        flow = gmgn_flow_for_symbol(coin.get("symbol"))
+        flow = gmgn_flow_for_coin(coin)
         best = {
             "chain": chain,
             "mint": address,
@@ -2024,7 +2113,7 @@ def apply_wallet_signals(result, layer):
     ratio = layer.get("buy_sell_ratio_7d")
     if ratio is not None and ratio > 1.10:
         score += 12
-        reasons.append("Solana buy>sell 7d")
+        reasons.append("GMGN/on-chain buy>sell 7d")
     if layer.get("buyers_7d", 0) > layer.get("sellers_7d", 0):
         score += 6
         reasons.append("buyers > sellers 7d")
@@ -2729,6 +2818,12 @@ def main():
                 layer = solscan_wallet_layer(result["symbol"])
                 if layer:
                     layers.append(layer)
+            if coin:
+                # Exact chain+contract GMGN flow is independent of holder-map
+                # availability. Symbol-only history is deliberately excluded.
+                flow_layer = gmgn_flow_for_coin(coin)
+                if flow_layer:
+                    layers.append(flow_layer)
             if GOLDRUSH_API_KEY and coin:
                 layer = goldrush_wallet_layer(coin)
                 if layer:
