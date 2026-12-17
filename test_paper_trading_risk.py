@@ -214,6 +214,10 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertTrue(final_integration_gate._paper_orders_flags_valid({
             "mode": "PAPER_ONLY", "summary": {"orders_enabled": False}
         }))
+        self.assertTrue(final_integration_gate._paper_orders_flags_valid({
+            "mode": "PAPER_ONLY", "orders_enabled": False,
+            "summary": {"orders_enabled": False}
+        }))
         self.assertFalse(final_integration_gate._paper_orders_flags_valid({
             "mode": "PAPER_ONLY", "orders_enabled": True,
             "summary": {"orders_enabled": False}
