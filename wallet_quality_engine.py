@@ -244,29 +244,48 @@ def build_profiles(data: dict[str, list[dict[str, Any]]] | None = None) -> dict[
         symbols = sorted({str(r.get("symbol") or "").upper() for r in qualified_buys if r.get("symbol")})
         sell_symbols = sorted({str(r.get("symbol") or "").upper() for r in qualified_sells if r.get("symbol")})
 
-        by_symbol: dict[str, list[dict[str, Any]]] = {}
+        # Holdings and repeated-asset counts use canonical chain+contract
+        # identity. A ticker can refer to multiple unrelated contracts.
+        by_asset: dict[tuple[str, str], list[dict[str, Any]]] = {}
         for row in rows:
-            symbol = str(row.get("symbol") or "").upper()
-            if symbol:
-                by_symbol.setdefault(symbol, []).append(row)
+            identity = whv.asset_identity(row)
+            if identity is not None:
+                by_asset.setdefault(identity, []).append(row)
 
-        active_assets = []
+        active_assets = set()
+        active_asset_identities = []
         asset_flow = {}
-        for symbol, symbol_rows in by_symbol.items():
-            buy_usd = sum(_usd(r) for r in symbol_rows if _side(r) == "buy" and _usd(r) >= THRESHOLD_USD)
-            sell_usd = sum(_usd(r) for r in symbol_rows if _side(r) == "sell" and _usd(r) >= THRESHOLD_USD)
+        for identity, asset_rows in by_asset.items():
+            chain, address = identity
+            asset_key = f"{chain}:{address}"
+            symbol = next(
+                (str(r.get("symbol") or "").upper() for r in asset_rows if r.get("symbol")),
+                "",
+            )
+            buy_usd = sum(_usd(r) for r in asset_rows if _side(r) == "buy" and _usd(r) >= THRESHOLD_USD)
+            sell_usd = sum(_usd(r) for r in asset_rows if _side(r) == "sell" and _usd(r) >= THRESHOLD_USD)
             net_usd = buy_usd - sell_usd
-            asset_flow[symbol] = {
+            asset_flow[asset_key] = {
+                "chain": chain,
+                "address": address,
+                "symbol": symbol or None,
                 "buy_usd": round(buy_usd, 2),
                 "sell_usd": round(sell_usd, 2),
                 "net_usd": round(net_usd, 2),
                 "exit_ratio": round(sell_usd / buy_usd, 3) if buy_usd > 0 else None,
             }
-            # Count a wallet as still holding only when qualified buy value
-            # remains above qualified sell value. A raw transaction-count
-            # comparison can misclassify one large exit as "holding".
+            # An asset is still held only when qualified buy value exceeds
+            # qualified sells for that exact contract on that exact chain.
             if buy_usd > sell_usd:
-                active_assets.append(symbol)
+                active_asset_identities.append(asset_key)
+                if symbol:
+                    active_assets.add(symbol)
+
+        asset_identities = sorted({
+            f"{identity[0]}:{identity[1]}"
+            for row in qualified_buys
+            if (identity := whv.asset_identity(row)) is not None
+        })
 
         attempts, hits = _forward_hit_rate(qualified_buys, rows)
         forward_hit_rate = round(hits / attempts * 100.0, 1) if attempts else None
@@ -282,7 +301,7 @@ def build_profiles(data: dict[str, list[dict[str, Any]]] | None = None) -> dict[
 
         buy_usd = sum(_usd(r) for r in qualified_buys)
         sell_usd = sum(_usd(r) for r in qualified_sells)
-        repeat_bonus = min(20.0, max(0.0, (len(symbols) - 1) * 5.0))
+        repeat_bonus = min(20.0, max(0.0, (len(asset_identities) - 1) * 5.0))
         capital_score = min(20.0, (buy_usd / 25000.0) * 20.0)
         activity_score = min(20.0, len(qualified_buys) * 3.0)
         hit_score = (forward_hit_rate / 100.0 * 30.0) if forward_hit_rate is not None else 0.0
@@ -294,13 +313,12 @@ def build_profiles(data: dict[str, list[dict[str, Any]]] | None = None) -> dict[
         if first_24_rate is not None:
             pre_pump_bonus += min(5.0, first_24_rate / 20.0)
         score = round(min(100.0, activity_score + capital_score + repeat_bonus + hit_score + realized_score + pre_pump_bonus), 1)
-        proven = bool(
-            len(qualified_buys) >= 3
-            and attempts >= 3
-            and forward_hit_rate is not None
-            and forward_hit_rate >= 60.0
-            and (first_entry_rate is None or first_entry_rate >= 50.0)
-        )
+        # The single canonical PROVEN definition is owned by
+        # wallet_history_validation: >=3 observed entries, >=2 genuine 2x
+        # successes, and >=60% win rate. The 10%/14d quality score above is
+        # useful ranking context but is not proof of a pre-pump edge.
+        historical_proof = whv.reconstruct_wallet(wallet, rows)
+        proven = bool(historical_proof.get("proven"))
 
         profiles[wallet] = {
             "wallet": wallet,
@@ -311,13 +329,21 @@ def build_profiles(data: dict[str, list[dict[str, Any]]] | None = None) -> dict[
             "assets": symbols,
             "sell_assets": sell_symbols,
             "active_assets": sorted(active_assets),
-            "repeat_asset_count": len(symbols),
+            "active_asset_identities": sorted(active_asset_identities),
+            "asset_identities": asset_identities,
+            "asset_flow": asset_flow,
+            "repeat_asset_count": len(asset_identities),
             "forward_14d_attempts": attempts,
             "forward_14d_hits": hits,
             "forward_14d_hit_rate": forward_hit_rate,
             "pre_pump_proof": pre_pump,
             "pre_pump_first_entry_rate": first_entry_rate,
             "pre_pump_24h_10pct_rate": first_24_rate,
+            "historical_proof": historical_proof,
+            "historical_observed_entries": historical_proof.get("observed_opportunities", 0),
+            "historical_successful_entries": historical_proof.get("successful_pre_pump_entries", 0),
+            "historical_win_rate": historical_proof.get("pre_pump_win_rate"),
+            "historical_proof_status": historical_proof.get("history_class"),
             "realized_sell_observations": len(pnl_rows),
             "realized_win_rate": realized_win_rate,
             "quality_score": score,
@@ -366,6 +392,11 @@ def run_integrated_scanner() -> None:
     import wallet_enhancement
 
     profiles = load_profiles()
+    profiles_by_identity = {
+        whv.wallet_identity(key): value
+        for key, value in profiles.items()
+        if whv.wallet_identity(key)
+    }
     original_apply = wallet_enhancement.scanner.apply_wallet_signals
 
     def quality_apply(result: dict[str, Any], layer: dict[str, Any] | None):
@@ -375,7 +406,7 @@ def run_integrated_scanner() -> None:
             proven_wallets = []
             for item in accumulating:
                 wallet = str(item.get("wallet") or "")
-                profile = profiles.get(wallet)
+                profile = profiles.get(wallet) or profiles_by_identity.get(whv.wallet_identity(wallet))
                 if not profile:
                     continue
                 row = {
