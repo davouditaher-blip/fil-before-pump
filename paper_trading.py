@@ -128,6 +128,9 @@ def _load() -> dict[str, Any]:
         account.setdefault(key, value)
     if _num(account.get("initial_equity_usd")) <= 0:
         raise RuntimeError("invalid paper account initial equity")
+    fee_rate = _num(account.get("taker_fee_rate"), -1.0)
+    if not math.isfinite(fee_rate) or not 0.0 <= fee_rate <= 0.01:
+        raise RuntimeError("invalid persisted paper account taker fee rate")
     data["schema_version"] = SCHEMA_VERSION
     return data
 
@@ -261,6 +264,7 @@ def _close(
             "exit_slippage_usd": round(qty * exit_slippage, 8),
             "total_slippage_usd": round(_num(position.get("entry_slippage_usd")) + qty * exit_slippage, 8),
             "net_pnl_usd": round(net, 8),
+            "net_pnl_pct": round(net / (entry * qty) * 100.0, 6) if entry * qty > 0 else 0.0,
             "pnl_multiple_of_risk": round(
                 net / _num(position.get("risk_budget_usd"), 1.0), 4
             ),
@@ -309,6 +313,7 @@ def _update_locked(
 
     still_open = []
     closed_symbols = set()
+    stale_open_position = False
     for pos in state["open"]:
         symbol = str(pos.get("symbol") or "").upper()
         plan = by_symbol.get(symbol)
@@ -316,6 +321,8 @@ def _update_locked(
         if current <= 0:
             pos["last_seen_at"] = now
             still_open.append(pos)
+            if _is_accounted(pos):
+                stale_open_position = True
             continue
         entry = _num(pos.get("entry_price"))
         sl = _num(pos.get("stop_price"))
@@ -358,7 +365,8 @@ def _update_locked(
     daily_blocked = daily_pnl <= -daily_limit
 
     open_symbols = {str(p.get("symbol") or "").upper() for p in state["open"]}
-    for plan in plans:
+    # Never size a new position against equity containing a stale open-position mark.
+    for plan in ([] if stale_open_position else plans):
         if str(plan.get("state")) != "PAPER_READY":
             continue
         if not evaluate(plan)["approved"]:
