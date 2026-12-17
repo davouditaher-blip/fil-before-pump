@@ -1846,15 +1846,59 @@ def _gmgn_chain_key(value):
     return _GMGN_CHAIN_ALIASES.get(key, "")
 
 
+_GMGN_CONTRACT_FLOW_INDEX = {}
+
+
+def _gmgn_contract_flow_index(window_seconds=GMGN_FLOW_WINDOW_SECONDS):
+    """Build one bounded exact-contract index per scanner process, not per coin."""
+    cache_key = int(window_seconds)
+    if cache_key in _GMGN_CONTRACT_FLOW_INDEX:
+        return _GMGN_CONTRACT_FLOW_INDEX[cache_key]
+    now = int(datetime.now(timezone.utc).timestamp())
+    cutoff = now - cache_key
+    index = {}
+    for wallet, rows in (_gmgn_history() or {}).items():
+        if not wallet:
+            continue
+        for row in rows or []:
+            if not isinstance(row, dict):
+                continue
+            chain = _gmgn_chain_key(row.get("chain"))
+            address = str(row.get("address") or row.get("base_address") or row.get("token_address") or "").strip()
+            if not chain or not address:
+                continue
+            if chain != "sol":
+                address = address.lower()
+            ts = whv.event_ts(row)
+            if ts < cutoff or ts > now or ts <= 0:
+                continue
+            side = whv.event_side(row)
+            amount = whv.event_usd(row)
+            if amount <= 0 or side not in ("buy", "sell"):
+                continue
+            key = (chain, address)
+            entry = index.setdefault(key, {
+                "buyers": set(), "sellers": set(),
+                "buy_usd": 0.0, "sell_usd": 0.0, "rows": 0,
+            })
+            identity = str(wallet).lower()
+            entry["rows"] += 1
+            if side == "buy":
+                entry["buyers"].add(identity)
+                entry["buy_usd"] += amount
+            else:
+                entry["sellers"].add(identity)
+                entry["sell_usd"] += amount
+    _GMGN_CONTRACT_FLOW_INDEX[cache_key] = index
+    return index
+
+
 def gmgn_flow_for_coin(coin, now_ts=None, window_seconds=GMGN_FLOW_WINDOW_SECONDS):
     """Exact-contract GMGN flow; ambiguous symbol-only rows are never joined.
 
-    GMGN history is matched by canonical chain + contract address. This allows
-    smart-money flow to remain available when a holder-map provider is down,
-    without attributing another token's trades merely because its ticker matches.
+    A single index is built per process and matched by canonical chain+contract,
+    so the fallback remains inexpensive across the 300-asset futures universe.
     """
-    now = int(now_ts or datetime.now(timezone.utc).timestamp())
-    cutoff = now - int(window_seconds)
     contracts = set()
     for platform in _platform_entries(coin or {}):
         name = _platform_key(platform.get("name"))
@@ -1871,38 +1915,19 @@ def gmgn_flow_for_coin(coin, now_ts=None, window_seconds=GMGN_FLOW_WINDOW_SECOND
     if not contracts:
         return {}
 
+    index = _gmgn_contract_flow_index(window_seconds)
     buyers, sellers = set(), set()
     buy_usd = sell_usd = 0.0
     matched_rows = 0
-    for wallet, rows in (_gmgn_history() or {}).items():
-        if not wallet:
+    for chain, address in contracts:
+        entry = index.get((chain, address))
+        if not entry:
             continue
-        for row in rows or []:
-            if not isinstance(row, dict):
-                continue
-            chain = _gmgn_chain_key(row.get("chain"))
-            address = str(row.get("address") or row.get("base_address") or row.get("token_address") or "").strip()
-            if not chain or not address:
-                continue
-            if chain != "sol":
-                address = address.lower()
-            if (chain, address) not in contracts:
-                continue
-            ts = whv.event_ts(row)
-            if ts < cutoff or ts > now or ts <= 0:
-                continue
-            side = whv.event_side(row)
-            amount = whv.event_usd(row)
-            if amount <= 0 or side not in ("buy", "sell"):
-                continue
-            matched_rows += 1
-            identity = (chain, str(wallet).lower())
-            if side == "buy":
-                buyers.add(identity)
-                buy_usd += amount
-            else:
-                sellers.add(identity)
-                sell_usd += amount
+        buyers.update((chain, wallet) for wallet in entry["buyers"])
+        sellers.update((chain, wallet) for wallet in entry["sellers"])
+        buy_usd += entry["buy_usd"]
+        sell_usd += entry["sell_usd"]
+        matched_rows += entry["rows"]
     if not matched_rows:
         return {}
     return {
@@ -2830,7 +2855,8 @@ def main():
                     layers.append(layer)
             for layer in layers:
                 layer["price_usd"] = float(result.get("price_usd") or 0)
-                wallet_layers.append(layer)
+                if layer.get("holders"):
+                    wallet_layers.append(layer)
                 apply_wallet_signals(result, layer)
             if layers:
                 result["wallet_provider"] = ",".join(sorted({l.get("provider", l.get("chain", "onchain")) for l in layers}))
@@ -2922,7 +2948,7 @@ def main():
         ratio = w.get("buy_sell_ratio_7d")
         buyers = int(w.get("buyers_7d", 0) or 0)
         sellers = int(w.get("sellers_7d", 0) or 0)
-        return ratio is not None and ratio > 1.10 and buyers > sellers
+        return buyers > sellers and (ratio is None or ratio > 1.10)
 
     before_guard = len(results)
     filtered_results = []
