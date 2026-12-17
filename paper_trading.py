@@ -160,6 +160,18 @@ def _is_accounted(position: dict[str, Any]) -> bool:
     return position.get("accounting_version") == 1 and _num(position.get("quantity")) > 0
 
 
+def _reserved_open_stop_risk(open_positions: list[dict[str, Any]]) -> float:
+    """Worst-case modeled loss to each accounted position's stop, including costs."""
+    return sum(
+        max(0.0, _num(position.get("actual_stop_risk_usd"), float("nan")))
+        for position in open_positions if _is_accounted(position)
+    )
+
+
+def _has_unquantified_open_risk(open_positions: list[dict[str, Any]]) -> bool:
+    return any(not _is_accounted(position) for position in open_positions)
+
+
 def _used_margin(open_positions: list[dict[str, Any]]) -> float:
     return sum(
         _num(p.get("initial_margin_usd"))
@@ -249,7 +261,8 @@ def calculate_performance_metrics(state: dict[str, Any]) -> dict[str, Any]:
     account = state.get("account") if isinstance(state.get("account"), dict) else {}
     mark_to_market_equity = None
     unrealized_net = 0.0
-    if account:
+    mark_to_market_complete = state.get("_mark_to_market_complete", True)
+    if account and mark_to_market_complete:
         snapshot = _account_snapshot({"account": account, "open": open_positions})
         mark_to_market_equity = snapshot["equity_usd"]
         unrealized_net = snapshot["unrealized_net_pnl_usd"]
@@ -268,7 +281,7 @@ def calculate_performance_metrics(state: dict[str, Any]) -> dict[str, Any]:
         "profit_factor": round(gains / abs(losses), 6) if losses < 0 else (None if gains == 0 else None),
         "max_drawdown_pct": round(max(0.0, max_drawdown), 6),
         "mark_to_market_equity_usd": round(mark_to_market_equity, 8) if mark_to_market_equity is not None else None,
-        "open_unrealized_net_pnl_usd": round(unrealized_net, 8),
+        "open_unrealized_net_pnl_usd": round(unrealized_net, 8) if mark_to_market_equity is not None else None,
         "open_position_count": len(open_positions),
         "closed_trade_count": count,
         "legacy_unaccounted_closed_count": len(closed) - count,
@@ -418,7 +431,10 @@ def _update_locked(
     snapshot = _account_snapshot(state)
     daily_pnl = snapshot["equity_usd"] - _num(account.get("daily_start_equity_usd"))
     daily_limit = abs(_num(account.get("daily_loss_limit_usd"), DAILY_LOSS_LIMIT_USD))
-    daily_blocked = daily_pnl <= -daily_limit
+    reserved_open_risk = _reserved_open_stop_risk(state["open"])
+    unknown_open_risk = _has_unquantified_open_risk(state["open"])
+    daily_risk_used = max(0.0, -daily_pnl) + reserved_open_risk
+    daily_blocked = daily_pnl <= -daily_limit or unknown_open_risk or daily_risk_used >= daily_limit
 
     open_symbols = {str(p.get("symbol") or "").upper() for p in state["open"]}
     # Never size a new position against equity containing a stale open-position mark.
@@ -467,6 +483,12 @@ def _update_locked(
         risk_qty = risk_budget / loss_per_unit
         margin_cap_qty = (available_margin * leverage) / entry
         quantity = min(risk_qty, margin_cap_qty)
+        # Reserve the full modeled stop loss of every open position against the
+        # daily cap before admitting another entry. Unknown legacy risk fails closed.
+        candidate_stop_risk = quantity * loss_per_unit
+        reserved_open_risk = _reserved_open_stop_risk(state["open"])
+        if unknown_open_risk or max(0.0, -daily_pnl) + reserved_open_risk + candidate_stop_risk > daily_limit + 1e-9:
+            continue
         notional = quantity * entry
         initial_margin = notional / leverage
         if quantity <= 0 or initial_margin > available_margin + 1e-9:
@@ -543,13 +565,16 @@ def _update_locked(
     # prices with stale last_price values and could conceal an equity trough.
     if not stale_open_position:
         state["equity_history"].append({"at": now, "equity_usd": snapshot["equity_usd"]})
+    state["_mark_to_market_complete"] = not stale_open_position
     performance = calculate_performance_metrics(state)
+    state.pop("_mark_to_market_complete", None)
     wins = sum(_num(p.get("net_pnl_usd")) > 0 for p in accounted_closed)
     losses = sum(_num(p.get("net_pnl_usd")) <= 0 for p in accounted_closed)
-    account["current_equity_usd"] = snapshot["equity_usd"]
-    account["daily_pnl_usd"] = round(daily_pnl, 8)
+    # Never publish mixed-age mark-to-market values as current account metrics.
+    account["current_equity_usd"] = snapshot["equity_usd"] if not stale_open_position else None
+    account["daily_pnl_usd"] = round(daily_pnl, 8) if not stale_open_position else None
     account["used_margin_usd"] = snapshot["used_margin_usd"]
-    account["available_margin_usd"] = snapshot["available_margin_usd"]
+    account["available_margin_usd"] = snapshot["available_margin_usd"] if not stale_open_position else None
     account["account_updated_at"] = now
     state["updated_at"] = now
     state["summary"] = {
@@ -562,11 +587,21 @@ def _update_locked(
         "performance": performance,
         "orders_enabled": False,
         "account": {
-            **snapshot,
+            **(snapshot if not stale_open_position else {
+                "realized_pnl_usd": snapshot["realized_pnl_usd"],
+                "unrealized_gross_pnl_usd": None,
+                "estimated_exit_fees_usd": None,
+                "unrealized_net_pnl_usd": None,
+                "equity_usd": None,
+                "used_margin_usd": snapshot["used_margin_usd"],
+                "available_margin_usd": None,
+            }),
             "initial_equity_usd": round(_num(account.get("initial_equity_usd")), 8),
-            "daily_pnl_usd": round(daily_pnl, 8),
+            "daily_pnl_usd": round(daily_pnl, 8) if not stale_open_position else None,
+            "daily_loss_reserved_open_risk_usd": round(reserved_open_risk, 8),
+            "daily_risk_used_usd": round(daily_risk_used, 8),
             "daily_loss_limit_usd": round(daily_limit, 8),
-            "daily_loss_blocked": daily_pnl <= -daily_limit,
+            "daily_loss_blocked": daily_blocked,
             "risk_per_trade_pct": RISK_PER_TRADE_PCT,
             "max_leverage": MAX_LEVERAGE,
             "taker_fee_rate": fee_rate if "fee_rate" in locals() else TAKER_FEE_RATE,
