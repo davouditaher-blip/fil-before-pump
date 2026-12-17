@@ -133,9 +133,9 @@ def build_trade_plan(x: dict[str, Any]) -> dict[str, Any]:
     risk = {
         "max_account_risk_pct": 1.0,
         "stop_loss_pct": 3.0,
+        "take_profit_pct": 6.0,
         "take_profit_1_pct": 6.0,
-        "take_profit_2_pct": 10.0,
-        "leverage_cap": 3,
+        "leverage_cap": 4,
         "position_size_mode": "risk_based",
     }
 
