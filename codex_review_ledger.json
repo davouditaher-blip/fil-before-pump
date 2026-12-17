@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "policy": "One canonical record per underlying root cause. Revalidate every finding against the exact current PR head before changing code.",
+  "current_review_target": "19842c7fc71767823b0a9a8ced23affe1f1adc5b",
+  "findings": [
+    {
+      "finding_id": "CF-PAPER-DRAWDOWN-INCOMPLETE-MARKS",
+      "invariant": "When any open position lacks a fresh quote, current account equity and drawdown metrics must not imply a complete current mark.",
+      "first_seen_commit": "a820f4f10e47c772ee079069f3522527c521e4af",
+      "last_reviewed_commit": "a820f4f10e47c772ee079069f3522527c521e4af",
+      "status": "PENDING_CURRENT_HEAD_REVALIDATION",
+      "evidence": "Codex finding: PRRT_kwDOUh_ee87F3ZNg. It states max_drawdown_pct remains published from the last complete equity curve while current marks are incomplete.",
+      "regression_test": null,
+      "fix_commit": null,
+      "review_thread_ids": [
+        "PRRT_kwDOUh_ee87F3ZNg"
+      ]
+    },
+    {
+      "finding_id": "CF-PAPER-NULL-PERSISTED-ACCOUNT",
+      "invariant": "A present-but-null persisted account object must fail closed; it must never be treated as a missing account and reset to initial equity.",
+      "first_seen_commit": "a820f4f10e47c772ee079069f3522527c521e4af",
+      "last_reviewed_commit": "a820f4f10e47c772ee079069f3522527c521e4af",
+      "status": "PENDING_CURRENT_HEAD_REVALIDATION",
+      "evidence": "Codex finding: PRRT_kwDOUh_ee87F3ZNm. It states account:null bypasses numeric validation and resets persisted equity/PnL.",
+      "regression_test": null,
+      "fix_commit": null,
+      "review_thread_ids": [
+        "PRRT_kwDOUh_ee87F3ZNm"
+      ]
+    }
+  ],
+  "historical_thread_policy": "Threads marked outdated by GitHub are historical and excluded from current-head blockers. Closed threads remain closed unless a new reproduction proves a distinct current root cause."
+}
