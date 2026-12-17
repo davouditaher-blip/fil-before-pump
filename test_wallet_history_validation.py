@@ -187,6 +187,20 @@ def test_repeated_buy_cannot_inflate_the_opportunity_count():
     assert profile["observed_opportunities"] == 3
 
 
+def test_evm_contract_identity_normalizes_address_case_and_chain_alias():
+    address = "0xAbCdEf0123456789aBcDeF0123456789aBcDeF01"
+    assert whv.asset_identity({"chain": "ethereum", "address": address}) == (
+        "eth", address.lower()
+    )
+
+
+def test_solana_contract_identity_preserves_base58_case():
+    address = "SoLaNaBase58CaseSensitive"
+    assert whv.asset_identity({"chain": "solana", "address": address}) == (
+        "sol", address
+    )
+
+
 # --------------------------------------------------------------------------
 # 7. Same symbol on different contracts / chains
 # --------------------------------------------------------------------------
