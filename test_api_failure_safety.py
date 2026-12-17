@@ -1,5 +1,6 @@
 """API transport failures must never produce a fallback paper entry."""
 import unittest
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import requests
@@ -30,6 +31,34 @@ class ApiFailureSafetyTests(unittest.TestCase):
                 scanner.get_json("https://unit.test/futures/ticker")
         blocked = paper_trading._fresh_price_map({})
         self.assertEqual(blocked, {})
+
+    def test_ticker_timestamp_is_captured_per_venue_response(self):
+        base = datetime(2026, 12, 17, tzinfo=timezone.utc)
+
+        class Clock:
+            calls = 0
+
+            @classmethod
+            def now(cls, tz=None):
+                cls.calls += 1
+                return base + timedelta(seconds=cls.calls * 100)
+
+        def fake_get_json(url, *args, **kwargs):
+            if "/ticker/24hr" in url:
+                return [{"symbol": "BTCUSDT", "quoteVolume": "10", "lastPrice": "100", "priceChangePercent": "1"}]
+            if "/premiumIndex" in url:
+                return []
+            if "/v5/market/tickers" in url:
+                return {"result": {"list": [{"symbol": "BTCUSDT", "turnover24h": "20", "lastPrice": "101", "price24hPcnt": "0.02"}]}}
+            if "/futures/usdt/tickers" in url:
+                return []
+            raise AssertionError(url)
+
+        with patch.object(scanner, "datetime", Clock), patch.object(scanner, "get_json", side_effect=fake_get_json):
+            tickers = scanner.futures_tickers()
+        expected = (base + timedelta(seconds=200)).isoformat()
+        self.assertEqual(tickers["BTCUSDT"]["source"], "Bybit Futures")
+        self.assertEqual(tickers["BTCUSDT"]["observed_at"], expected)
 
     def test_invalid_json_propagates_and_next_request_can_recover(self):
         bad = self._response(b"{not-json")
