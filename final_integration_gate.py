@@ -6,12 +6,21 @@ This gate is read-only and never enables exchange execution.
 from __future__ import annotations
 
 import json
+import math
 from collections import Counter
 from pathlib import Path
 
 from confluence_engine import BUCKET_CAPS, PAPER_READY_MIN_CONFLUENCE, SCALE_MAX, _caps_reachable
 from risk_engine import MAX_ACCOUNT_RISK_PCT, MAX_LEVERAGE, MAX_STOP_LOSS_PCT, MIN_TAKE_PROFIT_PCT
 from execution_safety import LIVE_EXECUTION_IMPLEMENTED
+
+def _finite_number(value, default=float("nan")):
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+    return number if math.isfinite(number) else default
+
 
 REQUIRED_CODE = [
     "scanner.py",
@@ -121,15 +130,23 @@ def main() -> None:
         if (plan.get("blockers") or []):
             errors.append(f"{plan.get('symbol')} is PAPER_READY with blockers")
         risk = plan.get("risk") or {}
-        if float(risk.get("max_account_risk_pct") or 0) <= 0 or float(risk.get("max_account_risk_pct") or 0) > MAX_ACCOUNT_RISK_PCT:
+        if not isinstance(risk, dict):
+            risk = {}
+            errors.append(f"invalid risk object for {plan.get('symbol')}")
+        account_risk = _finite_number(risk.get("max_account_risk_pct"))
+        leverage = _finite_number(risk.get("leverage_cap"))
+        stop_loss = _finite_number(risk.get("stop_loss_pct"))
+        take_profit_1 = _finite_number(risk.get("take_profit_1_pct", risk.get("take_profit_pct")))
+        take_profit_2 = _finite_number(risk.get("take_profit_2_pct"))
+        if not 0 < account_risk <= MAX_ACCOUNT_RISK_PCT:
             errors.append(f"invalid account risk for {plan.get('symbol')}")
-        if float(risk.get("leverage_cap") or 0) <= 0 or float(risk.get("leverage_cap") or 0) > MAX_LEVERAGE:
+        if not 0 < leverage <= MAX_LEVERAGE:
             errors.append(f"invalid leverage cap for {plan.get('symbol')}")
-        if float(risk.get("stop_loss_pct") or 0) <= 0 or float(risk.get("stop_loss_pct") or 0) > MAX_STOP_LOSS_PCT:
+        if not 0 < stop_loss <= MAX_STOP_LOSS_PCT:
             errors.append(f"invalid stop-loss percentage for {plan.get('symbol')}")
-        if float(risk.get("take_profit_1_pct") or risk.get("take_profit_pct") or 0) < MIN_TAKE_PROFIT_PCT:
+        if take_profit_1 < MIN_TAKE_PROFIT_PCT:
             errors.append(f"take-profit below minimum for {plan.get('symbol')}")
-        if float(risk.get("take_profit_2_pct") or 0) < MIN_TAKE_PROFIT_PCT:
+        if take_profit_2 < MIN_TAKE_PROFIT_PCT:
             errors.append(f"second take-profit below minimum for {plan.get('symbol')}")
 
     paper = data.get("paper_trades.json", {})
