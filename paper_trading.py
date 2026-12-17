@@ -396,8 +396,9 @@ def _update_locked(
         if current <= 0:
             pos["last_seen_at"] = now
             still_open.append(pos)
-            if _is_accounted(pos):
-                stale_open_position = True
+            # Any unquoted open position makes aggregate equity incomplete;
+            # legacy positions are unquantified, not safe to silently omit.
+            stale_open_position = True
             continue
         entry = _num(pos.get("entry_price"))
         sl = _num(pos.get("stop_price"))
@@ -432,7 +433,10 @@ def _update_locked(
     if account.get("daily_date_utc") != today:
         snapshot = _account_snapshot(state)
         account["daily_date_utc"] = today
-        account["daily_start_equity_usd"] = snapshot["equity_usd"]
+        account["daily_start_equity_usd"] = (
+            snapshot["equity_usd"] if not stale_open_position
+            else _num(account.get("initial_equity_usd")) + _num(account.get("realized_pnl_usd"))
+        )
 
     snapshot = _account_snapshot(state)
     daily_pnl = snapshot["equity_usd"] - _num(account.get("daily_start_equity_usd"))
