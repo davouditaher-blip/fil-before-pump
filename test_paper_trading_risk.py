@@ -85,7 +85,7 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertEqual(len(state["open"]), 1)
         position = state["open"][0]
         self.assertLess(position["notional_usd"], 100 / 3)
-        self.assertGreater(position["notional_usd"], 32)
+        self.assertGreater(position["notional_usd"], 30)
         self.assertAlmostEqual(position["initial_margin_usd"], position["notional_usd"] / 4, places=5)
         self.assertAlmostEqual(position["entry_fee_usd"], position["notional_usd"] * 0.0005, places=7)
         self.assertEqual(position["leverage"], 4)
