@@ -13,6 +13,7 @@ from futures_pre_pump_engine import score_candidate as score_pre_pump_candidate
 from trade_readiness import build as build_trade_readiness
 from risk_engine import evaluate as evaluate_risk, filter_plans as filter_risk_plans
 from paper_trading import update as update_paper_trading
+from execution_safety import paper_trading_enabled as _paper_trading_enabled
 from wallet_intel_gate import (
     DISTRIBUTION_STATES,
     build_profile_index,
@@ -32,10 +33,10 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 
 
 def paper_trading_is_enabled(value=None):
-    """Fail closed: paper-book mutation requires an explicit opt-in."""
-    if value is None:
-        value = os.environ.get("PAPER_TRADING_ENABLED", "0")
-    return str(value).strip().lower() in {"1", "true", "yes", "on"}
+    """Require explicit opt-in and both emergency-stop controls to be released."""
+    if value is not None and str(value).strip().lower() not in {"1", "true", "yes", "on"}:
+        return False
+    return _paper_trading_enabled()
 
 BASE_CMC = "https://pro-api.coinmarketcap.com"
 BASE_BINANCE = "https://api.binance.com"
@@ -778,8 +779,10 @@ def futures_tickers():
     except requests.RequestException as e:
         print(f"Gate Futures ticker warning: {e}")
 
+    observed_at = datetime.now(timezone.utc).isoformat()
     for pair, item in out.items():
         item["exchange_sources"] = sorted(exchange_sources.get(pair, set()))
+        item["observed_at"] = observed_at
     print(f"Futures ticker coverage: {len(out)} contracts; sources={sorted(set(sources.values()))}")
     return out
 
@@ -3047,7 +3050,18 @@ def main():
     # manual workflow sets PAPER_TRADING_ENABLED=0 so no paper state changes.
     paper_enabled = paper_trading_is_enabled()
     if paper_enabled:
-        paper_state = update_paper_trading(approved_plans, enabled=True)
+        paper_prices = {
+            pair[:-4]: {
+                "price": ticker.get("price"),
+                "source": ticker.get("source"),
+                "observed_at": ticker.get("observed_at"),
+            }
+            for pair, ticker in ftickers.items()
+            if pair.endswith("USDT")
+        }
+        paper_state = update_paper_trading(
+            approved_plans, current_prices=paper_prices, enabled=True
+        )
         print(
             f"Paper trading: {paper_state.get('summary', {}).get('open_count', 0)} open | "
             f"{paper_state.get('summary', {}).get('closed_count', 0)} closed | "
