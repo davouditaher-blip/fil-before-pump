@@ -253,6 +253,15 @@ class PaperTradingRiskTests(unittest.TestCase):
     def test_partial_candle_batch_advances_cursor_and_keeps_entries_blocked(self):
         plan, position, base_ms = self._open_position_with_candle_cursor("LONGGAP")
         new_plan = ready_plan("NEW")
+        # Simulate a 1,000-candle page after an outage longer than the
+        # venue's page size. Every fixture candle is historical, and the page
+        # deliberately ends before the live tail.
+        base = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(minutes=1200)
+        base_ms = int(base.timestamp() * 1000)
+        persisted = json.loads(self.state_path.read_text(encoding="utf-8"))
+        persisted["open"][0]["entry_time"] = base.isoformat()
+        persisted["open"][0]["last_stop_check_candle_ts"] = base_ms
+        self.state_path.write_text(json.dumps(persisted), encoding="utf-8")
         partial = [
             self._candle(base_ms + offset * 60000, 100, 101, 99, 100)
             for offset in range(1, 1001)
@@ -272,6 +281,9 @@ class PaperTradingRiskTests(unittest.TestCase):
         persisted = json.loads(self.state_path.read_text(encoding="utf-8"))
         persisted["account"]["daily_date_utc"] = yesterday
         persisted["account"]["daily_start_equity_usd"] = 100.0
+        # One stop is about $1 risk; use a cap below that realized loss so
+        # this test actually exercises the daily-loss lock.
+        persisted["account"]["daily_loss_limit_usd"] = 0.5
         self.state_path.write_text(json.dumps(persisted), encoding="utf-8")
         stop = position["stop_price"]
         candles = self._full_candle_coverage(
@@ -293,8 +305,10 @@ class PaperTradingRiskTests(unittest.TestCase):
         persisted["account"]["daily_start_equity_usd"] = 91.0
         self.state_path.write_text(json.dumps(persisted), encoding="utf-8")
 
+        # A quote from a different venue is not a valid mark for this
+        # Binance position and must not advance the daily baseline.
         stale = paper_trading.update(
-            [plan], current_prices=fresh_prices(plan),
+            [plan], current_prices=fresh_prices(plan, source="Bybit Futures"),
             stop_candles={"ROLL": None}, enabled=True,
         )
         self.assertEqual(stale["account"]["daily_date_utc"], yesterday)
