@@ -12,7 +12,8 @@ from confluence_engine import build_confluence
 from futures_pre_pump_engine import score_candidate as score_pre_pump_candidate
 from trade_readiness import build as build_trade_readiness
 from risk_engine import evaluate as evaluate_risk, filter_plans as filter_risk_plans
-from paper_trading import update as update_paper_trading
+from paper_trading import update as update_paper_trading, open_positions_for_monitoring
+from execution_safety import paper_trading_enabled as _paper_trading_enabled
 from wallet_intel_gate import (
     DISTRIBUTION_STATES,
     build_profile_index,
@@ -29,6 +30,13 @@ from wallet_intel_gate import (
 CMC_API_KEY = os.environ.get("CMC_API_KEY", "")
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
+
+
+def paper_trading_is_enabled(value=None):
+    """Require explicit opt-in and both emergency-stop controls to be released."""
+    if value is not None and str(value).strip().lower() not in {"1", "true", "yes", "on"}:
+        return False
+    return _paper_trading_enabled()
 
 BASE_CMC = "https://pro-api.coinmarketcap.com"
 BASE_BINANCE = "https://api.binance.com"
@@ -607,10 +615,13 @@ def futures_symbol_info(symbol):
 def bybit_symbol(symbol):
     candidate = f"{str(symbol).upper()}USDT"
     spot, linear = load_bybit_symbols()
-    if candidate in spot:
-        return candidate, "spot"
+    # Futures stop monitoring must prefer the linear contract when the
+    # same symbol is also listed on spot. Spot candles cannot safely monitor
+    # a USDT perpetual position.
     if candidate in linear:
         return candidate, "linear"
+    if candidate in spot:
+        return candidate, "spot"
     return None, None
 
 
@@ -668,6 +679,139 @@ def candles(symbol, interval, limit=220):
     return []
 
 
+def fetch_position_ticker(symbol, source):
+    """Fetch a fresh mark from the exact venue that owns an open position."""
+    pair = f"{str(symbol).upper()}USDT"
+    try:
+        if source == "Binance Futures":
+            if pair not in load_binance_futures_symbols():
+                return None
+            data = get_json(BASE_BINANCE_FUTURES + "/fapi/v1/ticker/price", {"symbol": pair}, timeout=15)
+            price = float(data.get("price") or 0) if isinstance(data, dict) else 0.0
+        elif source == "Bybit Futures":
+            bybit_pair, category = bybit_symbol(symbol)
+            if not bybit_pair or category != "linear":
+                return None
+            data = get_json(
+                BASE_BYBIT + "/v5/market/tickers",
+                {"category": "linear", "symbol": bybit_pair},
+                timeout=15,
+            )
+            rows = (data.get("result") or {}).get("list") if isinstance(data, dict) else None
+            price = float(rows[0].get("lastPrice") or 0) if isinstance(rows, list) and rows else 0.0
+        elif source == "Gate Futures":
+            if pair not in load_gate_futures_symbols():
+                return None
+            data = get_json(
+                BASE_GATE + "/api/v4/futures/usdt/tickers",
+                {"contract": gate_contract(symbol)},
+                timeout=15,
+            )
+            rows = data if isinstance(data, list) else []
+            expected = gate_contract(symbol)
+            match = next((row for row in rows if isinstance(row, dict) and row.get("contract") == expected), None)
+            price = float(match.get("last") or 0) if match else 0.0
+        else:
+            return None
+        observed_at = datetime.now(timezone.utc).isoformat()
+        if not math.isfinite(price) or price <= 0:
+            return None
+        return {"price": price, "source": source, "observed_at": observed_at}
+    except (requests.RequestException, TypeError, ValueError, KeyError, IndexError, OverflowError) as exc:
+        print(f"Paper position ticker warning for {symbol} on {source}: {exc}")
+        return None
+
+
+def build_paper_position_price_map(ftickers, open_positions):
+    """Use entry-venue marks for held positions; never substitute another venue."""
+    prices = {
+        pair[:-4]: {
+            "price": ticker.get("price"),
+            "source": ticker.get("source"),
+            "observed_at": ticker.get("observed_at"),
+        }
+        for pair, ticker in (ftickers or {}).items()
+        if pair.endswith("USDT")
+    }
+    for position in open_positions or []:
+        symbol = str(position.get("symbol") or "").upper()
+        source = str(position.get("source") or "")
+        if not symbol:
+            continue
+        # A selected-volume venue is not an acceptable fallback for an open
+        # position. If its entry venue cannot be queried, omit the mark so the
+        # simulator fails closed and blocks entries.
+        prices.pop(symbol, None)
+        quote = fetch_position_ticker(symbol, source)
+        if quote is not None:
+            prices[symbol] = quote
+    return prices
+
+
+def fetch_stop_candles(symbol, source, start_time_ms=None):
+    """Fetch the next contiguous one-minute OHLC batch from the position's venue.
+
+    The caller persists the last checked candle. Supplying that cursor as the
+    API start bound lets long outages recover in bounded batches instead of
+    repeatedly fetching only the newest 1,000 minutes.
+    """
+    pair = f"{str(symbol).upper()}USDT"
+    try:
+        start_ms = max(0, int(start_time_ms or 0))
+        if source == "Binance Futures":
+            if pair not in load_binance_futures_symbols():
+                return None
+            params = {"symbol": pair, "interval": "1m", "limit": 1000}
+            if start_ms:
+                params["startTime"] = start_ms
+            rows = get_json(BASE_BINANCE_FUTURES + "/fapi/v1/klines", params, timeout=15)
+            if not isinstance(rows, list):
+                return None
+            return [[int(r[0]), r[1], r[2], r[3], r[4]] for r in rows if isinstance(r, list) and len(r) >= 5]
+        if source == "Bybit Futures":
+            bybit_pair, category = bybit_symbol(symbol)
+            if not bybit_pair or category != "linear":
+                return None
+            params = {"category": "linear", "symbol": bybit_pair, "interval": "1", "limit": 1000}
+            if start_ms:
+                # Bybit returns the newest rows first. Bound each request to a
+                # forward window so reversing the response always starts at the
+                # persisted cursor, even after outages longer than 1,000 minutes.
+                now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+                latest_closed_ms = (now_ms // 60000 - 1) * 60000
+                end_ms = min(start_ms + 999 * 60000, latest_closed_ms)
+                if end_ms < start_ms:
+                    return []
+                params["start"] = start_ms
+                params["end"] = end_ms
+            data = get_json(BASE_BYBIT + "/v5/market/kline", params, timeout=15)
+            rows = (data.get("result") or {}).get("list") if isinstance(data, dict) else None
+            if not isinstance(rows, list):
+                return None
+            return [[int(r[0]), r[1], r[2], r[3], r[4]] for r in reversed(rows) if isinstance(r, list) and len(r) >= 5]
+        if source == "Gate Futures":
+            if pair not in load_gate_futures_symbols():
+                return None
+            params = {"contract": gate_contract(symbol), "interval": "1m"}
+            if start_ms:
+                # Gate rejects limit together with from/to. Use a bounded
+                # time-range page instead; the next poll resumes from the
+                # persisted cursor and advances through another contiguous batch.
+                params["from"] = start_ms // 1000
+                params["to"] = int(datetime.now(timezone.utc).timestamp()) - 60
+            else:
+                params["limit"] = 1000
+            rows = get_json(BASE_GATE + "/api/v4/futures/usdt/candlesticks", params, timeout=15)
+            if not isinstance(rows, list):
+                return None
+            return [[int(r.get("t", 0)) * 1000, r.get("o"), r.get("h"), r.get("l"), r.get("c")]
+                    for r in rows if isinstance(r, dict)]
+    except (requests.RequestException, TypeError, ValueError, KeyError, IndexError) as exc:
+        print(f"Paper stop-candle warning for {symbol} on {source}: {exc}")
+        return None
+    return None
+
+
 
 
 
@@ -682,6 +826,7 @@ def futures_tickers():
 
     try:
         data = get_json(BASE_BINANCE_FUTURES + "/fapi/v1/ticker/24hr", timeout=30)
+        binance_ticker_observed_at = datetime.now(timezone.utc).isoformat()
         for x in data if isinstance(data, list) else []:
             symbol = x.get("symbol")
             if symbol and symbol.endswith("USDT"):
@@ -690,6 +835,7 @@ def futures_tickers():
                     "price": float(x.get("lastPrice") or 0),
                     "change24": float(x.get("priceChangePercent") or 0),
                     "source": "Binance Futures",
+                    "observed_at": binance_ticker_observed_at,
                 }
                 sources[symbol] = "Binance Futures"
                 exchange_sources.setdefault(symbol, set()).add("Binance Futures")
@@ -711,6 +857,7 @@ def futures_tickers():
 
     try:
         data = get_json(BASE_BYBIT + "/v5/market/tickers", {"category": "linear"}, timeout=30)
+        bybit_ticker_observed_at = datetime.now(timezone.utc).isoformat()
         for x in ((data.get("result") or {}).get("list") or []):
             symbol = x.get("symbol")
             if not symbol or not symbol.endswith("USDT"):
@@ -726,6 +873,7 @@ def futures_tickers():
                     "price": price,
                     "change24": float(x.get("price24hPcnt") or 0) * 100,
                     "source": "Bybit Futures",
+                    "observed_at": bybit_ticker_observed_at,
                 }
                 sources[symbol] = "Bybit Futures"
             try:
@@ -746,6 +894,7 @@ def futures_tickers():
     # unauthenticated and provides USDT perpetual tickers.
     try:
         data = get_json(BASE_GATE + "/api/v4/futures/usdt/tickers", timeout=30)
+        gate_ticker_observed_at = datetime.now(timezone.utc).isoformat()
         for x in data if isinstance(data, list) else []:
             raw_symbol = x.get("contract")
             symbol = raw_symbol.replace("_", "") if raw_symbol else None
@@ -762,6 +911,7 @@ def futures_tickers():
                     "price": price,
                     "change24": float(x.get("change_percentage") or 0),
                     "source": "Gate Futures",
+                    "observed_at": gate_ticker_observed_at,
                 }
                 sources[symbol] = "Gate Futures"
             try:
@@ -773,6 +923,9 @@ def futures_tickers():
 
     for pair, item in out.items():
         item["exchange_sources"] = sorted(exchange_sources.get(pair, set()))
+        # Preserve the timestamp captured immediately after the selected venue's
+        # ticker response; do not make a slow later request refresh stale quotes.
+        item.setdefault("observed_at", None)
     print(f"Futures ticker coverage: {len(out)} contracts; sources={sorted(set(sources.values()))}")
     return out
 
@@ -3035,12 +3188,40 @@ def main():
         f"{len(rejected_plans)} risk-rejected"
     )
 
-    # The manual one-time scan can run in read-only paper-book mode.
-    # Default behavior is preserved for the regular scanner; the dedicated
-    # manual workflow sets PAPER_TRADING_ENABLED=0 so no paper state changes.
-    paper_enabled = os.environ.get("PAPER_TRADING_ENABLED", "true").strip().lower() in {"1", "true", "yes", "on"}
+    # Paper-book mutation is fail-closed for every workflow. It requires explicit
+    # opt-in, a released kill switch, and a fresh futures quote for each entry.
+    paper_enabled = paper_trading_is_enabled()
     if paper_enabled:
-        paper_state = update_paper_trading(approved_plans)
+        open_positions = open_positions_for_monitoring()
+        paper_prices = build_paper_position_price_map(ftickers, open_positions)
+        stop_candles = {}
+        for position in open_positions:
+            symbol = str(position.get("symbol") or "").upper()
+            source = str(position.get("source") or "")
+            if symbol:
+                cursor = int(position.get("last_stop_check_candle_ts") or 0)
+                if cursor:
+                    start_ms = cursor + 60000
+                else:
+                    # A zero cursor is a real recovery case, not "fetch latest":
+                    # seed the first complete candle after this position entered.
+                    try:
+                        entry_dt = datetime.fromisoformat(
+                            str(position.get("entry_time") or "").replace("Z", "+00:00")
+                        )
+                        if entry_dt.tzinfo is None:
+                            raise ValueError("entry_time must be timezone-aware")
+                        entry_ms = int(entry_dt.timestamp() * 1000)
+                        start_ms = (entry_ms // 60000 + 1) * 60000
+                    except (TypeError, ValueError, OverflowError):
+                        start_ms = None
+                stop_candles[symbol] = fetch_stop_candles(symbol, source, start_ms)
+        paper_state = update_paper_trading(
+            approved_plans,
+            current_prices=paper_prices,
+            stop_candles=stop_candles,
+            enabled=True,
+        )
         print(
             f"Paper trading: {paper_state.get('summary', {}).get('open_count', 0)} open | "
             f"{paper_state.get('summary', {}).get('closed_count', 0)} closed | "

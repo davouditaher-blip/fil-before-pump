@@ -1,0 +1,191 @@
+name: Codex Current-Head Review Gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  checks: read
+
+concurrency:
+  group: codex-current-head-gate-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    if: >-
+      github.event_name != 'issue_comment' ||
+      (github.event.issue.pull_request != null &&
+       (github.event.comment.user.login == 'chatgpt-codex-connector[bot]' ||
+        github.event.comment.user.login == 'chatgpt-codex-connector') &&
+       contains(github.event.comment.body, 'codex-review-receipt:v1'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify a Codex review for the exact PR head (read-only)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            let prs = [];
+
+            if (context.payload.pull_request) {
+              prs = [context.payload.pull_request.number];
+            } else if (context.payload.issue?.pull_request) {
+              prs = [context.payload.issue.number];
+            } else if (context.payload.check_run?.pull_requests?.length) {
+              prs = [...new Set(context.payload.check_run.pull_requests.map(p => Number(p.number)).filter(Boolean))];
+            } else if (context.payload.review?.pull_request_url) {
+              const m = context.payload.review.pull_request_url.match(/\/pulls\/(\d+)$/);
+              if (m) prs = [Number(m[1])];
+            } else if (context.payload.comment?.pull_request_url) {
+              const m = context.payload.comment.pull_request_url.match(/\/pulls\/(\d+)$/);
+              if (m) prs = [Number(m[1])];
+            } else {
+              const listed = await github.paginate(github.rest.pulls.list, {
+                owner, repo, state: "open", per_page: 100
+              });
+              prs = listed.map(p => p.number);
+            }
+
+            if (!prs.length) {
+              core.notice("No pull request is associated with this event.");
+              return;
+            }
+
+            let failed = false;
+            for (const number of prs) {
+              const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+              if (pr.state !== "open" || pr.draft) {
+                core.notice(`PR #${number}: closed or draft; skipped.`);
+                continue;
+              }
+              const head = pr.head.sha;
+              const shortHead = head.slice(0, 12);
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner, repo, issue_number: number, per_page: 100
+              });
+              // Codex can publish its receipt as an issue comment or a PR review.
+              // Accept the connector login with or without GitHub's [bot] suffix,
+              // while requiring the explicit receipt marker and reviewed HEAD.
+              const prReviews = await github.paginate(github.rest.pulls.listReviews, {
+                owner, repo, pull_number: number, per_page: 100
+              });
+              const codexAuthor = login =>
+                /^chatgpt-codex-connector(?:\[bot\])?$/i.test(login || "");
+              const receiptCandidates = [
+                ...comments.map(c => ({ login: c.user?.login, body: c.body || "" })),
+                ...prReviews.map(r => ({ login: r.user?.login, body: r.body || "" }))
+              ].filter(c =>
+                codexAuthor(c.login) &&
+                /codex-review-receipt:v1/.test(c.body)
+              );
+              const extractReviewedCommit = body => {
+                const match = (body || "").match(/\*{0,2}\s*Reviewed commit:\s*\*{0,2}\s*`?([0-9a-f]{7,40})/i);
+                return match ? match[1] : null;
+              };
+              const receiptParserFixtures = [
+                ["Reviewed commit: abcdef123456", "abcdef123456"],
+                ["**Reviewed commit:** abcdef123456", "abcdef123456"],
+                ["Reviewed commit: abcdef1", "abcdef1"]
+              ];
+              for (const [body, expected] of receiptParserFixtures) {
+                if (extractReviewedCommit(body) !== expected) {
+                  throw new Error("Codex receipt parser self-test failed.");
+                }
+              }
+              const reviewedCurrentHead = receiptCandidates.some(c => {
+                const reviewedCommit = extractReviewedCommit(c.body);
+                return Boolean(reviewedCommit && head.toLowerCase().startsWith(reviewedCommit.toLowerCase()));
+              });
+              core.notice(`PR #${number}: found ${receiptCandidates.length} Codex receipt(s); exact-head receipt=${reviewedCurrentHead}.`);
+
+              // Wait once for CI on this SHA. Use only the latest attempt of each
+              // check name so an old failed retry cannot block a later successful run.
+              let relevantChecks = [];
+              let pendingChecks = [];
+              let failedChecks = [];
+              for (let attempt = 0; attempt < 40; attempt++) {
+                const { data: checks } = await github.rest.checks.listForRef({
+                  owner, repo, ref: head, per_page: 100
+                });
+                const latestByName = new Map();
+                for (const check of checks.check_runs) {
+                  if (check.name === "gate" ||
+                      (check.details_url || "").includes("/actions/runs/" + context.runId + "/")) continue;
+                  const previous = latestByName.get(check.name);
+                  if (!previous || new Date(check.started_at || check.created_at) > new Date(previous.started_at || previous.created_at)) {
+                    latestByName.set(check.name, check);
+                  }
+                }
+                relevantChecks = [...latestByName.values()];
+                pendingChecks = relevantChecks.filter(c => c.status !== "completed");
+                failedChecks = relevantChecks.filter(c =>
+                  c.status === "completed" && !["success", "neutral", "skipped"].includes(c.conclusion)
+                );
+                if (relevantChecks.length > 0 && pendingChecks.length === 0) break;
+                if (attempt < 39) await new Promise(resolve => setTimeout(resolve, 15000));
+              }
+
+              const query = `
+                query($owner: String!, $repo: String!, $number: Int!, $cursor: String) {
+                  repository(owner: $owner, name: $repo) {
+                    pullRequest(number: $number) {
+                      reviewThreads(first: 100, after: $cursor) {
+                        nodes {
+                          isResolved
+                          isOutdated
+                          comments(first: 20) {
+                            nodes { author { login } body originalCommit { oid } }
+                          }
+                        }
+                        pageInfo { hasNextPage endCursor }
+                      }
+                    }
+                  }
+                }`;
+              let cursor = null;
+              let currentUnresolved = [];
+              do {
+                const result = await github.graphql(query, { owner, repo, number, cursor });
+                const connection = result.repository.pullRequest.reviewThreads;
+                for (const thread of connection.nodes) {
+                  const codexThreadOnHead = thread.comments.nodes.some(c =>
+                    (c.author?.login || "").includes("codex") &&
+                    c.originalCommit?.oid === head &&
+                    /codex-code-review-finding:v1/i.test(c.body || "")
+                  );
+                  if (codexThreadOnHead && !thread.isResolved && !thread.isOutdated) {
+                    currentUnresolved.push(thread);
+                  }
+                }
+                cursor = connection.pageInfo.hasNextPage ? connection.pageInfo.endCursor : null;
+              } while (cursor);
+
+              const fresh = reviewedCurrentHead;
+              const cleanThreads = currentUnresolved.length === 0;
+              const ciReady = pendingChecks.length === 0 && failedChecks.length === 0 && relevantChecks.length > 0;
+
+              // Passive gate: never post @codex review. A human requests one review;
+              // the connector receipt event triggers this gate once for the exact HEAD.
+              const status = fresh && cleanThreads && ciReady ? "PASS" : "BLOCKED";
+              core.summary.addHeading(`PR #${number} — ${status}`);
+              core.summary.addRaw(`Head: \`${head}\`\n\n`);
+              core.summary.addRaw(`Codex review matches HEAD: **${fresh ? "yes" : "no"}**\n\n`);
+              core.summary.addRaw(`Current unresolved Codex findings: **${currentUnresolved.length}**\n\n`);
+              core.summary.addRaw(`CI checks: **${relevantChecks.length} total, ${pendingChecks.length} pending, ${failedChecks.length} failed**\n\n`);
+              core.summary.addRaw("Outdated review threads are excluded from current blockers; they are not silently reclassified as new bugs.\n");
+              await core.summary.write();
+
+              if (!fresh || !cleanThreads || !ciReady) failed = true;
+              core.notice(`PR #${number}: Codex-current=${fresh}; unresolved-current=${currentUnresolved.length}; checks=${relevantChecks.length}; pending=${pendingChecks.length}; failed=${failedChecks.length}.`);
+            }
+            if (failed) core.setFailed("Current-head review gate is not satisfied. See the job summary.");

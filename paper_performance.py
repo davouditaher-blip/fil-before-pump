@@ -15,14 +15,19 @@ def _num(v, d=0.0):
     try: return float(v)
     except (TypeError, ValueError): return d
 
+def _return_pct(trade):
+    if trade.get("accounting_status") == "ACCOUNTED" and trade.get("net_pnl_pct") is not None:
+        return _num(trade.get("net_pnl_pct"))
+    return _num(trade.get("pnl_pct"))
+
 def build():
     data = {}
     if STATE.exists():
         try: data = json.loads(STATE.read_text(encoding="utf-8"))
         except Exception: data = {}
     closed = data.get("closed") or []
-    wins = [x for x in closed if _num(x.get("pnl_pct")) > 0]
-    losses = [x for x in closed if _num(x.get("pnl_pct")) <= 0]
+    wins = [x for x in closed if _return_pct(x) > 0]
+    losses = [x for x in closed if _return_pct(x) <= 0]
     total = len(closed)
     result = {
         "mode": "PAPER_ONLY",
@@ -31,9 +36,9 @@ def build():
         "wins": len(wins),
         "losses": len(losses),
         "win_rate_pct": round(len(wins) / total * 100, 2) if total else None,
-        "avg_pnl_pct": round(sum(_num(x.get("pnl_pct")) for x in closed) / total, 4) if total else None,
-        "avg_winner_pct": round(sum(_num(x.get("pnl_pct")) for x in wins) / len(wins), 4) if wins else None,
-        "avg_loser_pct": round(sum(_num(x.get("pnl_pct")) for x in losses) / len(losses), 4) if losses else None,
+        "avg_pnl_pct": round(sum(_return_pct(x) for x in closed) / total, 4) if total else None,
+        "avg_winner_pct": round(sum(_return_pct(x) for x in wins) / len(wins), 4) if wins else None,
+        "avg_loser_pct": round(sum(_return_pct(x) for x in losses) / len(losses), 4) if losses else None,
         "wallet_evidence": {
             "proven_entry_trades": sum(1 for x in closed if int(x.get("wallet_proven") or 0) > 0),
             "shared_entry_trades": sum(1 for x in closed if int(x.get("wallet_shared") or 0) > 0),

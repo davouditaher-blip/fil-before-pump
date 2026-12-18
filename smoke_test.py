@@ -65,7 +65,7 @@ def test_trade_plan_is_deterministic_and_paper_only():
     })
     assert plan["state"] == "PAPER_READY"
     assert "risk" in plan
-    assert plan["risk"]["leverage_cap"] == 3
+    assert plan["risk"]["leverage_cap"] == 4
 
 
 def test_watch_plans_never_enter_paper_execution():

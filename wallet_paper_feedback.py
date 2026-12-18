@@ -24,6 +24,12 @@ def num(v, default=0.0):
         return default
 
 
+def trade_return_pct(trade):
+    if trade.get("accounting_status") == "ACCOUNTED" and trade.get("net_pnl_pct") is not None:
+        return num(trade.get("net_pnl_pct"))
+    return num(trade.get("pnl_pct"))
+
+
 def main():
     if PAPER.exists():
         try:
@@ -62,7 +68,7 @@ def main():
 
     rows = []
     for signature, trades in groups.items():
-        pnls = [num(t.get("pnl_pct")) for t in trades]
+        pnls = [trade_return_pct(t) for t in trades]
         wins = sum(p > 0 for p in pnls)
         n = len(pnls)
         rows.append({
@@ -81,7 +87,7 @@ def main():
 
     wallet_rows = []
     for identity, trades in wallet_groups.items():
-        pnls = [num(t.get("pnl_pct")) for t in trades]
+        pnls = [trade_return_pct(t) for t in trades]
         wins = sum(p > 0 for p in pnls)
         n = len(pnls)
         wallet_rows.append({
