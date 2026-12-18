@@ -88,9 +88,23 @@ jobs:
                 codexAuthor(c.login) &&
                 /codex-review-receipt:v1/.test(c.body)
               );
+              const extractReviewedCommit = body => {
+                const match = (body || "").match(/\\*{0,2}\\s*Reviewed commit:\\s*\\*{0,2}\\s*`?([0-9a-f]{7,40})/i);
+                return match ? match[1] : null;
+              };
+              const receiptParserFixtures = [
+                ["Reviewed commit: \`abcdef123456\`", "abcdef123456"],
+                ["**Reviewed commit:** \`abcdef123456\`", "abcdef123456"],
+                ["Reviewed commit: abcdef1", "abcdef1"]
+              ];
+              for (const [body, expected] of receiptParserFixtures) {
+                if (extractReviewedCommit(body) !== expected) {
+                  throw new Error("Codex receipt parser self-test failed.");
+                }
+              }
               const reviewedCurrentHead = receiptCandidates.some(c => {
-                const m = c.body.match(/Reviewed commit:\s*\*{0,2}\s*`?([0-9a-f]{7,40})/i);
-                return Boolean(m && head.toLowerCase().startsWith(m[1].toLowerCase()));
+                const m = c.body.match(/\*{0,2}\s*Reviewed commit:\s*\*{0,2}\s*`?([0-9a-f]{7,40})/i);
+                return Boolean(m && head.toLowerCase().startsWith(m.toLowerCase()));
               });
               core.notice(`PR #${number}: found ${receiptCandidates.length} Codex receipt(s); exact-head receipt=${reviewedCurrentHead}.`);
 
