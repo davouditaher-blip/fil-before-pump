@@ -100,6 +100,9 @@ jobs:
                 owner, repo, ref: head, per_page: 100
               });
               const relevantChecks = checks.check_runs.filter(c =>
+                // This gate is re-evaluated when other checks complete. Its own
+                // earlier failed/pending runs must never block the next attempt.
+                c.name !== "gate" &&
                 !((c.details_url || "").includes("/actions/runs/" + context.runId + "/"))
               );
               const pendingChecks = relevantChecks.filter(c => c.status !== "completed");
