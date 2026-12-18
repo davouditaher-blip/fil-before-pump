@@ -75,14 +75,26 @@ jobs:
               const comments = await github.paginate(github.rest.issues.listComments, {
                 owner, repo, issue_number: number, per_page: 100
               });
-              const codexReceipts = comments.filter(c =>
-                c.user?.login === "chatgpt-codex-connector[bot]" &&
-                /codex-review-receipt:v1/.test(c.body || "")
-              );
-              const reviewedCurrentHead = codexReceipts.some(c => {
-                const m = (c.body || "").match(/Reviewed commit:\s*`?([0-9a-f]{7,40})/i);
-                return m && head.startsWith(m[1]);
+              // Codex can publish its receipt as an issue comment or a PR review.
+              // Accept the connector login with or without GitHub's [bot] suffix,
+              // while requiring the explicit receipt marker and reviewed HEAD.
+              const prReviews = await github.paginate(github.rest.pulls.listReviews, {
+                owner, repo, pull_number: number, per_page: 100
               });
+              const codexAuthor = login =>
+                /^chatgpt-codex-connector(?:\\[bot\\])?$/i.test(login || "");
+              const receiptCandidates = [
+                ...comments.map(c => ({ login: c.user?.login, body: c.body || "" })),
+                ...prReviews.map(r => ({ login: r.user?.login, body: r.body || "" }))
+              ].filter(c =>
+                codexAuthor(c.login) &&
+                /codex-review-receipt:v1/.test(c.body)
+              );
+              const reviewedCurrentHead = receiptCandidates.some(c => {
+                const m = c.body.match(/Reviewed commit:\\s*`?([0-9a-f]{7,40})/i);
+                return Boolean(m && head.toLowerCase().startsWith(m[1].toLowerCase()));
+              });
+              core.notice(`PR #${number}: found ${receiptCandidates.length} Codex receipt(s); exact-head receipt=${reviewedCurrentHead}.`);
 
               const { data: checks } = await github.rest.checks.listForRef({
                 owner, repo, ref: head, per_page: 100
