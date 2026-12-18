@@ -82,7 +82,7 @@ jobs:
                 owner, repo, pull_number: number, per_page: 100
               });
               const codexAuthor = login =>
-                /^chatgpt-codex-connector(?:\\[bot\\])?$/i.test(login || "");
+                /^chatgpt-codex-connector(?:\[bot\])?$/i.test(login || "");
               const receiptCandidates = [
                 ...comments.map(c => ({ login: c.user?.login, body: c.body || "" })),
                 ...prReviews.map(r => ({ login: r.user?.login, body: r.body || "" }))
@@ -91,7 +91,7 @@ jobs:
                 /codex-review-receipt:v1/.test(c.body)
               );
               const reviewedCurrentHead = receiptCandidates.some(c => {
-                const m = c.body.match(/Reviewed commit:\\s*`?([0-9a-f]{7,40})/i);
+                const m = c.body.match(/Reviewed commit:\s*`?([0-9a-f]{7,40})/i);
                 return Boolean(m && head.toLowerCase().startsWith(m[1].toLowerCase()));
               });
               core.notice(`PR #${number}: found ${receiptCandidates.length} Codex receipt(s); exact-head receipt=${reviewedCurrentHead}.`);
