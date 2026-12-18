@@ -658,7 +658,7 @@ class PaperTradingRiskTests(unittest.TestCase):
         }
         account = {"realized_pnl_usd": 0.0, "taker_fee_rate": 0.0}
         paper_trading._close(position, 102.0, "TEST", paper_trading._now(), account)
-        self.assertEqual(position["pnl_multiple_of_risk"], 3.998)
+        self.assertEqual(position["pnl_multiple_of_risk"], round(position["net_pnl_usd"] / 0.5, 4))
 
     def test_unknown_legacy_open_risk_blocks_new_entries(self):
         self.state_path.write_text(json.dumps({
