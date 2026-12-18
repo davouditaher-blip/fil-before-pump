@@ -462,6 +462,33 @@ class PaperTradingRiskTests(unittest.TestCase):
                         [ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True
                     )
 
+    def test_held_position_uses_its_entry_venue_quote(self):
+        selected = {"BTCUSDT": {
+            "price": 105.0, "source": "Bybit Futures",
+            "observed_at": datetime.now(timezone.utc).isoformat(),
+        }}
+        entry_quote = {
+            "price": 101.0, "source": "Binance Futures",
+            "observed_at": datetime.now(timezone.utc).isoformat(),
+        }
+        with patch.object(scanner, "fetch_position_ticker", return_value=entry_quote) as fetch:
+            prices = scanner.build_paper_position_price_map(
+                selected, [{"symbol": "BTC", "source": "Binance Futures"}]
+            )
+        fetch.assert_called_once_with("BTC", "Binance Futures")
+        self.assertEqual(prices["BTC"], entry_quote)
+
+    def test_missing_entry_venue_quote_never_falls_back_to_selected_venue(self):
+        selected = {"BTCUSDT": {
+            "price": 105.0, "source": "Bybit Futures",
+            "observed_at": datetime.now(timezone.utc).isoformat(),
+        }}
+        with patch.object(scanner, "fetch_position_ticker", return_value=None):
+            prices = scanner.build_paper_position_price_map(
+                selected, [{"symbol": "BTC", "source": "Binance Futures"}]
+            )
+        self.assertNotIn("BTC", prices)
+
     def test_bybit_stop_candle_fetch_uses_bounded_forward_page(self):
         start_ms = int((datetime.now(timezone.utc) - timedelta(minutes=1500)).timestamp() * 1000)
         older = start_ms
@@ -487,6 +514,14 @@ class PaperTradingRiskTests(unittest.TestCase):
             self.assertFalse(final_integration_gate._finite_at_least(invalid, minimum))
         self.assertFalse(final_integration_gate._finite_at_least(minimum - 0.01, minimum))
         self.assertTrue(final_integration_gate._finite_at_least(minimum, minimum))
+
+    def test_final_gate_rejects_reversed_take_profit_targets(self):
+        valid = final_integration_gate._take_profit_order_valid(6.0, 10.0)
+        reversed_targets = final_integration_gate._take_profit_order_valid(10.0, 6.0)
+        non_finite = final_integration_gate._take_profit_order_valid(6.0, float("nan"))
+        self.assertTrue(valid)
+        self.assertFalse(reversed_targets)
+        self.assertFalse(non_finite)
 
     def test_final_gate_accepts_legacy_paper_shape_only_with_safe_summary(self):
         self.assertTrue(final_integration_gate._paper_orders_flags_valid({
