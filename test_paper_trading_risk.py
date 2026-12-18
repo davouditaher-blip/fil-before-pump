@@ -582,6 +582,8 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertIsNone(account["daily_pnl_usd"])
         self.assertIsNone(state["summary"]["performance"]["mark_to_market_equity_usd"])
         self.assertIsNone(state["summary"]["performance"]["open_unrealized_net_pnl_usd"])
+        self.assertIsNone(state["summary"]["performance"]["max_drawdown_pct"])
+        self.assertIsNotNone(state["summary"]["performance"]["historical_max_drawdown_pct"])
         self.assertIsNone(state["account"]["current_equity_usd"])
 
     def test_open_stop_risk_is_reserved_against_daily_loss_cap(self):
@@ -630,6 +632,33 @@ class PaperTradingRiskTests(unittest.TestCase):
         }
         metrics = paper_trading.calculate_performance_metrics(state)
         self.assertGreaterEqual(metrics["max_drawdown_pct"] + 1e-6, 100.0 * 10.0 / 120.0)
+
+    def test_explicit_null_persisted_account_is_rejected_without_reset(self):
+        malformed = {
+            "mode": "PAPER_ONLY", "orders_enabled": False,
+            "open": [], "closed": [
+                {"accounting_status": "ACCOUNTED", "net_pnl_usd": -25.0}
+            ],
+            "account": None,
+        }
+        original = json.dumps(malformed)
+        self.state_path.write_text(original, encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "invalid account data"):
+            paper_trading.update(
+                [ready_plan()], current_prices=fresh_prices(ready_plan()), enabled=True
+            )
+        self.assertEqual(self.state_path.read_text(encoding="utf-8"), original)
+
+    def test_missing_account_field_migrates_legacy_ledger_without_losing_trades(self):
+        legacy_trade = {"symbol": "OLD", "status": "CLOSED", "exit_reason": "LEGACY"}
+        self.state_path.write_text(json.dumps({
+            "mode": "PAPER_ONLY", "orders_enabled": False,
+            "open": [], "closed": [legacy_trade],
+        }), encoding="utf-8")
+        state = paper_trading._load()
+        self.assertEqual(state["closed"], [legacy_trade])
+        self.assertEqual(state["account"]["initial_equity_usd"], 100.0)
+        self.assertEqual(state["account"]["realized_pnl_usd"], 0.0)
 
     def test_corrupt_state_is_never_overwritten(self):
         self.state_path.write_text("{bad json", encoding="utf-8")
