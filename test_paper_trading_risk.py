@@ -96,6 +96,8 @@ class PaperTradingRiskTests(unittest.TestCase):
         self.assertGreater(position["entry_price"], position["entry_market_price"])
         self.assertEqual(position["entry_slippage_rate"], paper_trading.SLIPPAGE_RATE)
         self.assertGreater(position["entry_slippage_usd"], 0)
+        self.assertEqual(position["last_price"], position["entry_market_price"])
+        self.assertLess(state["summary"]["account"]["equity_usd"], 100.0)
 
     def test_take_profit_closes_and_charges_both_sides(self):
         plan, position, base_ms = self._open_position_with_candle_cursor()
@@ -632,6 +634,31 @@ class PaperTradingRiskTests(unittest.TestCase):
             state["summary"]["account"]["daily_risk_used_usd"],
             reserved,
         )
+
+    def test_zero_stop_risk_on_accounted_open_position_is_unquantified(self):
+        position = {
+            "accounting_version": 1,
+            "quantity": 1.0,
+            "stop_price": 97.0,
+            "actual_stop_risk_usd": 0.0,
+        }
+        self.assertTrue(paper_trading._has_unquantified_open_risk([position]))
+        position["actual_stop_risk_usd"] = 0.01
+        self.assertFalse(paper_trading._has_unquantified_open_risk([position]))
+
+    def test_r_multiple_uses_actual_stop_risk_not_risk_budget(self):
+        position = {
+            "accounting_version": 1,
+            "quantity": 1.0,
+            "entry_price": 100.0,
+            "risk_budget_usd": 1.0,
+            "actual_stop_risk_usd": 0.5,
+            "entry_fee_usd": 0.0,
+            "entry_slippage_usd": 0.0,
+        }
+        account = {"realized_pnl_usd": 0.0, "taker_fee_rate": 0.0}
+        paper_trading._close(position, 102.0, "TEST", paper_trading._now(), account)
+        self.assertEqual(position["pnl_multiple_of_risk"], 3.998)
 
     def test_unknown_legacy_open_risk_blocks_new_entries(self):
         self.state_path.write_text(json.dumps({
