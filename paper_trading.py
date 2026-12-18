@@ -192,7 +192,7 @@ def _has_unquantified_open_risk(open_positions: list[dict[str, Any]]) -> bool:
         if not _is_accounted(position):
             return True
         risk = _num(position.get("actual_stop_risk_usd"), float("nan"))
-        if not math.isfinite(risk) or risk < 0:
+        if not math.isfinite(risk) or risk <= 0:
             return True
     return False
 
@@ -363,8 +363,9 @@ def _close(
             "total_slippage_usd": round(_num(position.get("entry_slippage_usd")) + qty * exit_slippage, 8),
             "net_pnl_usd": round(net, 8),
             "net_pnl_pct": round(net / (entry * qty) * 100.0, 6) if entry * qty > 0 else 0.0,
-            "pnl_multiple_of_risk": round(
-                net / _num(position.get("risk_budget_usd"), 1.0), 4
+            "pnl_multiple_of_risk": (
+                round(net / _num(position.get("actual_stop_risk_usd")), 4)
+                if _num(position.get("actual_stop_risk_usd")) > 0 else None
             ),
             "accounting_status": "ACCOUNTED",
         })
@@ -647,7 +648,7 @@ def _update_locked(
             "source": str((price_sources or {}).get(symbol) or ""),
             "last_stop_check_candle_ts": 0,
             "stop_monitoring_complete": False,
-            "last_price": round(entry, 12),
+            "last_price": round(market_entry, 12),
             "quantity": round(quantity, 12),
             "notional_usd": round(notional, 8),
             "leverage": leverage,
