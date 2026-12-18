@@ -77,3 +77,14 @@ def test_paper_kill_switch_defaults_on(monkeypatch):
     monkeypatch.delenv("PAPER_TRADING_KILL_SWITCH", raising=False)
     monkeypatch.setenv("EMERGENCY_STOP", "0")
     assert scanner.paper_trading_is_enabled() is False
+
+
+def test_codex_receipt_gate_accepts_both_connector_login_forms():
+    """The workflow trigger filter must match the in-script Codex author predicate."""
+    workflow = (
+        __import__("pathlib").Path(__file__).parent
+        / ".github" / "workflows" / "codex-current-head-gate.yml"
+    ).read_text(encoding="utf-8")
+    assert "github.event.comment.user.login == 'chatgpt-codex-connector[bot]'" in workflow
+    assert "github.event.comment.user.login == 'chatgpt-codex-connector'" in workflow
+    assert "codex-review-receipt:v1" in workflow
