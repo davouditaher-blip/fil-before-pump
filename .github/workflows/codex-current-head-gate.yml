@@ -21,7 +21,11 @@ concurrency:
 
 jobs:
   gate:
-    if: (github.event_name != 'issue_comment' || github.event.issue.pull_request != null) && (github.event_name != 'check_run' || github.event.check_run.name != 'gate')
+    if: >-
+      github.event_name != 'issue_comment' ||
+      (github.event.issue.pull_request != null &&
+       github.event.comment.user.login == 'chatgpt-codex-connector[bot]' &&
+       contains(github.event.comment.body, 'codex-review-receipt:v1'))
     runs-on: ubuntu-latest
     steps:
       - name: Verify a Codex review for the exact PR head (read-only)
@@ -89,8 +93,8 @@ jobs:
               });
               core.notice(`PR #${number}: found ${receiptCandidates.length} Codex receipt(s); exact-head receipt=${reviewedCurrentHead}.`);
 
-              // PR synchronize can start this gate before CI has even been queued.
-              // Wait briefly for the actual CI checks instead of failing on a race.
+              // Wait once for CI on this SHA. Use only the latest attempt of each
+              // check name so an old failed retry cannot block a later successful run.
               let relevantChecks = [];
               let pendingChecks = [];
               let failedChecks = [];
@@ -98,11 +102,16 @@ jobs:
                 const { data: checks } = await github.rest.checks.listForRef({
                   owner, repo, ref: head, per_page: 100
                 });
-                relevantChecks = checks.check_runs.filter(c =>
-                  // Earlier attempts of this gate are not prerequisites for this gate.
-                  c.name !== "gate" &&
-                  !((c.details_url || "").includes("/actions/runs/" + context.runId + "/"))
-                );
+                const latestByName = new Map();
+                for (const check of checks.check_runs) {
+                  if (check.name === "gate" ||
+                      (check.details_url || "").includes("/actions/runs/" + context.runId + "/")) continue;
+                  const previous = latestByName.get(check.name);
+                  if (!previous || new Date(check.started_at || check.created_at) > new Date(previous.started_at || previous.created_at)) {
+                    latestByName.set(check.name, check);
+                  }
+                }
+                relevantChecks = [...latestByName.values()];
                 pendingChecks = relevantChecks.filter(c => c.status !== "completed");
                 failedChecks = relevantChecks.filter(c =>
                   c.status === "completed" && !["success", "neutral", "skipped"].includes(c.conclusion)
