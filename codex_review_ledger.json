@@ -28,6 +28,19 @@
       "review_thread_ids": [
         "PRRT_kwDOUh_ee87F3ZNm"
       ]
+    },
+    {
+      "finding_id": "CF-CODEX-RECEIPT-UNSUFFIXED-LOGIN",
+      "invariant": "The issue_comment workflow trigger must accept exactly the same Codex connector login forms as the in-job receipt validator, so a valid receipt event is never filtered before validation.",
+      "first_seen_commit": "bbb1a291f8e31d58b986630e99f2f7e22428c273",
+      "last_reviewed_commit": "bbb1a291f8e31d58b986630e99f2f7e22428c273",
+      "status": "FIXED_PENDING_CI_AND_CODEX_REVALIDATION",
+      "evidence": "The job-level issue_comment predicate previously accepted only chatgpt-codex-connector[bot], while codexAuthor accepted both that login and chatgpt-codex-connector. The workflow predicate now explicitly accepts both forms.",
+      "regression_test": "test_codex_receipt_gate_accepts_both_connector_login_forms",
+      "fix_commit": "89dbce65495ed2261ab03d90cc358543c0b6e58f",
+      "review_thread_ids": [
+        "PRRT_kwDOUh_ee87F3ZNg"
+      ]
     }
   ],
   "historical_thread_policy": "Threads marked outdated by GitHub are historical and excluded from current-head blockers. Closed threads remain closed unless a new reproduction proves a distinct current root cause."
