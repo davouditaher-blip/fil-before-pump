@@ -169,8 +169,8 @@ def main() -> None:
             errors.append(f"invalid or below-minimum take-profit for {plan.get('symbol')}")
         if not _finite_at_least(take_profit_2, MIN_TAKE_PROFIT_PCT):
             errors.append(f"invalid or below-minimum second take-profit for {plan.get('symbol')}")
-        if math.isfinite(take_profit_1) and math.isfinite(take_profit_2) and not _take_profit_order_valid(take_profit_1, take_profit_2):
-            errors.append(f"second take-profit is below first take-profit for {plan.get('symbol')}")
+        if not _take_profit_order_valid(take_profit_1, take_profit_2):
+            errors.append(f"invalid take-profit ordering for {plan.get('symbol')}")
 
     paper = data.get("paper_trades.json", {})
     if paper.get("mode") != "PAPER_ONLY":
