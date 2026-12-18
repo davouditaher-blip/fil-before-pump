@@ -7,11 +7,11 @@
       "finding_id": "CF-PAPER-DRAWDOWN-INCOMPLETE-MARKS",
       "invariant": "When any open position lacks a fresh quote, current account equity and drawdown metrics must not imply a complete current mark.",
       "first_seen_commit": "a820f4f10e47c772ee079069f3522527c521e4af",
-      "last_reviewed_commit": "a820f4f10e47c772ee079069f3522527c521e4af",
-      "status": "PENDING_CURRENT_HEAD_REVALIDATION",
-      "evidence": "Codex finding: PRRT_kwDOUh_ee87F3ZNg. It states max_drawdown_pct remains published from the last complete equity curve while current marks are incomplete.",
-      "regression_test": null,
-      "fix_commit": null,
+      "last_reviewed_commit": "e02422865720861e0ff8753e558c1136fa00be13",
+      "status": "FIXED_PENDING_CI_AND_CODEX_REVALIDATION",
+      "evidence": "Current max_drawdown_pct is null when marks are incomplete; prior curve is retained only as historical_max_drawdown_pct.",
+      "regression_test": "test_incomplete_quotes_withhold_current_account_and_performance_marks",
+      "fix_commit": "ce2cda1cc73c33d1175a90f3e8392ea667a56911",
       "review_thread_ids": [
         "PRRT_kwDOUh_ee87F3ZNg"
       ]
@@ -20,11 +20,11 @@
       "finding_id": "CF-PAPER-NULL-PERSISTED-ACCOUNT",
       "invariant": "A present-but-null persisted account object must fail closed; it must never be treated as a missing account and reset to initial equity.",
       "first_seen_commit": "a820f4f10e47c772ee079069f3522527c521e4af",
-      "last_reviewed_commit": "a820f4f10e47c772ee079069f3522527c521e4af",
-      "status": "PENDING_CURRENT_HEAD_REVALIDATION",
-      "evidence": "Codex finding: PRRT_kwDOUh_ee87F3ZNm. It states account:null bypasses numeric validation and resets persisted equity/PnL.",
-      "regression_test": null,
-      "fix_commit": null,
+      "last_reviewed_commit": "e02422865720861e0ff8753e558c1136fa00be13",
+      "status": "FIXED_PENDING_CI_AND_CODEX_REVALIDATION",
+      "evidence": "Only absent account key triggers legacy migration; explicit null raises before state can be rewritten.",
+      "regression_test": "test_explicit_null_persisted_account_is_rejected_without_reset; test_missing_account_field_migrates_legacy_ledger_without_losing_trades",
+      "fix_commit": "ce2cda1cc73c33d1175a90f3e8392ea667a56911",
       "review_thread_ids": [
         "PRRT_kwDOUh_ee87F3ZNm"
       ]
