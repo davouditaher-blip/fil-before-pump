@@ -96,19 +96,27 @@ jobs:
               });
               core.notice(`PR #${number}: found ${receiptCandidates.length} Codex receipt(s); exact-head receipt=${reviewedCurrentHead}.`);
 
-              const { data: checks } = await github.rest.checks.listForRef({
-                owner, repo, ref: head, per_page: 100
-              });
-              const relevantChecks = checks.check_runs.filter(c =>
-                // This gate is re-evaluated when other checks complete. Its own
-                // earlier failed/pending runs must never block the next attempt.
-                c.name !== "gate" &&
-                !((c.details_url || "").includes("/actions/runs/" + context.runId + "/"))
-              );
-              const pendingChecks = relevantChecks.filter(c => c.status !== "completed");
-              const failedChecks = relevantChecks.filter(c =>
-                c.status === "completed" && !["success", "neutral", "skipped"].includes(c.conclusion)
-              );
+              // PR synchronize can start this gate before CI has even been queued.
+              // Wait briefly for the actual CI checks instead of failing on a race.
+              let relevantChecks = [];
+              let pendingChecks = [];
+              let failedChecks = [];
+              for (let attempt = 0; attempt < 40; attempt++) {
+                const { data: checks } = await github.rest.checks.listForRef({
+                  owner, repo, ref: head, per_page: 100
+                });
+                relevantChecks = checks.check_runs.filter(c =>
+                  // Earlier attempts of this gate are not prerequisites for this gate.
+                  c.name !== "gate" &&
+                  !((c.details_url || "").includes("/actions/runs/" + context.runId + "/"))
+                );
+                pendingChecks = relevantChecks.filter(c => c.status !== "completed");
+                failedChecks = relevantChecks.filter(c =>
+                  c.status === "completed" && !["success", "neutral", "skipped"].includes(c.conclusion)
+                );
+                if (relevantChecks.length > 0 && pendingChecks.length === 0) break;
+                if (attempt < 39) await new Promise(resolve => setTimeout(resolve, 15000));
+              }
 
               const query = `
                 query($owner: String!, $repo: String!, $number: Int!, $cursor: String) {
