@@ -679,6 +679,75 @@ def candles(symbol, interval, limit=220):
     return []
 
 
+def fetch_position_ticker(symbol, source):
+    """Fetch a fresh mark from the exact venue that owns an open position."""
+    pair = f"{str(symbol).upper()}USDT"
+    try:
+        if source == "Binance Futures":
+            if pair not in load_binance_futures_symbols():
+                return None
+            data = get_json(BASE_BINANCE_FUTURES + "/fapi/v1/ticker/price", {"symbol": pair}, timeout=15)
+            price = float(data.get("price") or 0) if isinstance(data, dict) else 0.0
+        elif source == "Bybit Futures":
+            bybit_pair, category = bybit_symbol(symbol)
+            if not bybit_pair or category != "linear":
+                return None
+            data = get_json(
+                BASE_BYBIT + "/v5/market/tickers",
+                {"category": "linear", "symbol": bybit_pair},
+                timeout=15,
+            )
+            rows = (data.get("result") or {}).get("list") if isinstance(data, dict) else None
+            price = float(rows[0].get("lastPrice") or 0) if isinstance(rows, list) and rows else 0.0
+        elif source == "Gate Futures":
+            if pair not in load_gate_futures_symbols():
+                return None
+            data = get_json(
+                BASE_GATE + "/api/v4/futures/usdt/tickers",
+                {"contract": gate_contract(symbol)},
+                timeout=15,
+            )
+            rows = data if isinstance(data, list) else []
+            expected = gate_contract(symbol)
+            match = next((row for row in rows if isinstance(row, dict) and row.get("contract") == expected), None)
+            price = float(match.get("last") or 0) if match else 0.0
+        else:
+            return None
+        observed_at = datetime.now(timezone.utc).isoformat()
+        if not math.isfinite(price) or price <= 0:
+            return None
+        return {"price": price, "source": source, "observed_at": observed_at}
+    except (requests.RequestException, TypeError, ValueError, KeyError, IndexError, OverflowError) as exc:
+        print(f"Paper position ticker warning for {symbol} on {source}: {exc}")
+        return None
+
+
+def build_paper_position_price_map(ftickers, open_positions):
+    """Use entry-venue marks for held positions; never substitute another venue."""
+    prices = {
+        pair[:-4]: {
+            "price": ticker.get("price"),
+            "source": ticker.get("source"),
+            "observed_at": ticker.get("observed_at"),
+        }
+        for pair, ticker in (ftickers or {}).items()
+        if pair.endswith("USDT")
+    }
+    for position in open_positions or []:
+        symbol = str(position.get("symbol") or "").upper()
+        source = str(position.get("source") or "")
+        if not symbol:
+            continue
+        # A selected-volume venue is not an acceptable fallback for an open
+        # position. If its entry venue cannot be queried, omit the mark so the
+        # simulator fails closed and blocks entries.
+        prices.pop(symbol, None)
+        quote = fetch_position_ticker(symbol, source)
+        if quote is not None:
+            prices[symbol] = quote
+    return prices
+
+
 def fetch_stop_candles(symbol, source, start_time_ms=None):
     """Fetch the next contiguous one-minute OHLC batch from the position's venue.
 
@@ -3123,16 +3192,8 @@ def main():
     # opt-in, a released kill switch, and a fresh futures quote for each entry.
     paper_enabled = paper_trading_is_enabled()
     if paper_enabled:
-        paper_prices = {
-            pair[:-4]: {
-                "price": ticker.get("price"),
-                "source": ticker.get("source"),
-                "observed_at": ticker.get("observed_at"),
-            }
-            for pair, ticker in ftickers.items()
-            if pair.endswith("USDT")
-        }
         open_positions = open_positions_for_monitoring()
+        paper_prices = build_paper_position_price_map(ftickers, open_positions)
         stop_candles = {}
         for position in open_positions:
             symbol = str(position.get("symbol") or "").upper()
