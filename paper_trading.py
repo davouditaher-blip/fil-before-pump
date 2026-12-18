@@ -126,11 +126,13 @@ def _load() -> dict[str, Any]:
     data.setdefault("open", [])
     data.setdefault("closed", [])
     data.setdefault("schema_version", SCHEMA_VERSION)
-    account = data.get("account")
-    if account is None:
-        # Preserve all legacy trades. Their unknown quantity/fees are not guessed.
+    # Only a genuinely absent account field is a legacy schema migration.
+    # An explicitly persisted null is corrupt state and must fail closed.
+    if "account" not in data:
         account = _new_account()
         data["account"] = account
+    else:
+        account = data["account"]
     if not isinstance(account, dict):
         raise RuntimeError("refusing to overwrite paper-trading state with invalid account data")
     defaults = _new_account()
@@ -302,7 +304,11 @@ def calculate_performance_metrics(state: dict[str, Any]) -> dict[str, Any]:
         "gross_profit_usd": round(gains, 8),
         "gross_loss_usd": round(losses, 8),
         "profit_factor": round(gains / abs(losses), 6) if losses < 0 else (None if gains == 0 else None),
-        "max_drawdown_pct": round(max(0.0, max_drawdown), 6),
+        # A stale historical curve is not a current drawdown measurement.
+        # Preserve it separately for historical analysis while withholding the
+        # current max_drawdown_pct whenever any open-position mark is incomplete.
+        "max_drawdown_pct": round(max(0.0, max_drawdown), 6) if mark_to_market_complete else None,
+        "historical_max_drawdown_pct": round(max(0.0, max_drawdown), 6),
         "mark_to_market_equity_usd": round(mark_to_market_equity, 8) if mark_to_market_equity is not None else None,
         "open_unrealized_net_pnl_usd": round(unrealized_net, 8) if mark_to_market_equity is not None else None,
         "open_position_count": len(open_positions),
