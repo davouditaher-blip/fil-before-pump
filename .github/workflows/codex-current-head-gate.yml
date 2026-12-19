@@ -16,7 +16,7 @@ permissions:
   checks: read
 
 concurrency:
-  group: codex-current-head-gate-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
+  group: codex-current-head-gate-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}-${{ github.event_name == 'issue_comment' && github.event.comment.id || 'pr-event' }}
   cancel-in-progress: true
 
 jobs:
