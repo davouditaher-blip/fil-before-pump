@@ -40,4 +40,5 @@ jobs:
       - run: python -m unittest -v test_gmgn_backfill_capability_audit.py
       - run: python -m unittest -v test_reverse_historical_discovery.py
       - run: CMC_API_KEY=test TELEGRAM_BOT_TOKEN=test TELEGRAM_CHAT_ID=test python smoke_test.py
-      - run: python -m py_compile final_integration_gate.py e2e_validate.py execution_safety.py
+      - run: python -m py_compile final_integration_gate.py e2e_validate.py execution_safety.py test_final_integration_gate.py
+      - run: python -m pytest -q test_final_integration_gate.py
