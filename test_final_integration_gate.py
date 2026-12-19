@@ -27,6 +27,16 @@ def test_valid_observed_history_discovery_passes_without_promoting_wallets():
     assert validate_reverse_discovery(valid_artifact()) == []
 
 
+def test_committed_legacy_artifact_remains_valid_until_next_scan():
+    artifact = valid_artifact()
+    discovery = artifact["provisional_discovery"]
+    discovery["status"] = "PROVISIONAL_SHORT_HISTORY"
+    discovery["eligible_for_canonical_candidates"] = False
+    discovery["required_asset_history_days"] = 90
+    discovery["candidates"][0]["candidate_status"] = "PROVISIONAL_SHORT_HISTORY"
+    assert validate_reverse_discovery(artifact) == []
+
+
 def test_missing_provisional_discovery_fails_closed():
     artifact = valid_artifact()
     del artifact["provisional_discovery"]
