@@ -341,12 +341,13 @@ class TestProvisionalShortHistoryDiscovery(unittest.TestCase):
         ]}
         ungated = rhd.build(history, {}, min_history_days=0)
         preview = rhd.provisional_discovery(ungated, limit=1)
-        self.assertEqual(preview["status"], "PROVISIONAL_SHORT_HISTORY")
+        self.assertEqual(preview["status"], "OBSERVED_HISTORY_DISCOVERY")
         self.assertFalse(preview["eligible_for_proven"])
-        self.assertFalse(preview["eligible_for_canonical_candidates"])
+        self.assertTrue(preview["eligible_for_canonical_candidates"])
         self.assertEqual(preview["candidate_count"], 1)
         self.assertEqual(preview["returned_candidate_count"], 1)
-        self.assertEqual(preview["required_asset_history_days"], 90)
+        self.assertEqual(preview["required_asset_history_days"], 0)
+        self.assertEqual(preview["candidates"][0]["candidate_status"], "OBSERVED_HISTORY_CANDIDATE")
         self.assertEqual(preview["candidates"][0]["wallet"], "0xprovisional")
 
 
