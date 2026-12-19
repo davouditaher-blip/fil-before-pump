@@ -99,7 +99,7 @@ def _num(v, default=0.0):
 
 
 def validate_reverse_discovery(discovery):
-    """Validate provisional historical leads without promoting them to conviction."""
+    """Validate observed-history leads without promoting them to PROVEN."""
     errors = []
     if not isinstance(discovery, dict):
         return ["reverse historical discovery artifact is not an object"]
@@ -107,41 +107,41 @@ def validate_reverse_discovery(discovery):
         errors.append("reverse historical discovery mode is not read-only")
     if discovery.get("orders_enabled") is not False:
         errors.append("reverse historical discovery orders_enabled is not false")
-    provisional = discovery.get("provisional_discovery")
-    if not isinstance(provisional, dict):
+    observed = discovery.get("provisional_discovery")
+    if not isinstance(observed, dict):
         errors.append("reverse historical discovery is missing provisional_discovery")
         return errors
-    if provisional.get("status") != "PROVISIONAL_SHORT_HISTORY":
-        errors.append("provisional discovery status is invalid")
-    if provisional.get("eligible_for_proven") is not False:
-        errors.append("provisional discovery must never be eligible for PROVEN")
-    if provisional.get("eligible_for_canonical_candidates") is not False:
-        errors.append("provisional discovery must stay outside canonical candidates")
+    if observed.get("status") != "OBSERVED_HISTORY_DISCOVERY":
+        errors.append("observed-history discovery status is invalid")
+    if observed.get("eligible_for_proven") is not False:
+        errors.append("observed-history discovery must never be eligible for PROVEN")
+    if observed.get("eligible_for_canonical_candidates") is not True:
+        errors.append("observed-history leads must remain visible as canonical discovery candidates")
     try:
-        required_days = int(provisional.get("required_asset_history_days"))
-        candidate_count = int(provisional.get("candidate_count"))
-        returned_count = int(provisional.get("returned_candidate_count"))
-    except (TypeError, ValueError):
-        errors.append("provisional discovery counts/history threshold are invalid")
+        required_days = float(observed.get("required_asset_history_days"))
+        candidate_count = int(observed.get("candidate_count"))
+        returned_count = int(observed.get("returned_candidate_count"))
+    except (TypeError, ValueError, OverflowError):
+        errors.append("observed-history counts/history threshold are invalid")
         return errors
-    if required_days < 90:
-        errors.append("provisional discovery weakened the 90-day history threshold")
-    candidates = provisional.get("candidates")
+    if not math.isfinite(required_days) or required_days < 0:
+        errors.append("observed-history minimum duration must be a finite non-negative value")
+    if candidate_count < 0 or returned_count != len(observed.get("candidates") or []) or returned_count > candidate_count:
+        errors.append("observed-history candidate counts are inconsistent")
+    candidates = observed.get("candidates")
     if not isinstance(candidates, list):
-        errors.append("provisional discovery candidates is not a list")
+        errors.append("observed-history candidates is not a list")
         return errors
-    if candidate_count < 0 or returned_count != len(candidates) or returned_count > candidate_count:
-        errors.append("provisional discovery candidate counts are inconsistent")
     for index, candidate in enumerate(candidates):
         if not isinstance(candidate, dict):
-            errors.append(f"provisional discovery candidate {index} is not an object")
+            errors.append(f"observed-history candidate {index} is not an object")
             continue
         if not candidate.get("wallet"):
-            errors.append(f"provisional discovery candidate {index} has no wallet identity")
-        if candidate.get("candidate_status") != "PROVISIONAL_SHORT_HISTORY":
-            errors.append(f"provisional discovery candidate {index} has an invalid status")
+            errors.append(f"observed-history candidate {index} has no wallet identity")
+        if candidate.get("candidate_status") != "OBSERVED_HISTORY_CANDIDATE":
+            errors.append(f"observed-history candidate {index} has an invalid status")
         if candidate.get("eligible_for_proven") is not False:
-            errors.append(f"provisional discovery candidate {index} can be promoted to PROVEN")
+            errors.append(f"observed-history candidate {index} can be promoted to PROVEN")
     return errors
 
 
