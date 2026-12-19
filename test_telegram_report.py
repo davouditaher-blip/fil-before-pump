@@ -45,7 +45,7 @@ class TelegramReportTests(unittest.TestCase):
         self.assertIn("حرکت انجام شده", candidate_status(candidate))
 
     def test_message_split_preserves_complete_lines(self):
-        message = "header\\n" + ("candidate block\\n" * 1000)
+        message = "header\n" + ("candidate block\n" * 1000)
         chunks = split_telegram_message(message, limit=120)
         self.assertGreater(len(chunks), 1)
         self.assertEqual("".join(chunks), message)
