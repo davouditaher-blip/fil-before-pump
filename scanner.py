@@ -3315,8 +3315,8 @@ def main():
         f"ولت‌های پرتکرار {len(recurring_wallet_ids)} | "
         f"ولت‌های مشترک {len(shared_wallet_ids)} | "
         f"کاهش موجودی {total_reducing} | "
-        f"ولت‌های دارای سابقه موفق {len(proven_wallet_ids)}\\n"
-        "توجه: سابقه موفق ولت با خرید فعلی آن یکی نیست.\\n"
+        f"ولت‌های دارای سابقه موفق {len(proven_wallet_ids)}\n"
+        "توجه: سابقه موفق ولت با خرید فعلی آن یکی نیست.\n"
     )
 
     header = (
