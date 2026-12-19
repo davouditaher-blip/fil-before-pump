@@ -49,3 +49,42 @@ def test_symbol_only_rows_are_not_used_as_contract_flow(monkeypatch):
     monkeypatch.setattr(scanner, "_gmgn_history", lambda: history)
     scanner._GMGN_CONTRACT_FLOW_INDEX.clear()
     assert scanner.gmgn_flow_for_coin(coin, now_ts=1_800_000_100) == {}
+
+
+
+def test_paper_trading_is_disabled_by_default(monkeypatch):
+    monkeypatch.delenv("PAPER_TRADING_ENABLED", raising=False)
+    assert scanner.paper_trading_is_enabled() is False
+
+
+def test_paper_trading_requires_explicit_opt_in(monkeypatch):
+    monkeypatch.setenv("PAPER_TRADING_ENABLED", "1")
+    monkeypatch.setenv("PAPER_TRADING_KILL_SWITCH", "0")
+    monkeypatch.setenv("EMERGENCY_STOP", "0")
+    assert scanner.paper_trading_is_enabled() is True
+    monkeypatch.setenv("PAPER_TRADING_ENABLED", "0")
+    assert scanner.paper_trading_is_enabled() is False
+
+
+def test_paper_emergency_stop_overrides_opt_in(monkeypatch):
+    monkeypatch.setenv("PAPER_TRADING_ENABLED", "1")
+    monkeypatch.setenv("PAPER_TRADING_KILL_SWITCH", "0")
+    monkeypatch.setenv("EMERGENCY_STOP", "1")
+    assert scanner.paper_trading_is_enabled() is False
+
+def test_paper_kill_switch_defaults_on(monkeypatch):
+    monkeypatch.setenv("PAPER_TRADING_ENABLED", "1")
+    monkeypatch.delenv("PAPER_TRADING_KILL_SWITCH", raising=False)
+    monkeypatch.setenv("EMERGENCY_STOP", "0")
+    assert scanner.paper_trading_is_enabled() is False
+
+
+def test_codex_receipt_gate_accepts_both_connector_login_forms():
+    """The workflow trigger filter must match the in-script Codex author predicate."""
+    workflow = (
+        __import__("pathlib").Path(__file__).parent
+        / ".github" / "workflows" / "codex-current-head-gate.yml"
+    ).read_text(encoding="utf-8")
+    assert "github.event.comment.user.login == 'chatgpt-codex-connector[bot]'" in workflow
+    assert "github.event.comment.user.login == 'chatgpt-codex-connector'" in workflow
+    assert "codex-review-receipt:v1" in workflow

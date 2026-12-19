@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "policy": "One canonical record per underlying root cause. Revalidate every finding against the exact current PR head before changing code.",
+  "ledger_seeded_from_commit": "19842c7fc71767823b0a9a8ced23affe1f1adc5b",
+  "findings": [
+    {
+      "finding_id": "CF-PAPER-DRAWDOWN-INCOMPLETE-MARKS",
+      "invariant": "When any open position lacks a fresh quote, current account equity and drawdown metrics must not imply a complete current mark.",
+      "first_seen_commit": "a820f4f10e47c772ee079069f3522527c521e4af",
+      "last_reviewed_commit": "68754c628f414748dd15be0c9ac5c42cb8efe893",
+      "status": "FIXED_PENDING_CI_AND_CODEX_REVALIDATION",
+      "evidence": "Current max_drawdown_pct is null when marks are incomplete; prior curve is retained only as historical_max_drawdown_pct.",
+      "regression_test": "test_incomplete_quotes_withhold_current_account_and_performance_marks",
+      "fix_commit": "ce2cda1cc73c33d1175a90f3e8392ea667a56911",
+      "review_thread_ids": [
+        "PRRT_kwDOUh_ee87F3ZNg"
+      ]
+    },
+    {
+      "finding_id": "CF-PAPER-NULL-PERSISTED-ACCOUNT",
+      "invariant": "A present-but-null persisted account object must fail closed; it must never be treated as a missing account and reset to initial equity.",
+      "first_seen_commit": "a820f4f10e47c772ee079069f3522527c521e4af",
+      "last_reviewed_commit": "68754c628f414748dd15be0c9ac5c42cb8efe893",
+      "status": "FIXED_PENDING_CI_AND_CODEX_REVALIDATION",
+      "evidence": "Only absent account key triggers legacy migration; explicit null raises before state can be rewritten.",
+      "regression_test": "test_explicit_null_persisted_account_is_rejected_without_reset; test_missing_account_field_migrates_legacy_ledger_without_losing_trades",
+      "fix_commit": "ce2cda1cc73c33d1175a90f3e8392ea667a56911",
+      "review_thread_ids": [
+        "PRRT_kwDOUh_ee87F3ZNm"
+      ]
+    },
+    {
+      "finding_id": "CF-CODEX-RECEIPT-UNSUFFIXED-LOGIN",
+      "invariant": "The issue_comment workflow trigger must accept exactly the same Codex connector login forms as the in-job receipt validator, so a valid receipt event is never filtered before validation.",
+      "first_seen_commit": "bbb1a291f8e31d58b986630e99f2f7e22428c273",
+      "last_reviewed_commit": "bbb1a291f8e31d58b986630e99f2f7e22428c273",
+      "status": "FIXED_PENDING_CI_AND_CODEX_REVALIDATION",
+      "evidence": "The job-level issue_comment predicate previously accepted only chatgpt-codex-connector[bot], while codexAuthor accepted both that login and chatgpt-codex-connector. The workflow predicate now explicitly accepts both forms. Original Codex finding comment: https://github.com/davouditaher-blip/fil-before-pump/pull/32#discussion_r4976044514.",
+      "regression_test": "test_codex_receipt_gate_accepts_both_connector_login_forms",
+      "fix_commit": "89dbce65495ed2261ab03d90cc358543c0b6e58f",
+      "review_thread_ids": []
+    }
+  ],
+  "historical_thread_policy": "Threads marked outdated by GitHub are historical and excluded from current-head blockers. Closed threads remain closed unless a new reproduction proves a distinct current root cause."
+}
