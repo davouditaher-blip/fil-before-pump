@@ -8,22 +8,22 @@ def valid_artifact():
         "mode": "REVERSE_HISTORICAL_DISCOVERY_READ_ONLY",
         "orders_enabled": False,
         "provisional_discovery": {
-            "status": "PROVISIONAL_SHORT_HISTORY",
+            "status": "OBSERVED_HISTORY_DISCOVERY",
             "eligible_for_proven": False,
-            "eligible_for_canonical_candidates": False,
-            "required_asset_history_days": 90,
+            "eligible_for_canonical_candidates": True,
+            "required_asset_history_days": 0,
             "candidate_count": 1,
             "returned_candidate_count": 1,
             "candidates": [{
                 "wallet": "0xwallet",
-                "candidate_status": "PROVISIONAL_SHORT_HISTORY",
+                "candidate_status": "OBSERVED_HISTORY_CANDIDATE",
                 "eligible_for_proven": False,
             }],
         },
     }
 
 
-def test_valid_provisional_discovery_passes_without_promoting_wallets():
+def test_valid_observed_history_discovery_passes_without_promoting_wallets():
     assert validate_reverse_discovery(valid_artifact()) == []
 
 
@@ -33,18 +33,18 @@ def test_missing_provisional_discovery_fails_closed():
     assert any("missing provisional_discovery" in e for e in validate_reverse_discovery(artifact))
 
 
-def test_provisional_candidate_cannot_be_marked_proven_eligible():
+def test_observed_history_candidate_cannot_be_marked_proven_eligible():
     artifact = valid_artifact()
     artifact["provisional_discovery"]["candidates"][0]["eligible_for_proven"] = True
     errors = validate_reverse_discovery(artifact)
     assert any("can be promoted to PROVEN" in e for e in errors)
 
 
-def test_provisional_discovery_cannot_lower_history_gate():
+def test_observed_history_discovery_rejects_negative_duration():
     artifact = valid_artifact()
-    artifact["provisional_discovery"]["required_asset_history_days"] = 30
+    artifact["provisional_discovery"]["required_asset_history_days"] = -1
     errors = validate_reverse_discovery(artifact)
-    assert any("90-day history threshold" in e for e in errors)
+    assert any("finite non-negative value" in e for e in errors)
 
 
 def test_reverse_discovery_must_remain_read_only():
