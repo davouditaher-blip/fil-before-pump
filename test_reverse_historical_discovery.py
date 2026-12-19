@@ -165,6 +165,16 @@ class TestMoveDetection(unittest.TestCase):
         self.assertEqual(len(moves), 1)
         self.assertEqual(moves[0]["confirmation_ts"], 2_000)
 
+    def test_a_continuous_fifty_percent_rise_is_not_split_at_confirmation(self):
+        # The +20% confirmation is part of the same continuous move. Reusing
+        # it as the next start would incorrectly count 1.00 -> 1.20 -> 1.50
+        # as two independent pre-pump opportunities.
+        series = [(1_000, 1.0), (2_000, 1.2), (3_000, 1.5)]
+        moves = rhd.find_moves(series)
+        self.assertEqual(len(moves), 1)
+        self.assertEqual(moves[0]["move_start_price"], 1.0)
+        self.assertEqual(moves[0]["confirmation_price"], 1.2)
+
     def test_two_separated_moves_are_two_events(self):
         # A rise, a fall back below the new start, then a second rise.
         series = [
