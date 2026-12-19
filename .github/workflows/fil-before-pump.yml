@@ -148,6 +148,9 @@ jobs:
       - name: Build long-term signal wallet profiles
         run: python wallet_signal_profiles.py
 
+      - name: Rebuild canonical proven-wallet registry from current GMGN history
+        run: python build_proven_wallet_registry.py
+
       - name: Refresh reverse historical discovery
         run: python reverse_historical_discovery.py
 
@@ -196,7 +199,7 @@ jobs:
           git rm --cached -f --ignore-unmatch gmgn_wallet_history.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add historical_replay.json volume_history.json wallet_history.json wallet_events.json futures_volume_history.json futures_derivatives_history.json gmgn_wallet_history.json.gz gmgn_history_recovery_done.json wallet_quality.json wallet_clusters.json wallet_radar.json wallet_signal_profiles.json trade_readiness.json paper_trades.json paper_performance.json wallet_paper_feedback.json wallet_performance_memory.json reverse_historical_discovery.json
+          git add historical_replay.json volume_history.json wallet_history.json wallet_events.json futures_volume_history.json futures_derivatives_history.json gmgn_wallet_history.json.gz gmgn_history_recovery_done.json wallet_quality.json wallet_clusters.json wallet_radar.json wallet_signal_profiles.json proven_wallet_registry.json trade_readiness.json paper_trades.json paper_performance.json wallet_paper_feedback.json wallet_performance_memory.json reverse_historical_discovery.json
           if git diff --cached --quiet; then
             echo "No history changes to commit."
             exit 0
