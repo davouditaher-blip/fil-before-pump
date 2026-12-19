@@ -169,7 +169,9 @@ class TestMoveDetection(unittest.TestCase):
         # The +20% confirmation is part of the same continuous move. Reusing
         # it as the next start would incorrectly count 1.00 -> 1.20 -> 1.50
         # as two independent pre-pump opportunities.
-        series = [(1_000, 1.0), (2_000, 1.2), (3_000, 1.5)]
+        series = [
+            (1_000, 1.0), (2_000, 1.2), (3_000, 1.3), (4_000, 1.5),
+        ]
         moves = rhd.find_moves(series)
         self.assertEqual(len(moves), 1)
         self.assertEqual(moves[0]["move_start_price"], 1.0)
