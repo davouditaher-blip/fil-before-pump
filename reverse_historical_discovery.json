@@ -22,29 +22,29 @@
       "generated_at"
     ],
     "note": "generated_at is the only wall-clock field. payload_sha256 covers every other field, so rebuilding from an unchanged archive reproduces it exactly.",
-    "payload_sha256": "fb2f9c805d6b790dc7509b7642cfefc86ce4618ed670694cecbe1af20c9eb615"
+    "payload_sha256": "2f5ee3043dfcbba5e25af01e5ab78afc92778bafbd81f0ab4fb2a072e1ff80c2"
   },
   "diagnostics": {
     "asset_history_span_days": {
-      "max": 82.7178,
+      "max": 82.7339,
       "p50": 0.0022,
-      "p90": 8.9469,
-      "p99": 68.6481
+      "p90": 8.9498,
+      "p99": 68.6618
     },
-    "assets_scanned": 28096,
-    "candidate_count": 2693,
-    "plus20_events": 15496,
+    "assets_scanned": 28106,
+    "candidate_count": 2694,
+    "plus20_events": 15502,
     "purpose": "measurement only: the same algorithm with the asset-history gate removed, to quantify how much history is missing. Not a deliverable.",
     "required_days": 90,
-    "wallets_observed_before_moves": 2693,
-    "wallets_with_repeated_independent_events": 1978
+    "wallets_observed_before_moves": 2694,
+    "wallets_with_repeated_independent_events": 1979
   },
   "eligibility": {
     "gate_applied": true,
     "min_asset_history_days": 90,
     "note": "Assets need this much observed history before their moves are considered. Assets below it are counted in assets_rejected_short_history and are not scanned for moves."
   },
-  "generated_at": "2026-12-19T19:07:59.230645+00:00",
+  "generated_at": "2026-12-19T19:16:07.881614+00:00",
   "limitations": {
     "discovery_is_not_conviction": "A candidate here is evidence, not a rating. proven_status is copied read-only from the committed registry and is never written, and no PROVEN threshold was added, relaxed or reused as a discovery cut.",
     "entry_window_is_defined_not_inferred": "A pre-move entry is a buy at or after the move's start observation and strictly before its +20% confirmation. Requiring entry before confirmation is what prevents look-ahead; a wallet that bought after the move was already +20% is not counted as early.",
@@ -57,7 +57,7 @@
   "mode": "REVERSE_HISTORICAL_DISCOVERY_READ_ONLY",
   "orders_enabled": false,
   "provisional_discovery": {
-    "candidate_count": 2693,
+    "candidate_count": 2694,
     "candidate_limit": 100,
     "candidates": [
       {
@@ -17498,37 +17498,37 @@
     "returned_candidate_count": 100,
     "status": "PROVISIONAL_SHORT_HISTORY",
     "totals": {
-      "assets_eligible": 18394,
-      "assets_rejected_short_history": 9702,
-      "assets_with_priced_history": 18394,
-      "total_plus20_events": 15496,
-      "total_pre_move_entries": 25941,
-      "total_wallets_observed_before_moves": 2693,
-      "wallets_with_repeated_independent_events": 1978
+      "assets_eligible": 18400,
+      "assets_rejected_short_history": 9706,
+      "assets_with_priced_history": 18400,
+      "total_plus20_events": 15502,
+      "total_pre_move_entries": 25947,
+      "total_wallets_observed_before_moves": 2694,
+      "wallets_with_repeated_independent_events": 1979
     }
   },
   "schema_version": 1,
   "source": {
     "artifact": "gmgn_wallet_history.json.gz",
-    "bytes": 219044456,
-    "md5": "cabe686e71c233f2aabf0b3ee54582b0",
+    "bytes": 219103570,
+    "md5": "d98677118cab2f6899479487cbb95a1e",
     "proven_status_mutated": false,
     "proven_status_source": "proven_wallet_registry.json",
     "provider": "gmgn",
-    "rows_in_source": 349077,
-    "wallets_in_source": 4165
+    "rows_in_source": 349126,
+    "wallets_in_source": 4167
   },
   "totals": {
     "assets_eligible": 0,
     "assets_eligible_with_moves": 0,
-    "assets_rejected_short_history": 28096,
-    "assets_with_priced_history": 18394,
+    "assets_rejected_short_history": 28106,
+    "assets_with_priced_history": 18400,
     "moves_with_no_pre_move_entry": 0,
-    "total_assets_scanned": 28096,
+    "total_assets_scanned": 28106,
     "total_plus20_events": 0,
     "total_pre_move_entries": 0,
     "total_wallets_observed_before_moves": 0,
-    "total_wallets_scanned": 4165,
+    "total_wallets_scanned": 4167,
     "wallets_with_repeated_independent_events": 0
   }
 }
