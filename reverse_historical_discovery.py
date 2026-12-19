@@ -340,7 +340,10 @@ def find_moves(
                 ),
                 "observations_scanned": confirm - index,
             })
-            index = confirm
+            # The confirmation point belongs to the move just recorded. Do not
+            # reuse it as the start of another +20% event: that would split one
+            # uninterrupted 50%+ rise into artificial consecutive events.
+            index = confirm + 1
         else:
             index += 1
     return moves
