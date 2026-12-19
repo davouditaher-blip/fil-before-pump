@@ -340,10 +340,12 @@ def find_moves(
                 ),
                 "observations_scanned": confirm - index,
             })
-            # The confirmation point belongs to the move just recorded. Do not
-            # reuse it as the start of another +20% event: that would split one
-            # uninterrupted 50%+ rise into artificial consecutive events.
+            # Do not start another event inside the same upward leg. Wait
+            # until price returns to or below this move's starting level; only
+            # then can a later rise count as an independent opportunity.
             index = confirm + 1
+            while index < total and observations[index][1] > start_price:
+                index += 1
         else:
             index += 1
     return moves
