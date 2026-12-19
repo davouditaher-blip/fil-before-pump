@@ -381,6 +381,23 @@ class TestWalletIdentityAndProvenance(unittest.TestCase):
                              rhd.collect_entries(history), min_history_days=0)[0], history)
         self.assertTrue(events)
         self.assertIsNotNone(events[0]["exit_ts"])
+        self.assertEqual(events[0]["holding_status"], "EXITED_BEFORE_CONFIRMATION")
+
+    def test_sell_after_confirmation_proves_wallet_held_through_the_move(self):
+        history = {
+            "0xholder": [buy("0xholder", "HOLD", 1_000, 1.0),
+                         sell("0xholder", "HOLD", 1_500, 1.4)],
+            "0xprice": [buy("0xprice", "HOLD", 1_200, 1.25)],
+        }
+        events = rhd.attach_exits(
+            rhd.build_events(rhd.asset_observations(history),
+                             rhd.collect_entries(history), min_history_days=0)[0],
+            history)
+        held = [event for event in events if event["wallet"] == "0xholder"]
+        self.assertTrue(held)
+        self.assertEqual(held[0]["exit_ts"], 1_500)
+        self.assertGreater(held[0]["exit_ts"], held[0]["confirmation_ts"])
+        self.assertEqual(held[0]["holding_status"], "HELD_THROUGH_CONFIRMATION")
 
     def test_no_exit_means_null_never_an_invented_one(self):
         # The candidate only ever buys. Another wallet's trade supplies the price
@@ -399,6 +416,7 @@ class TestWalletIdentityAndProvenance(unittest.TestCase):
         self.assertTrue(events)
         self.assertEqual(events[0]["wallet"], "0xk")
         self.assertIsNone(events[0]["exit_ts"])
+        self.assertEqual(events[0]["holding_status"], "UNKNOWN_NO_RECORDED_EXIT")
 
 
 class TestDiscoveryNeverBecomesConviction(unittest.TestCase):
