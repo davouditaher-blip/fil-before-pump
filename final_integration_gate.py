@@ -126,12 +126,12 @@ def validate_reverse_discovery(discovery):
         return errors
     if not math.isfinite(required_days) or required_days < 0:
         errors.append("observed-history minimum duration must be a finite non-negative value")
-    if candidate_count < 0 or returned_count != len(observed.get("candidates") or []) or returned_count > candidate_count:
-        errors.append("observed-history candidate counts are inconsistent")
     candidates = observed.get("candidates")
     if not isinstance(candidates, list):
         errors.append("observed-history candidates is not a list")
         return errors
+    if candidate_count < 0 or returned_count != len(candidates) or returned_count > candidate_count:
+        errors.append("observed-history candidate counts are inconsistent")
     for index, candidate in enumerate(candidates):
         if not isinstance(candidate, dict):
             errors.append(f"observed-history candidate {index} is not an object")
