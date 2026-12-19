@@ -52,3 +52,14 @@ def test_reverse_discovery_must_remain_read_only():
     artifact["orders_enabled"] = True
     errors = validate_reverse_discovery(artifact)
     assert any("orders_enabled is not false" in e for e in errors)
+
+
+def test_issue_comment_events_use_isolated_codex_gate_concurrency_groups():
+    from pathlib import Path
+
+    workflow = (
+        Path(__file__).parent
+        / ".github" / "workflows" / "codex-current-head-gate.yml"
+    ).read_text(encoding="utf-8")
+    assert "github.event_name == 'issue_comment' && github.event.comment.id" in workflow
+    assert "|| 'pr-event' }}" in workflow
