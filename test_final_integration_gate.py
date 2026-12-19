@@ -47,6 +47,13 @@ def test_observed_history_discovery_rejects_negative_duration():
     assert any("finite non-negative value" in e for e in errors)
 
 
+def test_malformed_candidate_collection_fails_closed_without_crashing():
+    artifact = valid_artifact()
+    artifact["provisional_discovery"]["candidates"] = 7
+    errors = validate_reverse_discovery(artifact)
+    assert any("candidates is not a list" in error for error in errors)
+
+
 def test_reverse_discovery_must_remain_read_only():
     artifact = valid_artifact()
     artifact["orders_enabled"] = True
