@@ -99,7 +99,7 @@ def _num(v, default=0.0):
 
 
 def validate_reverse_discovery(discovery):
-    """Validate observed-history leads without promoting them to PROVEN."""
+    """Validate both the committed legacy artifact and the new observed-history schema."""
     errors = []
     if not isinstance(discovery, dict):
         return ["reverse historical discovery artifact is not an object"]
@@ -111,37 +111,51 @@ def validate_reverse_discovery(discovery):
     if not isinstance(observed, dict):
         errors.append("reverse historical discovery is missing provisional_discovery")
         return errors
-    if observed.get("status") != "OBSERVED_HISTORY_DISCOVERY":
-        errors.append("observed-history discovery status is invalid")
+
+    status = observed.get("status")
+    if status == "OBSERVED_HISTORY_DISCOVERY":
+        expected_candidate_status = "OBSERVED_HISTORY_CANDIDATE"
+        if observed.get("eligible_for_canonical_candidates") is not True:
+            errors.append("observed-history leads must remain visible as canonical discovery candidates")
+        minimum_days = 0.0
+    elif status == "PROVISIONAL_SHORT_HISTORY":
+        # The committed artifact may predate the observed-history change because
+        # scan workflows are intentionally not run during code-only validation.
+        expected_candidate_status = "PROVISIONAL_SHORT_HISTORY"
+        if observed.get("eligible_for_canonical_candidates") is not False:
+            errors.append("legacy provisional leads must stay outside canonical candidates")
+        minimum_days = 90.0
+    else:
+        errors.append("reverse historical discovery status is invalid")
+        return errors
+
     if observed.get("eligible_for_proven") is not False:
-        errors.append("observed-history discovery must never be eligible for PROVEN")
-    if observed.get("eligible_for_canonical_candidates") is not True:
-        errors.append("observed-history leads must remain visible as canonical discovery candidates")
+        errors.append("historical discovery must never be eligible for PROVEN")
     try:
         required_days = float(observed.get("required_asset_history_days"))
         candidate_count = int(observed.get("candidate_count"))
         returned_count = int(observed.get("returned_candidate_count"))
     except (TypeError, ValueError, OverflowError):
-        errors.append("observed-history counts/history threshold are invalid")
+        errors.append("historical discovery counts/history threshold are invalid")
         return errors
-    if not math.isfinite(required_days) or required_days < 0:
-        errors.append("observed-history minimum duration must be a finite non-negative value")
+    if not math.isfinite(required_days) or required_days < minimum_days:
+        errors.append("historical discovery minimum duration is invalid for its schema")
     candidates = observed.get("candidates")
     if not isinstance(candidates, list):
-        errors.append("observed-history candidates is not a list")
+        errors.append("historical discovery candidates is not a list")
         return errors
     if candidate_count < 0 or returned_count != len(candidates) or returned_count > candidate_count:
-        errors.append("observed-history candidate counts are inconsistent")
+        errors.append("historical discovery candidate counts are inconsistent")
     for index, candidate in enumerate(candidates):
         if not isinstance(candidate, dict):
-            errors.append(f"observed-history candidate {index} is not an object")
+            errors.append(f"historical discovery candidate {index} is not an object")
             continue
         if not candidate.get("wallet"):
-            errors.append(f"observed-history candidate {index} has no wallet identity")
-        if candidate.get("candidate_status") != "OBSERVED_HISTORY_CANDIDATE":
-            errors.append(f"observed-history candidate {index} has an invalid status")
+            errors.append(f"historical discovery candidate {index} has no wallet identity")
+        if candidate.get("candidate_status") != expected_candidate_status:
+            errors.append(f"historical discovery candidate {index} has an invalid status")
         if candidate.get("eligible_for_proven") is not False:
-            errors.append(f"observed-history candidate {index} can be promoted to PROVEN")
+            errors.append(f"historical discovery candidate {index} can be promoted to PROVEN")
     return errors
 
 
