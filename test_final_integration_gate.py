@@ -54,7 +54,7 @@ def test_observed_history_discovery_rejects_negative_duration():
     artifact = valid_artifact()
     artifact["provisional_discovery"]["required_asset_history_days"] = -1
     errors = validate_reverse_discovery(artifact)
-    assert any("finite non-negative value" in e for e in errors)
+    assert any("minimum duration is invalid" in e for e in errors)
 
 
 def test_malformed_candidate_collection_fails_closed_without_crashing():
