@@ -375,7 +375,11 @@ class TestWalletIdentityAndProvenance(unittest.TestCase):
             self.assertIn("exit_ts", event)
 
     def test_exit_is_recorded_only_when_the_archive_has_a_sell(self):
-        history = {"0xj": [buy("0xj", "Q", 1_000, 1.0), sell("0xj", "Q", 1_400, 1.3)]}
+        history = {
+            "0xj": [buy("0xj", "Q", 1_000, 1.0), sell("0xj", "Q", 1_200, 1.1)],
+            # A separate wallet establishes +20% after 0xj has sold.
+            "0xprice": [buy("0xprice", "Q", 1_400, 1.3)],
+        }
         events = rhd.attach_exits(
             rhd.build_events(rhd.asset_observations(history),
                              rhd.collect_entries(history), min_history_days=0)[0], history)
