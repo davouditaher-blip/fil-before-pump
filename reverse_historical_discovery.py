@@ -491,9 +491,10 @@ def attach_exits(
 ) -> list[dict[str, Any]]:
     """Attach exit information when the archive actually records one.
 
-    Exit is only reported when a sell of the same asset by the same wallet exists
-    after the entry and before the confirmation. Nothing is inferred: a wallet
-    with no recorded sell gets ``exit_ts: null`` rather than a guessed one.
+    The first sell of the same asset by the same wallet after entry is recorded,
+    including sells after the +20% confirmation. This distinguishes wallets that
+    exited before the move completed from those that demonstrably held through
+    confirmation. No recorded sell means holding status is UNKNOWN, never assumed.
     """
     sells: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for wallet, rows in (history or {}).items():
@@ -517,17 +518,23 @@ def attach_exits(
         record = dict(event)
         candidates = [
             s for s in sells.get((event["wallet"], (event["chain"] or "", event["asset_address"])), ())
-            if int(event["entry_ts"]) < int(s["ts"]) <= int(event["confirmation_ts"])
+            if int(event["entry_ts"]) < int(s["ts"])
         ]
         if candidates:
             first = min(candidates, key=lambda s: s["ts"])
             record["exit_ts"] = first["ts"]
             record["exit_usd"] = first["usd"]
             record["exit_price"] = first["price"]
+            record["holding_status"] = (
+                "HELD_THROUGH_CONFIRMATION"
+                if int(first["ts"]) >= int(event["confirmation_ts"])
+                else "EXITED_BEFORE_CONFIRMATION"
+            )
         else:
             record["exit_ts"] = None
             record["exit_usd"] = None
             record["exit_price"] = None
+            record["holding_status"] = "UNKNOWN_NO_RECORDED_EXIT"
         out.append(record)
     return out
 
@@ -569,6 +576,9 @@ def build_wallets(
                 if any(r["entry_usd"] for r in rows) else None
             ),
             "events_with_exit": sum(1 for r in rows if r.get("exit_ts") is not None),
+            "held_through_confirmation_events": sum(1 for r in rows if r.get("holding_status") == "HELD_THROUGH_CONFIRMATION"),
+            "exited_before_confirmation_events": sum(1 for r in rows if r.get("holding_status") == "EXITED_BEFORE_CONFIRMATION"),
+            "holding_unknown_events": sum(1 for r in rows if r.get("holding_status", "UNKNOWN_NO_RECORDED_EXIT") == "UNKNOWN_NO_RECORDED_EXIT"),
             "events_using_trade_timestamp": sum(1 for r in rows if r["entry_from_trade_timestamp"]),
             "proven_status": proven_status.get(wallet, "NOT_IN_REGISTRY"),
             "data_quality_flags": _quality_flags(rows),
@@ -753,6 +763,7 @@ def provisional_discovery(ungated: Mapping[str, Any], limit: int = 100) -> dict[
     ranked = sorted(
         candidates.items(),
         key=lambda item: (
+            int((item[1] or {}).get("held_through_confirmation_events") or 0),
             int((item[1] or {}).get("independent_pre_pump_events") or 0),
             int((item[1] or {}).get("distinct_assets") or 0),
             float((item[1] or {}).get("median_lead_time_seconds") or 0),
@@ -765,13 +776,15 @@ def provisional_discovery(ungated: Mapping[str, Any], limit: int = 100) -> dict[
         "event_id", "chain", "asset_address", "symbol", "entry_ts",
         "move_start_ts", "confirmation_ts", "lead_time_seconds", "entry_price",
         "move_start_price", "confirmation_price", "price_change_pct",
-        "entry_from_trade_timestamp", "exit_ts", "exit_price",
+        "entry_from_trade_timestamp", "exit_ts", "exit_price", "holding_status",
     )
     for wallet, profile in ranked[:max(0, int(limit))]:
         item = {
             key: profile.get(key)
             for key in (
-                "wallet", "independent_pre_pump_events", "distinct_assets",
+                "wallet", "held_through_confirmation_events",
+                "exited_before_confirmation_events", "holding_unknown_events",
+                "independent_pre_pump_events", "distinct_assets",
                 "asset_identities", "mean_lead_time_seconds",
                 "median_lead_time_seconds", "min_lead_time_seconds",
                 "max_lead_time_seconds", "proven_status", "data_quality_flags",
