@@ -33,9 +33,9 @@ Usage
     python3 reverse_historical_discovery.py --verify   # rebuild and compare
     python3 reverse_historical_discovery.py --no-gate  # diagnostic, ungated
 
-The ``--no-gate`` mode relaxes the asset-history requirement purely to measure
-what the archive actually contains. It is recorded in the artifact under
-``diagnostics`` and is never the deliverable.
+Discovery uses every asset with at least two valid, contract-identified price
+observations. Short observation spans remain visible as a data-quality caveat;
+they are not silently discarded. PROVEN wallet criteria remain independent.
 """
 from __future__ import annotations
 
@@ -68,9 +68,10 @@ MODE = "REVERSE_HISTORICAL_DISCOVERY_READ_ONLY"
 #: derived from, whv.TARGET_MULTIPLE / MIN_*_ENTRIES / MIN_WIN_RATE_PCT.
 MOVE_THRESHOLD = 0.20
 
-#: The asset-history requirement for this first version. An asset needs at least
-#: this much observed history before its moves are considered meaningful.
-MIN_ASSET_HISTORY_DAYS = 90
+#: No minimum asset-history duration is imposed on discovery. The archive is
+#: sparse and uneven by asset; requiring 90 days discarded every observed move.
+#: Coverage is reported as evidence quality and never changes PROVEN standing.
+MIN_ASSET_HISTORY_DAYS = 0.0
 
 #: Deterministic independent-event rule, in words so the grouping is auditable:
 #: moves are cut at their confirmation point. Once a move is recorded, no new
@@ -650,9 +651,10 @@ def build(
             "min_asset_history_days": min_history_days,
             "gate_applied": min_history_days > 0,
             "note": (
-                "Assets need this much observed history before their moves are "
-                "considered. Assets below it are counted in "
-                "assets_rejected_short_history and are not scanned for moves."
+                "No minimum history duration is required for discovery. Assets "
+                "need at least two valid observations; each event retains its "
+                "observed time span and remains provisional until wallet-level "
+                "repeatability and the separate PROVEN criteria are established."
             ),
         },
         "totals": {
@@ -775,7 +777,7 @@ def provisional_discovery(ungated: Mapping[str, Any], limit: int = 100) -> dict[
                 "max_lead_time_seconds", "proven_status", "data_quality_flags",
             )
         }
-        item["candidate_status"] = "PROVISIONAL_SHORT_HISTORY"
+        item["candidate_status"] = "OBSERVED_HISTORY_CANDIDATE"
         item["eligible_for_proven"] = False
         events = profile.get("events") or []
         item["events"] = [
@@ -786,10 +788,10 @@ def provisional_discovery(ungated: Mapping[str, Any], limit: int = 100) -> dict[
         preview.append(item)
 
     return {
-        "status": "PROVISIONAL_SHORT_HISTORY",
+        "status": "OBSERVED_HISTORY_DISCOVERY",
         "eligible_for_proven": False,
-        "eligible_for_canonical_candidates": False,
-        "history_gate_bypassed_for_discovery_only": True,
+        "eligible_for_canonical_candidates": True,
+        "history_gate_bypassed_for_discovery_only": False,
         "required_asset_history_days": MIN_ASSET_HISTORY_DAYS,
         "candidate_count": len(candidates),
         "returned_candidate_count": len(preview),
@@ -810,9 +812,9 @@ def provisional_discovery(ungated: Mapping[str, Any], limit: int = 100) -> dict[
         ],
         "candidates": preview,
         "note": (
-            "Short-history leads are visible for review but remain provisional. "
-            "The 90-day asset-history gate and the separate PROVEN wallet criteria "
-            "are unchanged."
+            "All observed-history leads are visible for review. Short spans are "
+            "disclosed as data-quality context; they do not block discovery or "
+            "change the separate PROVEN wallet criteria."
         ),
     }
 
@@ -825,7 +827,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--no-gate",
         action="store_true",
-        help="write the ungated diagnostic result instead of the gated deliverable",
+        help="legacy alias; discovery already uses all observed-history assets",
     )
     args = parser.parse_args(argv)
 
