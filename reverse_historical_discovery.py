@@ -752,11 +752,10 @@ def diagnose(
 
 
 def provisional_discovery(ungated: Mapping[str, Any], limit: int = 100) -> dict[str, Any]:
-    """Expose short-history leads without weakening the 90-day eligibility gate.
+    """Expose observed-history leads, prioritizing wallets proven to hold through +20%.
 
-    These are discovery leads only. They are never promoted to PROVEN and never
-    enter the canonical candidate set until the asset itself has >=90 days of
-    observed price history.
+    Discovery candidates remain distinct from PROVEN wallet standing. A wallet
+    with no recorded sell is holding-UNKNOWN, not assumed to have held the move.
     """
     totals = dict(ungated.get("totals") or {})
     candidates = ungated.get("candidates") or {}
@@ -819,6 +818,7 @@ def provisional_discovery(ungated: Mapping[str, Any], limit: int = 100) -> dict[
             )
         },
         "ranking": [
+            "held_through_confirmation_events",
             "independent_pre_pump_events",
             "distinct_assets",
             "median_lead_time_seconds",
