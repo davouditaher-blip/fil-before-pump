@@ -35,7 +35,12 @@ class TelegramReportTests(unittest.TestCase):
         self.assertIn("درصد احتمال سود", report)
         self.assertIn("۷روز +40.00%", report)
         self.assertIn("۱۴روز +75.00%", report)
-        self.assertIn("دلار", report)
+
+    def test_current_gmgn_buy_amount_is_visible(self):
+        candidate = self.candidate()
+        candidate["gmgn"] = {"wallets": [{"wallet": "0xabc"}], "buy_count": 2, "buy_usd": 3456.7}
+        report = format_coin(candidate)
+        self.assertIn("2 ولت / 2 خرید / 3,457 دلار", report)
 
     def test_missing_wallet_fields_are_unknown_not_zero(self):
         candidate = self.candidate()
