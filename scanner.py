@@ -3300,15 +3300,13 @@ def main():
 
     btc_ticker = ftickers.get("BTCUSDT") or {}
     eth_ticker = ftickers.get("ETHUSDT") or {}
-    btc24 = float(btc_ticker.get("change24") or 0)
-    eth24 = float(eth_ticker.get("change24") or 0)
+    btc24 = btc_ticker.get("change24")
+    eth24 = eth_ticker.get("change24")
     btc7 = futures_price_change("BTCUSDT", btc_ticker.get("price"), fhistory, btc_ticker.get("source"), days=7)
     eth7 = futures_price_change("ETHUSDT", eth_ticker.get("price"), fhistory, eth_ticker.get("source"), days=7)
-    btc7_text = "N/A" if btc7 is None else f"{btc7:+.2f}%"
-    eth7_text = "N/A" if eth7 is None else f"{eth7:+.2f}%"
     market_regime_text = (
-        f"BTC/ETH Futures: BTC 24h {btc24:+.2f}% / 7d {btc7_text} | "
-        f"ETH 24h {eth24:+.2f}% / 7d {eth7_text}\n"
+        f"بازار BTC/ETH فیوچرز: BTC ۲۴ساعت {format_pct(btc24)} / ۷روز {format_pct(btc7)} | "
+        f"ETH ۲۴ساعت {format_pct(eth24)} / ۷روز {format_pct(eth7)}\n"
     )
 
     total_accum = sum(int(x.get("wallet_accumulation", 0) or 0) for x in results)
@@ -3348,7 +3346,7 @@ def main():
         "موقعیت قیمت/حجم، معیار انباشت کیف‌پول نیست؛ پوشش اجزا نیز درصد کامل‌بودن داده‌ها نیست.\n"
         "تکنیکال از این نسخه حذف شده تا سیگنال‌ها شلوغ نشوند.\n"
         "منبع حجم: فیوچرز زنده + تاریخچه روزانه فیوچرز\n"
-        "نمایش حجم: ۲۴ساعت / ۱روز قبل / ۲روز قبل\n"
+        "نمایش حجم: ۲۴ساعت / ۲روز / ۳روز / ۷روز / ۱۴روز\n"
         "فیلتر حجم: ۱روز/۲روز معیار اصلی؛ ۳روز فقط زمینه است و حذف قطعی نمی‌کند.\n"
         "Fallback: Gate Futures در صورت محدودیت Binance/Bybit\n"
         "پامپ قبلی قیمت شرط نیست.\n"
@@ -3362,15 +3360,19 @@ def main():
         if (
             int((x.get("gmgn") or {}).get("proven_wallet_count", 0) or 0) > 0
             or int(x.get("radar_proven_holding_wallet_count", 0) or 0) > 0
-            or int(x.get("radar_shared_holding_wallet_count", 0) or 0) > 0
-            or int(x.get("wallet_longterm_proven_count", 0) or 0) > 0
         )
     ]
     follow_lines = ["🐋 کیف‌پول‌های موفق و ورودهای فعلی — فقط شواهد قابل‌اثبات"]
     if follow_candidates:
         for x in follow_candidates[:10]:
             g = x.get("gmgn") or {}
-            proven_wallets = g.get("proven_wallets") or []
+            proven_wallets = list(g.get("proven_wallets") or [])
+            known_wallet_ids = {str(row.get("wallet") or "").lower() for row in proven_wallets}
+            for row in x.get("radar_proven_wallets") or []:
+                wallet_id = str(row.get("wallet") or "").lower()
+                if wallet_id and wallet_id not in known_wallet_ids:
+                    proven_wallets.append(row)
+                    known_wallet_ids.add(wallet_id)
             follow_lines.append(
                 f"🔹 {x.get('name', x.get('symbol', '?'))} ({x.get('symbol', '?')}) #{x.get('rank', '—')} | "
                 f"فیوچرز ۲۴ساعت {format_pct(x.get('ch24'))} | ۷روز {format_pct(x.get('ch7'))}"
@@ -3388,13 +3390,17 @@ def main():
                 examples = profile.get('recent_examples') or []
                 example = examples[0] if examples else {}
                 entry_ts = int(example.get('timestamp') or example.get('entry_timestamp') or 0)
-                entry_time = datetime.fromtimestamp(entry_ts, timezone.utc).strftime('%Y-%m-%d %H:%M UTC') if entry_ts else 'نامشخص'
+                entry_time = datetime.fromtimestamp(entry_ts, timezone.utc).strftime('%Y-%m-%d %H:%M UTC') if entry_ts else 'زمان ورود تاریخی: نامشخص'
                 multiple = example.get('peak_multiple') or example.get('multiple')
                 growth = f"{(float(multiple) - 1.0) * 100:+.1f}%" if multiple is not None else 'نامشخص'
+                successes = profile.get('successful_pre_pump_entries', profile.get('observed_opportunities', 'نامشخص'))
+                attempts = profile.get('observed_opportunities', 'نامشخص')
+                win_rate = profile.get('pre_pump_win_rate')
+                hold_count = profile.get('entries_holding')
+                wallet_state = profile.get('state') or ('سوابق بدون خروج ثبت‌شده: ' + str(hold_count) if hold_count is not None else 'وضعیت فعلی نامشخص')
                 follow_lines.append(
-                    f"👛 {short} | موفق: {profile.get('successful_pre_pump_entries', 0)}/{profile.get('observed_opportunities', 0)} "
-                    f"({format_pct(profile.get('pre_pump_win_rate'))}) | نمونه ورود: {entry_time} | رشد اوج تاریخی: {growth} | "
-                    f"سوابق بدون خروج ثبت‌شده: {profile.get('entries_holding', 0)}"
+                    f"👛 {short} | موفق: {successes}/{attempts} ({format_pct(win_rate)}) | "
+                    f"{entry_time} | رشد اوج تاریخی: {growth} | وضعیت: {wallet_state}"
                 )
     else:
         follow_lines.append("در این اسکن خرید فعلیِ کیف‌پول اثبات‌شده تأیید نشده است؛ سابقه تاریخی به‌تنهایی سیگنال ورود نیست.")
