@@ -40,7 +40,7 @@ class TelegramReportTests(unittest.TestCase):
         candidate = self.candidate()
         candidate["gmgn"] = {"wallets": [{"wallet": "0xabc"}], "buy_count": 2, "buy_usd": 3456.7}
         report = format_coin(candidate)
-        self.assertIn("2 ولت / 2 خرید / 3,457 دلار", report)
+        self.assertIn("1 ولت / 2 خرید / 3,457 دلار", report)
 
     def test_missing_wallet_fields_are_unknown_not_zero(self):
         candidate = self.candidate()
