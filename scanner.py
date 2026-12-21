@@ -305,6 +305,8 @@ def wallet_conviction_signals(result, profile_rows=None, memory=None):
             add([dict(item, active=False, exited=True)], "radar_exit")
 
     unique = _merge_wallet_rows(rows)
+    # No matching wallet rows can mean unavailable observations, not a verified zero.
+    result["wallet_evidence_available"] = bool(unique) or bool(result.get("gmgn"))
     active = [x for x in unique if x.get("active")]
     proven = [x for x in active if x.get("proven")]
     shared = [x for x in active if x.get("shared")]
@@ -2631,64 +2633,131 @@ def format_gmgn(x):
         f"Buy ${float(g.get('buy_usd', 0) or 0):,.0f} | overlap {int(g.get('overlap', 0) or 0)}{common_text}{trail}"
     )
 
+def _report_count(data, key, available=True):
+    if not available:
+        return "نامشخص"
+    value = data.get(key)
+    if value is None:
+        return "نامشخص"
+    try:
+        return str(int(value))
+    except (TypeError, ValueError):
+        return "نامشخص"
+
+
+def _report_number(value, suffix="", digits=1):
+    if value is None:
+        return "نامشخص"
+    try:
+        return f"{float(value):.{digits}f}{suffix}"
+    except (TypeError, ValueError):
+        return "نامشخص"
+
+
 def candidate_status(x):
+    state = str(x.get("pre_pump_state") or "")
+    if state == "LATE_MOVE":
+        return "حرکت انجام شده؛ برای ورود زودهنگام مناسب نیست"
     g = x.get("gmgn") or {}
     buys = int(g.get("buy_count", 0) or 0)
     wallets = len(g.get("wallets") or [])
     buy_usd = float(g.get("buy_usd", 0) or 0)
     v = x.get("vol_changes") or {}
     v1, v2 = v.get("1d"), v.get("2d")
-    ch24 = float(x.get("ch24") or 0)
+    ch24 = x.get("ch24")
+    ch24 = float(ch24) if ch24 is not None else None
     smart = buys > 0 or wallets > 0 or buy_usd > 0
-    fresh_volume = (v1 is not None and v1 > 0) or (v2 is not None and v2 > 0)
-    if smart and ch24 <= 8 and fresh_volume:
-        return "EARLY CANDIDATE / WATCH"
+    fresh_volume = (v1 is not None and float(v1) > 0) or (v2 is not None and float(v2) > 0)
+    if smart and ch24 is not None and ch24 <= 8 and fresh_volume:
+        return "ردپای خرید فعلی + حرکت اولیه"
     if smart:
-        return "SMART MONEY / WATCH"
-    if fresh_volume and ch24 <= 8:
-        return "EARLY VOLUME / WATCH"
-    return "WATCH"
+        return "ردپای خرید فعلی؛ نیازمند بررسی قیمت"
+    if fresh_volume and ch24 is not None and ch24 <= 8:
+        return "افزایش حجم؛ خرید ولت تأیید نشده"
+    return "فقط زیر نظر"
 
 
 def format_pct(value):
-    return "N/A" if value is None else f"{float(value):+.2f}%"
+    return "نامشخص" if value is None else f"{float(value):+.2f}%"
 
 
 def format_coin(x):
-    v = x["vol_changes"]
-
-    def f(k):
-        return "N/A" if v.get(k) is None else f"{v[k]:+.1f}%"
-
-    wallet_status = "موجود" if x.get("wallet") else "در انتظار داده"
-    return (
-        f"🔹 {x['name']} ({x['symbol']})  #{x['rank']}\n"
-        f"وضعیت: {candidate_status(x)}\n"
-        f"امتیاز داخلی: {x['score']:.1f} | ۲۴ساعت فیوچرز {x['ch24']:+.2f}% | ۷روز فیوچرز {format_pct(x.get('ch7'))}\n"
-        f"🚦 Pre-Pump Intelligence: {x.get('pre_pump_score', 0):.1f}/100 | {x.get('pre_pump_state', 'UNAVAILABLE')} | پوشش داده {x.get('pre_pump_coverage_pct', 0):.0f}%\n"
-        f"   کیف‌پول {x.get('pre_pump_components', {}).get('wallet', 0):.1f}/30 | جریان حجم {x.get('pre_pump_components', {}).get('volume_flow', 0):.1f}/25 | مشتقه {x.get('pre_pump_components', {}).get('futures', 0):.1f}/20 | انباشت {x.get('pre_pump_components', {}).get('accumulation', 0):.1f}/15 | بنیاد {x.get('pre_pump_components', {}).get('fundamentals', 0):.1f}/10\n"
-        f"💰 حجم ۲۴ساعت: {f('1d')} | "
-        f"حجم ۲روز قبل: {f('2d')} | حجم ۳روز قبل: {f('3d')}\n"
-        f"🐋 حجم ۷روز و ۱۴روز در تحلیل داخلی حفظ شده و فقط نمایش داده نمی‌شود.\n"        f"ولت: {wallet_status} | ارائه‌دهنده: {x.get('wallet_provider','N/A')} | همپوشانی: {x.get('wallet_overlap', 0)}\n"
-        f"🔗 ولت مشترک فعال: {x.get('cluster_holding_wallet_count', 0)} | ولت معتبرِ فعال: {x.get('cluster_proven_holding_wallet_count', 0)}\n"
-        f"📡 رادار >=$5K: فعال {x.get('radar_active_wallet_count', 0)} | معتبر {x.get('radar_proven_holding_wallet_count', 0)} | مشترک {x.get('radar_shared_holding_wallet_count', 0)} | خروج {x.get('radar_exited_wallet_count', 0)}\n"
-        f"🧠 Wallet Conviction: {x.get('wallet_conviction_score', 0):.1f}/30 | یکتا فعال {x.get('wallet_unique_active_count', 0)} | معتبر {x.get('wallet_unique_proven_count', 0)} | مشترک {x.get('wallet_unique_shared_count', 0)} | فشار خروج {x.get('wallet_exit_pressure', 0):.1f}%\n"
-        f"📜 سابقه بلندمدت ولت: معتبر {x.get('wallet_longterm_proven_count', 0)} | امتیاز {x.get('wallet_profile_score', 0):.1f}/12 | کالیبراسیون کاغذی {x.get('wallet_calibration_bonus', 0):+.1f} ({x.get('wallet_calibration_status', 'UNAVAILABLE')})\n"
-        f"🎯 Fil Confluence: {x.get('fil_confluence_score', 0):.1f}/100 | پروژه {x.get('project_intelligence_score', 0):.1f} | حجم {x.get('volume_intelligence_score', 0):.1f} | بازار {x.get('market_context_score', 0):.1f} | ایمنی عملیاتی {x.get('safety_context_score', 0):.1f}\n"
-        f"{format_gmgn(x)}\n"
-
-        f"دلایل: {', '.join(x['reasons'][:10])}\n"
+    v = x.get("vol_changes") or {}
+    components = x.get("pre_pump_components") or {}
+    g = x.get("gmgn") or {}
+    wallet_available = bool(x.get("wallet_evidence_available"))
+    score = x.get("pre_pump_score")
+    score_text = "نامشخص" if score is None else f"{float(score):.1f}/100"
+    state_labels = {
+        "PRE_PUMP_STRONG": "نامزد قوی اولیه",
+        "PRE_PUMP_WATCH": "نامزد اولیه؛ زیر نظر",
+        "LATE_MOVE": "حرکت انجام شده؛ دیرهنگام",
+        "INSUFFICIENT_DATA": "داده ناکافی",
+        "WATCH": "فقط زیر نظر",
+    }
+    state = str(x.get("pre_pump_state") or "UNAVAILABLE")
+    current_wallet_evidence = (
+        f"{len(g.get('wallets') or [])} ولت / {int(g.get('buy_count', 0) or 0)} خرید / "
+        f"{float(g.get('buy_usd', 0) or 0):,.0f} دلار"
+        if g else "داده خرید منطبق از GMGN موجود نیست"
     )
+    coverage = x.get("pre_pump_coverage_pct")
+    coverage_text = "نامشخص" if coverage is None else f"{float(coverage):.0f}%"
+    reasons = x.get("reasons") or []
+    return (
+        f"🔹 {x.get('name', x.get('symbol', 'ارز نامشخص'))} ({x.get('symbol', '?')}) | رتبه #{x.get('rank', '—')}\n"
+        f"وضعیت: {candidate_status(x)}\n"
+        f"قیمت فیوچرز: ۲۴ساعت {format_pct(x.get('ch24'))} | ۷روز {format_pct(x.get('ch7'))}\n"
+        f"امتیاز الگوریتم: {score_text} | {state_labels.get(state, state)}\n"
+        f"پوشش اجزای امتیاز: {coverage_text} (نه درصد کامل‌بودن داده‌ها)\n"
+        f"اجزای امتیاز: ولت {components.get('wallet', 0):.1f}/30 | حجم {components.get('volume_flow', 0):.1f}/25 | مشتقه {components.get('futures', 0):.1f}/20\n"
+        f"موقعیت قیمت/حجم {components.get('accumulation', 0):.1f}/15 | بنیاد {components.get('fundamentals', 0):.1f}/10\n"
+        f"حجم فیوچرز: ۲۴ساعت {format_pct(v.get('1d'))} | ۲روز {format_pct(v.get('2d'))} | ۳روز {format_pct(v.get('3d'))} | ۷روز {format_pct(v.get('7d'))} | ۱۴روز {format_pct(v.get('14d'))}\n"
+        f"خرید فعلی GMGN: {current_wallet_evidence}\n"
+        f"ولت فعال یکتا: {_report_count(x, 'wallet_unique_active_count', wallet_available)} | مشترک فعال: {_report_count(x, 'wallet_unique_shared_count', wallet_available)} | معتبر فعال: {_report_count(x, 'wallet_unique_proven_count', wallet_available)}\n"
+        f"سابقه بلندمدت معتبر: {_report_count(x, 'wallet_longterm_proven_count', wallet_available)} (سابقه است، نه اثبات خرید فعلی)\n"
+        f"فشار خروج: {_report_number(x.get('wallet_exit_pressure') if wallet_available else None, '%')} | وضعیت کالیبراسیون: {x.get('wallet_calibration_status', 'نامشخص')}\n"
+        f"دلیل‌های اصلی: {', '.join(str(r) for r in reasons[:3]) if reasons else 'ثبت نشده'}\n"
+        "یادآوری: امتیاز الگوریتم درصد احتمال سود یا تضمین پامپ نیست.\n"
+    )
+
+
+def split_telegram_message(message, limit=3900):
+    """Keep paragraph/candidate blocks intact; split oversized blocks by lines."""
+    message = str(message)
+    paragraphs = message.split("\n\n")
+    chunks, current = [], ""
+    for index, paragraph in enumerate(paragraphs):
+        block = paragraph + ("\n\n" if index < len(paragraphs) - 1 else "")
+        if len(block) <= limit:
+            if current and len(current) + len(block) > limit:
+                chunks.append(current)
+                current = ""
+            current += block
+            continue
+        if current:
+            chunks.append(current)
+            current = ""
+        for line in block.splitlines(keepends=True):
+            while len(line) > limit:
+                if current:
+                    chunks.append(current)
+                    current = ""
+                chunks.append(line[:limit])
+                line = line[limit:]
+            if current and len(current) + len(line) > limit:
+                chunks.append(current)
+                current = ""
+            current += line
+    if current:
+        chunks.append(current)
+    return chunks or [""]
 
 
 def send_telegram(text):
     if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
         print("Telegram secrets not configured; skipping Telegram.")
         return
-
-    # Quiet hours: do not send Telegram messages from 03:00 through 09:59.
-    # The GitHub runner uses UTC, so use the scanner's configured local
-    # timezone when available; default is Asia/Tehran.
     try:
         from zoneinfo import ZoneInfo
         local_now = datetime.now(ZoneInfo(os.environ.get("BOT_TIMEZONE", "Asia/Tehran")))
@@ -2697,12 +2766,10 @@ def send_telegram(text):
             return
     except Exception as e:
         print(f"Telegram quiet-hours timezone warning: {e}")
-
     url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-    for i in range(0, len(text), 3900):
-        r = session.post(url, data={"chat_id": TELEGRAM_CHAT_ID, "text": text[i:i+3900]}, timeout=30)
+    for chunk in split_telegram_message(text):
+        r = session.post(url, data={"chat_id": TELEGRAM_CHAT_ID, "text": chunk}, timeout=30)
         r.raise_for_status()
-
 
 
 # Telegram interactive control panel
@@ -3233,15 +3300,13 @@ def main():
 
     btc_ticker = ftickers.get("BTCUSDT") or {}
     eth_ticker = ftickers.get("ETHUSDT") or {}
-    btc24 = float(btc_ticker.get("change24") or 0)
-    eth24 = float(eth_ticker.get("change24") or 0)
+    btc24 = btc_ticker.get("change24")
+    eth24 = eth_ticker.get("change24")
     btc7 = futures_price_change("BTCUSDT", btc_ticker.get("price"), fhistory, btc_ticker.get("source"), days=7)
     eth7 = futures_price_change("ETHUSDT", eth_ticker.get("price"), fhistory, eth_ticker.get("source"), days=7)
-    btc7_text = "N/A" if btc7 is None else f"{btc7:+.2f}%"
-    eth7_text = "N/A" if eth7 is None else f"{eth7:+.2f}%"
     market_regime_text = (
-        f"BTC/ETH Futures: BTC 24h {btc24:+.2f}% / 7d {btc7_text} | "
-        f"ETH 24h {eth24:+.2f}% / 7d {eth7_text}\n"
+        f"بازار BTC/ETH فیوچرز: BTC ۲۴ساعت {format_pct(btc24)} / ۷روز {format_pct(btc7)} | "
+        f"ETH ۲۴ساعت {format_pct(eth24)} / ۷روز {format_pct(eth7)}\n"
     )
 
     total_accum = sum(int(x.get("wallet_accumulation", 0) or 0) for x in results)
@@ -3262,11 +3327,12 @@ def main():
             if pw.get("wallet"):
                 proven_wallet_ids.add(str(pw["wallet"]))
     wallet_summary_text = (
-        f"👛 خلاصه ولت: accumulation {total_accum} | "
-        f"recurring accumulating wallets {len(recurring_wallet_ids)} | "
-        f"shared smart-money wallets {len(shared_wallet_ids)} | "
-        f"reducing {total_reducing} | "
-        f"historically proven wallets {len(proven_wallet_ids)}\n"
+        f"👛 خلاصه ولت‌ها: انباشت ثبت‌شده {total_accum} | "
+        f"ولت‌های پرتکرار {len(recurring_wallet_ids)} | "
+        f"ولت‌های مشترک {len(shared_wallet_ids)} | "
+        f"کاهش موجودی {total_reducing} | "
+        f"ولت‌های دارای سابقه موفق {len(proven_wallet_ids)}\n"
+        "توجه: سابقه موفق ولت با خرید فعلی آن یکی نیست.\n"
     )
 
     header = (
@@ -3276,11 +3342,11 @@ def main():
         + "بازار فیوچرز/پرپچوال: Binance + Bybit + Gate\n"
         "اولویت: 🐋 Smart Money → 👛 ولت مشترک → سابقه ولت → وضعیت خروج → 🐳 نهنگ → 💰 حجم\n"
         "لایه‌های پشتیبان: GMGN + Solscan + GoldRush + حجم فیوچرز + BTC/ETH\n"
-        "امتیاز Pre-Pump: کیف‌پول ۳۰ + Volume Flow ۲۵ + Futures ۲۰ + انباشت ۱۵ + بنیاد ۱۰.\n"
-        "Open Interest/Funding/Taker فقط با داده واقعی امتیاز می‌گیرند؛ کمبود داده جداگانه گزارش می‌شود.\n"
+        "امتیاز الگوریتم: کیف‌پول ۳۰ + جریان حجم ۲۵ + مشتقه ۲۰ + موقعیت قیمت/حجم ۱۵ + بنیاد ۱۰.\n"
+        "موقعیت قیمت/حجم، معیار انباشت کیف‌پول نیست؛ پوشش اجزا نیز درصد کامل‌بودن داده‌ها نیست.\n"
         "تکنیکال از این نسخه حذف شده تا سیگنال‌ها شلوغ نشوند.\n"
         "منبع حجم: فیوچرز زنده + تاریخچه روزانه فیوچرز\n"
-        "نمایش حجم: ۲۴ساعت / ۱روز قبل / ۲روز قبل\n"
+        "نمایش حجم: ۲۴ساعت / ۲روز / ۳روز / ۷روز / ۱۴روز\n"
         "فیلتر حجم: ۱روز/۲روز معیار اصلی؛ ۳روز فقط زمینه است و حذف قطعی نمی‌کند.\n"
         "Fallback: Gate Futures در صورت محدودیت Binance/Bybit\n"
         "پامپ قبلی قیمت شرط نیست.\n"
@@ -3294,36 +3360,59 @@ def main():
         if (
             int((x.get("gmgn") or {}).get("proven_wallet_count", 0) or 0) > 0
             or int(x.get("radar_proven_holding_wallet_count", 0) or 0) > 0
-            or int(x.get("radar_shared_holding_wallet_count", 0) or 0) > 0
-            or int(x.get("wallet_longterm_proven_count", 0) or 0) > 0
         )
     ]
-    follow_lines = ["🎯 FOLLOW THE WALLET — ردپای معتبر قبل از پامپ"]
+    follow_lines = ["🐋 کیف‌پول‌های موفق و ورودهای فعلی — فقط شواهد قابل‌اثبات"]
     if follow_candidates:
         for x in follow_candidates[:10]:
             g = x.get("gmgn") or {}
-            wallets = []
-            for item in g.get("proven_wallets", [])[:5]:
-                w = str(item.get("wallet") or "")
-                short = w[:8] + "…" + w[-6:] if len(w) > 18 else w
-                wallets.append(short)
+            proven_wallets = list(g.get("proven_wallets") or [])
+            known_wallet_ids = {str(row.get("wallet") or "").lower() for row in proven_wallets}
+            for row in x.get("radar_proven_wallets") or []:
+                wallet_id = str(row.get("wallet") or "").lower()
+                if wallet_id and wallet_id not in known_wallet_ids:
+                    proven_wallets.append(row)
+                    known_wallet_ids.add(wallet_id)
             follow_lines.append(
-                f"🔸 {x['name']} ({x['symbol']}) #{x['rank']} | 24h Futures {x['ch24']:+.2f}% | 7d Futures {format_pct(x.get('ch7'))}"
+                f"🔹 {x.get('name', x.get('symbol', '?'))} ({x.get('symbol', '?')}) #{x.get('rank', '—')} | "
+                f"فیوچرز ۲۴ساعت {format_pct(x.get('ch24'))} | ۷روز {format_pct(x.get('ch7'))}"
             )
             follow_lines.append(
-                f"   🧠 GMGN معتبر: {g.get('proven_wallet_count', 0)} | "
-                f"📡 Radar فعال: {x.get('radar_active_wallet_count', 0)} | "
-                f"معتبر: {x.get('radar_proven_holding_wallet_count', 0)} | "
-                f"مشترک: {x.get('radar_shared_holding_wallet_count', 0)} | "
-                f"📜 سابقه بلندمدت: {x.get('wallet_longterm_proven_count', 0)} | "
-                f"سابقه موفق: {g.get('reputation_wins', 0)}/{g.get('reputation_attempts', 0)} | "
-                f"ولت‌ها: {', '.join(wallets) if wallets else 'N/A'}"
+                f"خرید فعلی از ولت اثبات‌شده: {len(proven_wallets)} | "
+                f"سابقه موفق GMGN: {g.get('reputation_wins', 0)}/{g.get('reputation_attempts', 0)} | "
+                f"رادار فعال: {x.get('radar_active_wallet_count', 0)} | "
+                f"رادار معتبر: {x.get('radar_proven_holding_wallet_count', 0)} | "
+                f"ولت مشترک فعال: {x.get('radar_shared_holding_wallet_count', 0)}"
             )
+            for profile in proven_wallets[:3]:
+                wallet = str(profile.get('wallet') or '')
+                short = wallet[:8] + '…' + wallet[-6:] if len(wallet) > 18 else wallet or 'نامشخص'
+                examples = profile.get('recent_examples') or []
+                example = examples[0] if examples else {}
+                entry_ts = int(example.get('timestamp') or example.get('entry_timestamp') or 0)
+                entry_time = datetime.fromtimestamp(entry_ts, timezone.utc).strftime('%Y-%m-%d %H:%M UTC') if entry_ts else 'زمان ورود تاریخی: نامشخص'
+                multiple = example.get('peak_multiple') or example.get('multiple')
+                growth = f"{(float(multiple) - 1.0) * 100:+.1f}%" if multiple is not None else 'نامشخص'
+                attempts = profile.get('observed_opportunities')
+                win_rate = profile.get('pre_pump_win_rate')
+                successes = profile.get('successful_pre_pump_entries')
+                if successes is None and attempts is not None and win_rate is not None:
+                    successes = round(int(attempts) * float(win_rate) / 100.0)
+                if successes is None:
+                    successes = 'نامشخص'
+                attempts = attempts if attempts is not None else 'نامشخص'
+                hold_count = profile.get('entries_holding')
+                state_labels = {'holding': 'نگهداری', 'trimmed': 'فروش جزئی', 'holding_unknown_balance': 'نگهداری؛ موجودی نامشخص', 'exited': 'خروج'}
+                wallet_state = state_labels.get(profile.get('state')) or ('سوابق بدون خروج ثبت‌شده: ' + str(hold_count) if hold_count is not None else 'وضعیت فعلی نامشخص')
+                follow_lines.append(
+                    f"👛 {short} | موفق: {successes}/{attempts} ({format_pct(win_rate)}) | "
+                    f"{entry_time} | رشد اوج تاریخی: {growth} | وضعیت: {wallet_state}"
+                )
     else:
-        follow_lines.append("فعلاً خرید جدید از ولت معتبرِ دارای سابقه موفق و قیمت هنوز زودهنگام ثبت نشده است.")
+        follow_lines.append("در این اسکن خرید فعلیِ کیف‌پول اثبات‌شده تأیید نشده است؛ سابقه تاریخی به‌تنهایی سیگنال ورود نیست.")
     message = header + "\n".join(follow_lines) + "\n\n" + (
-        '\n'.join(format_coin(x) for x in results[:30])
-        if results else 'No early-volume candidates with available history.'
+        '\n\n'.join(format_coin(x).rstrip() for x in results[:30]) + '\n'
+        if results else 'در این اسکن نامزد دارای افزایش حجم و داده کافی ثبت نشد.'
     )
 
     # گزارش ولت‌های مشترک در انتهای هر گزارش ۳۰ دقیقه‌ای.
