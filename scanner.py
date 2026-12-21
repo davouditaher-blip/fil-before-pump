@@ -305,6 +305,8 @@ def wallet_conviction_signals(result, profile_rows=None, memory=None):
             add([dict(item, active=False, exited=True)], "radar_exit")
 
     unique = _merge_wallet_rows(rows)
+    # No matching wallet rows can mean unavailable observations, not a verified zero.
+    result["wallet_evidence_available"] = bool(unique) or bool(result.get("gmgn"))
     active = [x for x in unique if x.get("active")]
     proven = [x for x in active if x.get("proven")]
     shared = [x for x in active if x.get("shared")]
@@ -2631,7 +2633,9 @@ def format_gmgn(x):
         f"Buy ${float(g.get('buy_usd', 0) or 0):,.0f} | overlap {int(g.get('overlap', 0) or 0)}{common_text}{trail}"
     )
 
-def _report_count(data, key):
+def _report_count(data, key, available=True):
+    if not available:
+        return "نامشخص"
     value = data.get(key)
     if value is None:
         return "نامشخص"
@@ -2680,8 +2684,8 @@ def format_pct(value):
 def format_coin(x):
     v = x.get("vol_changes") or {}
     components = x.get("pre_pump_components") or {}
-    evidence = x.get("pre_pump_evidence") or {}
     g = x.get("gmgn") or {}
+    wallet_available = bool(x.get("wallet_evidence_available"))
     score = x.get("pre_pump_score")
     score_text = "نامشخص" if score is None else f"{float(score):.1f}/100"
     state_labels = {
@@ -2693,7 +2697,8 @@ def format_coin(x):
     }
     state = str(x.get("pre_pump_state") or "UNAVAILABLE")
     current_wallet_evidence = (
-        f"{len(g.get('wallets') or [])} ولت / {int(g.get('buy_count', 0) or 0)} خرید"
+        f"{len(g.get('wallets') or [])} ولت / {int(g.get('buy_count', 0) or 0)} خرید / "
+        f"{float(g.get('buy_usd', 0) or 0):,.0f} دلار"
         if g else "داده خرید منطبق از GMGN موجود نیست"
     )
     coverage = x.get("pre_pump_coverage_pct")
@@ -2707,30 +2712,43 @@ def format_coin(x):
         f"پوشش اجزای امتیاز: {coverage_text} (نه درصد کامل‌بودن داده‌ها)\n"
         f"اجزای امتیاز: ولت {components.get('wallet', 0):.1f}/30 | حجم {components.get('volume_flow', 0):.1f}/25 | مشتقه {components.get('futures', 0):.1f}/20\n"
         f"موقعیت قیمت/حجم {components.get('accumulation', 0):.1f}/15 | بنیاد {components.get('fundamentals', 0):.1f}/10\n"
-        f"حجم فیوچرز: ۲۴ساعت {format_pct(v.get('1d'))} | روز قبل {format_pct(v.get('2d'))} | دو روز قبل {format_pct(v.get('3d'))}\n"
+        f"حجم فیوچرز: ۲۴ساعت {format_pct(v.get('1d'))} | ۲روز {format_pct(v.get('2d'))} | ۳روز {format_pct(v.get('3d'))} | ۷روز {format_pct(v.get('7d'))} | ۱۴روز {format_pct(v.get('14d'))}\n"
         f"خرید فعلی GMGN: {current_wallet_evidence}\n"
-        f"ولت فعال یکتا: {_report_count(x, 'wallet_unique_active_count')} | مشترک فعال: {_report_count(x, 'wallet_unique_shared_count')} | معتبر فعال: {_report_count(x, 'wallet_unique_proven_count')}\n"
-        f"سابقه بلندمدت معتبر: {_report_count(x, 'wallet_longterm_proven_count')} (سابقه است، نه اثبات خرید فعلی)\n"
-        f"فشار خروج: {_report_number(x.get('wallet_exit_pressure'), '%')} | وضعیت کالیبراسیون: {x.get('wallet_calibration_status', 'نامشخص')}\n"
+        f"ولت فعال یکتا: {_report_count(x, 'wallet_unique_active_count', wallet_available)} | مشترک فعال: {_report_count(x, 'wallet_unique_shared_count', wallet_available)} | معتبر فعال: {_report_count(x, 'wallet_unique_proven_count', wallet_available)}\n"
+        f"سابقه بلندمدت معتبر: {_report_count(x, 'wallet_longterm_proven_count', wallet_available)} (سابقه است، نه اثبات خرید فعلی)\n"
+        f"فشار خروج: {_report_number(x.get('wallet_exit_pressure') if wallet_available else None, '%')} | وضعیت کالیبراسیون: {x.get('wallet_calibration_status', 'نامشخص')}\n"
         f"دلیل‌های اصلی: {', '.join(str(r) for r in reasons[:3]) if reasons else 'ثبت نشده'}\n"
         "یادآوری: امتیاز الگوریتم درصد احتمال سود یا تضمین پامپ نیست.\n"
     )
 
 
 def split_telegram_message(message, limit=3900):
-    """Split at line boundaries; only split a single overlong line as fallback."""
+    """Keep paragraph/candidate blocks intact; split oversized blocks by lines."""
+    message = str(message)
+    paragraphs = message.split("\n\n")
     chunks, current = [], ""
-    for line in str(message).splitlines(keepends=True):
-        while len(line) > limit:
-            if current:
+    for index, paragraph in enumerate(paragraphs):
+        block = paragraph + ("\n\n" if index < len(paragraphs) - 1 else "")
+        if len(block) <= limit:
+            if current and len(current) + len(block) > limit:
                 chunks.append(current)
                 current = ""
-            chunks.append(line[:limit])
-            line = line[limit:]
-        if current and len(current) + len(line) > limit:
+            current += block
+            continue
+        if current:
             chunks.append(current)
             current = ""
-        current += line
+        for line in block.splitlines(keepends=True):
+            while len(line) > limit:
+                if current:
+                    chunks.append(current)
+                    current = ""
+                chunks.append(line[:limit])
+                line = line[limit:]
+            if current and len(current) + len(line) > limit:
+                chunks.append(current)
+                current = ""
+            current += line
     if current:
         chunks.append(current)
     return chunks or [""]
@@ -3372,7 +3390,7 @@ def main():
     else:
         follow_lines.append("فعلاً خرید جدید از ولت معتبرِ دارای سابقه موفق و قیمت هنوز زودهنگام ثبت نشده است.")
     message = header + "\n".join(follow_lines) + "\n\n" + (
-        '\n'.join(format_coin(x) for x in results[:30])
+        '\n\n'.join(format_coin(x).rstrip() for x in results[:30]) + '\n'
         if results else 'No early-volume candidates with available history.'
     )
 
