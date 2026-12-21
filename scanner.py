@@ -3393,11 +3393,17 @@ def main():
                 entry_time = datetime.fromtimestamp(entry_ts, timezone.utc).strftime('%Y-%m-%d %H:%M UTC') if entry_ts else 'زمان ورود تاریخی: نامشخص'
                 multiple = example.get('peak_multiple') or example.get('multiple')
                 growth = f"{(float(multiple) - 1.0) * 100:+.1f}%" if multiple is not None else 'نامشخص'
-                successes = profile.get('successful_pre_pump_entries', profile.get('observed_opportunities', 'نامشخص'))
-                attempts = profile.get('observed_opportunities', 'نامشخص')
+                attempts = profile.get('observed_opportunities')
                 win_rate = profile.get('pre_pump_win_rate')
+                successes = profile.get('successful_pre_pump_entries')
+                if successes is None and attempts is not None and win_rate is not None:
+                    successes = round(int(attempts) * float(win_rate) / 100.0)
+                if successes is None:
+                    successes = 'نامشخص'
+                attempts = attempts if attempts is not None else 'نامشخص'
                 hold_count = profile.get('entries_holding')
-                wallet_state = profile.get('state') or ('سوابق بدون خروج ثبت‌شده: ' + str(hold_count) if hold_count is not None else 'وضعیت فعلی نامشخص')
+                state_labels = {'holding': 'نگهداری', 'trimmed': 'فروش جزئی', 'holding_unknown_balance': 'نگهداری؛ موجودی نامشخص', 'exited': 'خروج'}
+                wallet_state = state_labels.get(profile.get('state')) or ('سوابق بدون خروج ثبت‌شده: ' + str(hold_count) if hold_count is not None else 'وضعیت فعلی نامشخص')
                 follow_lines.append(
                     f"👛 {short} | موفق: {successes}/{attempts} ({format_pct(win_rate)}) | "
                     f"{entry_time} | رشد اوج تاریخی: {growth} | وضعیت: {wallet_state}"
