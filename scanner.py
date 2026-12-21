@@ -3412,7 +3412,7 @@ def main():
         follow_lines.append("در این اسکن خرید فعلیِ کیف‌پول اثبات‌شده تأیید نشده است؛ سابقه تاریخی به‌تنهایی سیگنال ورود نیست.")
     message = header + "\n".join(follow_lines) + "\n\n" + (
         '\n\n'.join(format_coin(x).rstrip() for x in results[:30]) + '\n'
-        if results else 'No early-volume candidates with available history.'
+        if results else 'در این اسکن نامزد دارای افزایش حجم و داده کافی ثبت نشد.'
     )
 
     # گزارش ولت‌های مشترک در انتهای هر گزارش ۳۰ دقیقه‌ای.
