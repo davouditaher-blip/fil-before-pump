@@ -46,7 +46,7 @@ class TelegramReportTests(unittest.TestCase):
         candidate = self.candidate()
         candidate.pop("wallet_unique_active_count")
         report = format_coin(candidate)
-        self.assertIn("ولت فعال یکتا: 4", report)
+        self.assertIn("ولت فعال یکتا: نامشخص", report)
 
     def test_unobserved_wallet_sources_are_unknown_not_zero(self):
         candidate = self.candidate()
