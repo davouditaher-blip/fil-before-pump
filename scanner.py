@@ -3366,29 +3366,38 @@ def main():
             or int(x.get("wallet_longterm_proven_count", 0) or 0) > 0
         )
     ]
-    follow_lines = ["🎯 FOLLOW THE WALLET — ردپای معتبر قبل از پامپ"]
+    follow_lines = ["🐋 کیف‌پول‌های موفق و ورودهای فعلی — فقط شواهد قابل‌اثبات"]
     if follow_candidates:
         for x in follow_candidates[:10]:
             g = x.get("gmgn") or {}
-            wallets = []
-            for item in g.get("proven_wallets", [])[:5]:
-                w = str(item.get("wallet") or "")
-                short = w[:8] + "…" + w[-6:] if len(w) > 18 else w
-                wallets.append(short)
+            proven_wallets = g.get("proven_wallets") or []
             follow_lines.append(
-                f"🔸 {x['name']} ({x['symbol']}) #{x['rank']} | 24h Futures {x['ch24']:+.2f}% | 7d Futures {format_pct(x.get('ch7'))}"
+                f"🔹 {x.get('name', x.get('symbol', '?'))} ({x.get('symbol', '?')}) #{x.get('rank', '—')} | "
+                f"فیوچرز ۲۴ساعت {format_pct(x.get('ch24'))} | ۷روز {format_pct(x.get('ch7'))}"
             )
             follow_lines.append(
-                f"   🧠 GMGN معتبر: {g.get('proven_wallet_count', 0)} | "
-                f"📡 Radar فعال: {x.get('radar_active_wallet_count', 0)} | "
-                f"معتبر: {x.get('radar_proven_holding_wallet_count', 0)} | "
-                f"مشترک: {x.get('radar_shared_holding_wallet_count', 0)} | "
-                f"📜 سابقه بلندمدت: {x.get('wallet_longterm_proven_count', 0)} | "
-                f"سابقه موفق: {g.get('reputation_wins', 0)}/{g.get('reputation_attempts', 0)} | "
-                f"ولت‌ها: {', '.join(wallets) if wallets else 'N/A'}"
+                f"خرید فعلی از ولت اثبات‌شده: {len(proven_wallets)} | "
+                f"سابقه موفق GMGN: {g.get('reputation_wins', 0)}/{g.get('reputation_attempts', 0)} | "
+                f"رادار فعال: {x.get('radar_active_wallet_count', 0)} | "
+                f"رادار معتبر: {x.get('radar_proven_holding_wallet_count', 0)} | "
+                f"ولت مشترک فعال: {x.get('radar_shared_holding_wallet_count', 0)}"
             )
+            for profile in proven_wallets[:3]:
+                wallet = str(profile.get('wallet') or '')
+                short = wallet[:8] + '…' + wallet[-6:] if len(wallet) > 18 else wallet or 'نامشخص'
+                examples = profile.get('recent_examples') or []
+                example = examples[0] if examples else {}
+                entry_ts = int(example.get('timestamp') or example.get('entry_timestamp') or 0)
+                entry_time = datetime.fromtimestamp(entry_ts, timezone.utc).strftime('%Y-%m-%d %H:%M UTC') if entry_ts else 'نامشخص'
+                multiple = example.get('peak_multiple') or example.get('multiple')
+                growth = f"{(float(multiple) - 1.0) * 100:+.1f}%" if multiple is not None else 'نامشخص'
+                follow_lines.append(
+                    f"👛 {short} | موفق: {profile.get('successful_pre_pump_entries', 0)}/{profile.get('observed_opportunities', 0)} "
+                    f"({format_pct(profile.get('pre_pump_win_rate'))}) | نمونه ورود: {entry_time} | رشد اوج تاریخی: {growth} | "
+                    f"سوابق بدون خروج ثبت‌شده: {profile.get('entries_holding', 0)}"
+                )
     else:
-        follow_lines.append("فعلاً خرید جدید از ولت معتبرِ دارای سابقه موفق و قیمت هنوز زودهنگام ثبت نشده است.")
+        follow_lines.append("در این اسکن خرید فعلیِ کیف‌پول اثبات‌شده تأیید نشده است؛ سابقه تاریخی به‌تنهایی سیگنال ورود نیست.")
     message = header + "\n".join(follow_lines) + "\n\n" + (
         '\n\n'.join(format_coin(x).rstrip() for x in results[:30]) + '\n'
         if results else 'No early-volume candidates with available history.'
