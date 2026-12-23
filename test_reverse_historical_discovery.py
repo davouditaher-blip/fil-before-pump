@@ -165,6 +165,18 @@ class TestMoveDetection(unittest.TestCase):
         self.assertEqual(len(moves), 1)
         self.assertEqual(moves[0]["confirmation_ts"], 2_000)
 
+    def test_a_continuous_fifty_percent_rise_is_not_split_at_confirmation(self):
+        # The +20% confirmation is part of the same continuous move. Reusing
+        # it as the next start would incorrectly count 1.00 -> 1.20 -> 1.50
+        # as two independent pre-pump opportunities.
+        series = [
+            (1_000, 1.0), (2_000, 1.2), (3_000, 1.3), (4_000, 1.5),
+        ]
+        moves = rhd.find_moves(series)
+        self.assertEqual(len(moves), 1)
+        self.assertEqual(moves[0]["move_start_price"], 1.0)
+        self.assertEqual(moves[0]["confirmation_price"], 1.2)
+
     def test_two_separated_moves_are_two_events(self):
         # A rise, a fall back below the new start, then a second rise.
         series = [
@@ -341,12 +353,13 @@ class TestProvisionalShortHistoryDiscovery(unittest.TestCase):
         ]}
         ungated = rhd.build(history, {}, min_history_days=0)
         preview = rhd.provisional_discovery(ungated, limit=1)
-        self.assertEqual(preview["status"], "PROVISIONAL_SHORT_HISTORY")
+        self.assertEqual(preview["status"], "OBSERVED_HISTORY_DISCOVERY")
         self.assertFalse(preview["eligible_for_proven"])
-        self.assertFalse(preview["eligible_for_canonical_candidates"])
+        self.assertTrue(preview["eligible_for_canonical_candidates"])
         self.assertEqual(preview["candidate_count"], 1)
         self.assertEqual(preview["returned_candidate_count"], 1)
-        self.assertEqual(preview["required_asset_history_days"], 90)
+        self.assertEqual(preview["required_asset_history_days"], 0)
+        self.assertEqual(preview["candidates"][0]["candidate_status"], "OBSERVED_HISTORY_CANDIDATE")
         self.assertEqual(preview["candidates"][0]["wallet"], "0xprovisional")
 
 
@@ -374,12 +387,78 @@ class TestWalletIdentityAndProvenance(unittest.TestCase):
             self.assertIn("exit_ts", event)
 
     def test_exit_is_recorded_only_when_the_archive_has_a_sell(self):
-        history = {"0xj": [buy("0xj", "Q", 1_000, 1.0), sell("0xj", "Q", 1_400, 1.3)]}
+        history = {
+            "0xj": [buy("0xj", "Q", 1_000, 1.0), sell("0xj", "Q", 1_200, 1.1)],
+            # A separate wallet establishes +20% after 0xj has sold.
+            "0xprice": [buy("0xprice", "Q", 1_400, 1.3)],
+        }
         events = rhd.attach_exits(
             rhd.build_events(rhd.asset_observations(history),
                              rhd.collect_entries(history), min_history_days=0)[0], history)
         self.assertTrue(events)
         self.assertIsNotNone(events[0]["exit_ts"])
+        self.assertEqual(events[0]["holding_status"], "SELL_OBSERVED_BEFORE_CONFIRMATION_POSITION_UNKNOWN")
+
+    def test_early_partial_sell_is_not_misclassified_as_a_complete_exit(self):
+        history = {
+            "0xholder": [
+                buy("0xholder", "PARTIAL", 1_000, 1.0),
+                sell("0xholder", "PARTIAL", 1_100, 1.05, usd=100),
+                # A later sale does not prove that the position was closed
+                # before confirmation; token quantities are not reliably
+                # available in this archive.
+                sell("0xholder", "PARTIAL", 1_500, 1.4, usd=900),
+            ],
+            "0xprice": [buy("0xprice", "PARTIAL", 1_200, 1.25)],
+        }
+        events = rhd.attach_exits(
+            rhd.build_events(rhd.asset_observations(history),
+                             rhd.collect_entries(history), min_history_days=0)[0],
+            history)
+        holder = [event for event in events if event["wallet"] == "0xholder"]
+        self.assertTrue(holder)
+        self.assertEqual(
+            holder[0]["holding_status"],
+            "SELL_OBSERVED_BEFORE_CONFIRMATION_POSITION_UNKNOWN",
+        )
+
+    def test_sell_after_confirmation_proves_wallet_held_through_the_move(self):
+        history = {
+            "0xholder": [buy("0xholder", "HOLD", 1_000, 1.0),
+                         sell("0xholder", "HOLD", 1_500, 1.4)],
+            "0xprice": [buy("0xprice", "HOLD", 1_200, 1.25)],
+        }
+        events = rhd.attach_exits(
+            rhd.build_events(rhd.asset_observations(history),
+                             rhd.collect_entries(history), min_history_days=0)[0],
+            history)
+        held = [event for event in events if event["wallet"] == "0xholder"]
+        self.assertTrue(held)
+        self.assertEqual(held[0]["exit_ts"], 1_500)
+        self.assertGreater(held[0]["exit_ts"], held[0]["confirmation_ts"])
+        self.assertEqual(held[0]["holding_status"], "HELD_THROUGH_CONFIRMATION")
+
+    def test_same_second_sell_and_confirmation_do_not_prove_hold_through(self):
+        # Both timestamps are normalized to whole seconds. Equality provides
+        # no ordering evidence, so a sell at the confirmation second is UNKNOWN.
+        history = {
+            "0xtie": [
+                buy("0xtie", "TIE", 1_000, 1.0),
+                sell("0xtie", "TIE", 1_200, 1.2),
+            ],
+            "0xprice": [buy("0xprice", "TIE", 1_200, 1.2)],
+        }
+        events = rhd.attach_exits(
+            rhd.build_events(rhd.asset_observations(history),
+                             rhd.collect_entries(history), min_history_days=0)[0],
+            history)
+        tied = [event for event in events if event["wallet"] == "0xtie"]
+        self.assertTrue(tied)
+        self.assertEqual(tied[0]["exit_ts"], tied[0]["confirmation_ts"])
+        self.assertEqual(
+            tied[0]["holding_status"],
+            "SELL_OBSERVED_BEFORE_CONFIRMATION_POSITION_UNKNOWN",
+        )
 
     def test_no_exit_means_null_never_an_invented_one(self):
         # The candidate only ever buys. Another wallet's trade supplies the price
@@ -398,6 +477,7 @@ class TestWalletIdentityAndProvenance(unittest.TestCase):
         self.assertTrue(events)
         self.assertEqual(events[0]["wallet"], "0xk")
         self.assertIsNone(events[0]["exit_ts"])
+        self.assertEqual(events[0]["holding_status"], "UNKNOWN_NO_RECORDED_EXIT")
 
 
 class TestDiscoveryNeverBecomesConviction(unittest.TestCase):
