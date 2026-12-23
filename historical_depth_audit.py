@@ -40,6 +40,7 @@ Usage
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import sys
@@ -55,7 +56,7 @@ HERE = Path(__file__).resolve().parent
 #: The archive Reverse Historical Discovery reads, and the one its 90d gate is
 #: applied to. Named explicitly so the audit cannot silently drift onto another
 #: file.
-PRIMARY_ARCHIVE = HERE / "gmgn_wallet_history.json"
+PRIMARY_ARCHIVE = HERE / "gmgn_wallet_history.json.gz"
 DISCOVERY_ARTIFACT = HERE / "reverse_historical_discovery.json"
 REGISTRY = HERE / "proven_wallet_registry.json"
 
@@ -141,12 +142,14 @@ METHODOLOGY = {
 }
 
 
+def file_payload(path: Path) -> bytes:
+    """Return the canonical uncompressed archive payload for stable provenance."""
+    raw = path.read_bytes()
+    return gzip.decompress(raw) if path.suffix == ".gz" else raw
+
+
 def file_md5(path: Path) -> str:
-    digest = hashlib.md5()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return hashlib.md5(file_payload(path)).hexdigest()
 
 
 def iso(ts: int | float | None) -> str | None:
@@ -544,7 +547,7 @@ def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str
         "provenance": {
             "primary_archive": PRIMARY_ARCHIVE.name,
             "primary_archive_md5": file_md5(PRIMARY_ARCHIVE),
-            "primary_archive_bytes": PRIMARY_ARCHIVE.stat().st_size,
+            "primary_archive_bytes": len(file_payload(PRIMARY_ARCHIVE)),
             "discovery_artifact": DISCOVERY_ARTIFACT.name,
             "registry_read_only_reference": REGISTRY.name,
             "registry_mutated": False,
@@ -575,7 +578,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     before = file_md5(PRIMARY_ARCHIVE)
-    history = whv.load_history(PRIMARY_ARCHIVE)
+    history, _source_md5, _source_bytes, _source_artifact = rhd.read_primary_archive(
+        compressed_path=PRIMARY_ARCHIVE
+    )
     report = build_report(history)
 
     findings = report["findings"]
