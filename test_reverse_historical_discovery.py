@@ -438,6 +438,28 @@ class TestWalletIdentityAndProvenance(unittest.TestCase):
         self.assertGreater(held[0]["exit_ts"], held[0]["confirmation_ts"])
         self.assertEqual(held[0]["holding_status"], "HELD_THROUGH_CONFIRMATION")
 
+    def test_same_second_sell_and_confirmation_do_not_prove_hold_through(self):
+        # Both timestamps are normalized to whole seconds. Equality provides
+        # no ordering evidence, so a sell at the confirmation second is UNKNOWN.
+        history = {
+            "0xtie": [
+                buy("0xtie", "TIE", 1_000, 1.0),
+                sell("0xtie", "TIE", 1_200, 1.2),
+            ],
+            "0xprice": [buy("0xprice", "TIE", 1_200, 1.2)],
+        }
+        events = rhd.attach_exits(
+            rhd.build_events(rhd.asset_observations(history),
+                             rhd.collect_entries(history), min_history_days=0)[0],
+            history)
+        tied = [event for event in events if event["wallet"] == "0xtie"]
+        self.assertTrue(tied)
+        self.assertEqual(tied[0]["exit_ts"], tied[0]["confirmation_ts"])
+        self.assertEqual(
+            tied[0]["holding_status"],
+            "SELL_OBSERVED_BEFORE_CONFIRMATION_POSITION_UNKNOWN",
+        )
+
     def test_no_exit_means_null_never_an_invented_one(self):
         # The candidate only ever buys. Another wallet's trade supplies the price
         # that confirms the move, so the move exists but the candidate has no
