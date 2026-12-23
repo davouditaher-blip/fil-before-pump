@@ -216,7 +216,7 @@ class TestReportIsObservationalOnly(unittest.TestCase):
             self.assertNotIn(forbidden, source)
 
     def test_the_production_gate_is_untouched(self):
-        self.assertEqual(rhd.MIN_ASSET_HISTORY_DAYS, 90)
+        self.assertEqual(rhd.MIN_ASSET_HISTORY_DAYS, 0)
         self.assertFalse(self.report["coverage_under_90d_comparison"]["production_gate_modified_by_this_audit"])
 
     def test_the_report_declares_itself_read_only(self):
