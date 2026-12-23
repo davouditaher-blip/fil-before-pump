@@ -22,29 +22,29 @@
       "generated_at"
     ],
     "note": "generated_at is the only wall-clock field. payload_sha256 covers every other field, so rebuilding from an unchanged archive reproduces it exactly.",
-    "payload_sha256": "2bf245fede4a0e4b123649109e20d464cf5b8648b8e14a7d850ca36d980185e4"
+    "payload_sha256": "85edad394a8ce1bc04070315b2bfde98bda52f2f405d140353a2b398e628a638"
   },
   "diagnostics": {
     "asset_history_span_days": {
-      "max": 85.9907,
+      "max": 86.2489,
       "p50": 0.0023,
       "p90": 9.0123,
       "p99": 69.6366
     },
-    "assets_scanned": 28893,
-    "candidate_count": 2786,
-    "plus20_events": 16062,
+    "assets_scanned": 28962,
+    "candidate_count": 2830,
+    "plus20_events": 16089,
     "purpose": "measurement only: the same algorithm with the asset-history gate removed, to quantify how much history is missing. Not a deliverable.",
     "required_days": 90,
-    "wallets_observed_before_moves": 2786,
-    "wallets_with_repeated_independent_events": 2057
+    "wallets_observed_before_moves": 2830,
+    "wallets_with_repeated_independent_events": 2060
   },
   "eligibility": {
     "gate_applied": true,
     "min_asset_history_days": 90,
     "note": "Assets need this much observed history before their moves are considered. Assets below it are counted in assets_rejected_short_history and are not scanned for moves."
   },
-  "generated_at": "2026-12-23T01:22:31.650338+00:00",
+  "generated_at": "2026-12-23T07:33:54.652883+00:00",
   "limitations": {
     "discovery_is_not_conviction": "A candidate here is evidence, not a rating. proven_status is copied read-only from the committed registry and is never written, and no PROVEN threshold was added, relaxed or reused as a discovery cut.",
     "entry_window_is_defined_not_inferred": "A pre-move entry is a buy at or after the move's start observation and strictly before its +20% confirmation. Requiring entry before confirmation is what prevents look-ahead; a wallet that bought after the move was already +20% is not counted as early.",
@@ -57,7 +57,7 @@
   "mode": "REVERSE_HISTORICAL_DISCOVERY_READ_ONLY",
   "orders_enabled": false,
   "provisional_discovery": {
-    "candidate_count": 2786,
+    "candidate_count": 2830,
     "candidate_limit": 100,
     "candidates": [
       {
@@ -9977,7 +9977,7 @@
         "wallet": "0x371903abb32f5f69b536b77495e92adedfea25da"
       },
       {
-        "additional_events_omitted": 67,
+        "additional_events_omitted": 68,
         "asset_identities": [
           "base:0x020eaeee24bcad37cb9a01aa1f8c591c47341ba3",
           "base:0x028af99418f5a6708dc0a9a9812347b4c9971301",
@@ -9987,6 +9987,7 @@
           "base:0x1f6dce8488db35650480b210d6c5498beeaa4bee",
           "base:0x2a6d42eea6e026d033b4b1da7672738eba39e147",
           "base:0x2da94d5c5619fcbe8d2b1be67185f64b622df801",
+          "base:0x304e649e69979298bd1aee63e175adf07885fb4b",
           "base:0x319a4924f6660a0660845418fa754a7684c19200",
           "base:0x35de49bea1f2a6abf44fbe4564b32d7e3075c001",
           "base:0x499685024d1b99713dda069267e6f4840e207001",
@@ -10036,7 +10037,7 @@
         "data_quality_flags": [
           "entry_timestamp_from_collector_scan_for_some_events"
         ],
-        "distinct_assets": 52,
+        "distinct_assets": 53,
         "eligible_for_proven": false,
         "events": [
           {
@@ -10125,10 +10126,10 @@
             "symbol": "SHOGGOTH"
           }
         ],
-        "independent_pre_pump_events": 72,
+        "independent_pre_pump_events": 73,
         "max_lead_time_seconds": 1399316,
-        "mean_lead_time_seconds": 65702.6,
-        "median_lead_time_seconds": 311.5,
+        "mean_lead_time_seconds": 64875.7,
+        "median_lead_time_seconds": 330,
         "min_lead_time_seconds": 4,
         "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
         "wallet": "0xfd7e55a555555c2f25053a38ec744de1afea4fa4"
@@ -17563,37 +17564,37 @@
     "returned_candidate_count": 100,
     "status": "PROVISIONAL_SHORT_HISTORY",
     "totals": {
-      "assets_eligible": 19028,
-      "assets_rejected_short_history": 9865,
-      "assets_with_priced_history": 19028,
-      "total_plus20_events": 16062,
-      "total_pre_move_entries": 26595,
-      "total_wallets_observed_before_moves": 2786,
-      "wallets_with_repeated_independent_events": 2057
+      "assets_eligible": 19061,
+      "assets_rejected_short_history": 9901,
+      "assets_with_priced_history": 19061,
+      "total_plus20_events": 16089,
+      "total_pre_move_entries": 26665,
+      "total_wallets_observed_before_moves": 2830,
+      "wallets_with_repeated_independent_events": 2060
     }
   },
   "schema_version": 1,
   "source": {
     "artifact": "gmgn_wallet_history.json.gz",
-    "bytes": 222128577,
-    "md5": "5407c99f8e2537ebbb890449f46a6770",
+    "bytes": 222320583,
+    "md5": "28084135eb3e1874514f9e026ad77dcd",
     "proven_status_mutated": false,
     "proven_status_source": "proven_wallet_registry.json",
     "provider": "gmgn",
-    "rows_in_source": 353550,
-    "wallets_in_source": 4345
+    "rows_in_source": 353840,
+    "wallets_in_source": 4378
   },
   "totals": {
     "assets_eligible": 0,
     "assets_eligible_with_moves": 0,
-    "assets_rejected_short_history": 28893,
-    "assets_with_priced_history": 19028,
+    "assets_rejected_short_history": 28962,
+    "assets_with_priced_history": 19061,
     "moves_with_no_pre_move_entry": 0,
-    "total_assets_scanned": 28893,
+    "total_assets_scanned": 28962,
     "total_plus20_events": 0,
     "total_pre_move_entries": 0,
     "total_wallets_observed_before_moves": 0,
-    "total_wallets_scanned": 4345,
+    "total_wallets_scanned": 4378,
     "wallets_with_repeated_independent_events": 0
   }
 }
