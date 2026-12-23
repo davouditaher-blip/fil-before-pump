@@ -379,7 +379,7 @@ def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str
             "eligible_assets_at_365d": asset_buckets["at_least_365d"],
             "assets_older_than_365d": asset_buckets["older_than_365d"],
             "max_possible_asset_span_from_this_archive_days": round(archive_span, 4),
-            "gate_is_satisfiable_from_data_present": bool(asset_buckets["at_least_90d"]),
+            "ninety_day_coverage_present": bool(asset_buckets["at_least_90d"]),
             "widening_window_would_help": False,
             "widening_window_rationale": (
                 "The gate cannot be satisfied at 90d, 180d or 365d because the "
@@ -391,15 +391,15 @@ def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str
                 "constraint is missing history, not a mis-set threshold."
             ),
         },
-        "eligibility_under_current_gate": {
-            "gate_days": gate_days,
+        "coverage_under_90d_comparison": {
+            "comparison_window_days": gate_days,
             "gate_location": "historical 90-day coverage comparison only; not a production eligibility gate",
             "production_min_asset_history_days": production_gate_days,
-            "gate_modified_by_this_audit": False,
+            "production_gate_modified_by_this_audit": False,
             "assets_scanned": primary["unique_assets"],
             "assets_with_priced_history": primary["assets_with_two_or_more_observations"],
-            "assets_eligible": asset_buckets["at_least_90d"],
-            "assets_rejected_short_history":
+            "assets_with_90d_coverage": asset_buckets["at_least_90d"],
+            "assets_below_90d_coverage":
                 primary["unique_assets"] - asset_buckets["at_least_90d"],
             "exact_cause": (
                 f"{primary['unique_assets'] - asset_buckets['at_least_90d']} assets have "
@@ -579,7 +579,7 @@ def main(argv: list[str] | None = None) -> int:
     report = build_report(history)
 
     findings = report["findings"]
-    elig = report["eligibility_under_current_gate"]
+    elig = report["coverage_under_90d_comparison"]
     print(f"primary archive            : {PRIMARY_ARCHIVE.name} ({report['provenance']['primary_archive_md5']})")
     print(f"unique wallets             : {report['sources']['primary']['unique_wallets']}")
     print(f"reconstructed rows         : {report['sources']['primary']['reconstructed_rows']}")
@@ -590,7 +590,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"assets >= 90d / 180d / 365d: {findings['eligible_assets_at_90d']} / "
           f"{findings['eligible_assets_at_180d']} / {findings['eligible_assets_at_365d']}")
     print(f"assets older than 365d     : {findings['assets_older_than_365d']}")
-    print(f"gate                       : {elig['gate_days']} days (unmodified)")
+    print(f"90d coverage comparison    : {elig['comparison_window_days']} days")
     print(f"assets eligible under gate : {elig['assets_eligible']}")
     print(f"orders_enabled             : {report['orders_enabled']}")
     print(f"payload_sha256             : {report['determinism']['payload_sha256']}")
