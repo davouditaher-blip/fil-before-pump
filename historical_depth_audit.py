@@ -9,16 +9,15 @@ production decision logic, and writes nothing except its own report artifact.
 What it answers
     1. Real historical depth per source, at 90d / 180d / 365d / older buckets.
     2. Coverage by chain and by provider/source.
-    3. The exact reason Reverse Historical Discovery reports eligible=0.
-    4. Whether a wider window could ever be satisfied from data on disk.
+    3. How many assets have 90d / 180d / 365d of observed coverage.
+    4. Whether longer historical coverage exists in the committed archive.
 
-Why the gate fails
-    ``reverse_historical_discovery`` requires each *asset* to span at least 90
-    days of observed prices. The primary archive covers a span of only a few
-    days in total, so no individual asset can reach 90 days. The rejection is a
-    fact about the archive's width, not about the number of trades: an asset can
-    have thousands of observations and still span hours. That distinction is the
-    substance of this audit, so it is measured and reported rather than inferred.
+How to interpret the buckets
+    The production discovery engine has no 90-day minimum asset-history gate:
+    it considers assets with at least two valid, contract-identified price
+    observations. The 90d / 180d / 365d buckets in this audit are coverage
+    measurements only. They describe the width of observed data and must not be
+    interpreted as production eligibility or as a reason to discard a candidate.
 
 Reuse, not reimplementation
     Row parsing comes from ``wallet_history_validation`` (``event_ts``,
@@ -53,9 +52,8 @@ import wallet_history_validation as whv
 
 HERE = Path(__file__).resolve().parent
 
-#: The archive Reverse Historical Discovery reads, and the one its 90d gate is
-#: applied to. Named explicitly so the audit cannot silently drift onto another
-#: file.
+#: The committed GMGN archive used by Reverse Historical Discovery.
+#: Prefer the gzip artifact because the raw JSON is not committed in current main.
 PRIMARY_ARCHIVE = HERE / "gmgn_wallet_history.json.gz"
 DISCOVERY_ARTIFACT = HERE / "reverse_historical_discovery.json"
 REGISTRY = HERE / "proven_wallet_registry.json"
