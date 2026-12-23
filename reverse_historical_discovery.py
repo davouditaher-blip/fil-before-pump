@@ -789,7 +789,7 @@ def provisional_discovery(ungated: Mapping[str, Any], limit: int = 100) -> dict[
             key: profile.get(key)
             for key in (
                 "wallet", "held_through_confirmation_events",
-                "exited_before_confirmation_events", "holding_unknown_events",
+                "sell_observed_before_confirmation_events", "holding_unknown_events",
                 "independent_pre_pump_events", "distinct_assets",
                 "asset_identities", "mean_lead_time_seconds",
                 "median_lead_time_seconds", "min_lead_time_seconds",
