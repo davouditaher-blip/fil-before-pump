@@ -20,6 +20,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install requests pytest
       - run: CMC_API_KEY=test TELEGRAM_BOT_TOKEN=test TELEGRAM_CHAT_ID=test python -m py_compile scanner.py futures_pre_pump_engine.py wallet_trade_backfill.py nansen_backfill.py reverse_historical_discovery.py historical_depth_audit.py audit_compressed_gmgn_archive.py test_history_persistence_workflows.py validate_gmgn_history_preservation.py test_gmgn_chain_attribution.py test_gmgn_portfolio_activity.py gmgn_layer.py test_gmgn_update_history.py test_gmgn_history_merge.py recover_gmgn_history_metadata.py merge_gmgn_history_metadata.py wallet_history_validation.py wallet_quality_engine.py
+      - run: CMC_API_KEY=test TELEGRAM_BOT_TOKEN=test TELEGRAM_CHAT_ID=test python -m unittest -v test_telegram_report.py
       - run: python -m py_compile .github/scripts/dispatch_workflow.py .github/scripts/build_scan_report.py test_assistant_workflow_dispatch.py test_wallet_quality_engine.py test_project_flow_contracts.py test_build_scan_report.py
       - run: python -m py_compile execution_safety.py paper_trading.py paper_performance.py wallet_paper_feedback.py risk_engine.py trade_readiness.py final_integration_gate.py test_paper_trading_risk.py test_api_failure_safety.py test_paper_reporting_net.py
       - run: CMC_API_KEY=test TELEGRAM_BOT_TOKEN=test TELEGRAM_CHAT_ID=test python -m unittest -v test_paper_trading_risk.py test_api_failure_safety.py test_paper_reporting_net.py
