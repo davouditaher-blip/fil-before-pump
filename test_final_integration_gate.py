@@ -71,6 +71,30 @@ def test_reverse_discovery_must_remain_read_only():
     assert any("orders_enabled is not false" in e for e in errors)
 
 
+
+
+def test_discovery_counts_reject_non_integral_json_numbers():
+    artifact = valid_artifact()
+    artifact["provisional_discovery"]["candidate_count"] = 1.9
+    artifact["provisional_discovery"]["returned_candidate_count"] = 1.9
+    errors = validate_reverse_discovery(artifact)
+    assert any("counts must be JSON integers" in e for e in errors)
+
+
+def test_discovery_counts_reject_booleans():
+    artifact = valid_artifact()
+    artifact["provisional_discovery"]["candidate_count"] = True
+    errors = validate_reverse_discovery(artifact)
+    assert any("counts must be JSON integers" in e for e in errors)
+
+
+def test_candidate_wallet_must_be_a_non_empty_string():
+    for invalid_wallet in ({"address": "0xwallet"}, 123, "", "   ", None):
+        artifact = valid_artifact()
+        artifact["provisional_discovery"]["candidates"][0]["wallet"] = invalid_wallet
+        errors = validate_reverse_discovery(artifact)
+        assert any("valid string wallet identity" in e for e in errors)
+
 def test_issue_comment_events_use_isolated_codex_gate_concurrency_groups():
     from pathlib import Path
 
