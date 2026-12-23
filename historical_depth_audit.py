@@ -608,7 +608,7 @@ def main(argv: list[str] | None = None) -> int:
         if got != want:
             print(f"FAIL: digest moved {want} -> {got}")
             return 1
-        for section in ("sources", "findings", "eligibility_under_current_gate",
+        for section in ("sources", "findings", "coverage_under_90d_comparison",
                         "window_feasibility", "missing_coverage", "classification"):
             if committed.get(section) != report.get(section):
                 print(f"FAIL: section moved: {section}")
