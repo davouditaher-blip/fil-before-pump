@@ -81,6 +81,11 @@ MODE = "HISTORICAL_DEPTH_AUDIT_READ_ONLY"
 NON_DETERMINISTIC = ("generated_at",)
 DAY_SECONDS = 86_400
 
+# Historical depth is still measured in 90/180/365-day buckets, but 90 days
+# is no longer a production discovery gate. Keep this comparison window
+# explicit and independent from reverse_historical_discovery.MIN_ASSET_HISTORY_DAYS.
+AUDIT_COMPARISON_WINDOW_DAYS = 90.0
+
 LIMITATIONS = {
     "observation_time_is_not_market_time": (
         "Depth is measured from wallet_history_validation.event_ts, which "
@@ -129,9 +134,9 @@ METHODOLOGY = {
         "The only file this module writes is its own report."
     ),
     "gate_untouched": (
-        "MIN_ASSET_HISTORY_DAYS in reverse_historical_discovery is read for "
-        "reporting only and is not modified, and no eligibility logic is reused "
-        "to change production behaviour."
+        "The audit measures 90/180/365-day observed-history coverage only. "
+        "The production discovery minimum is MIN_ASSET_HISTORY_DAYS=0; the "
+        "90-day comparison does not reject production discovery candidates."
     ),
 }
 
@@ -324,7 +329,9 @@ def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str
     primary = measure_primary_archive(history)
     secondary = [measure_secondary(s["name"], s["kind"]) for s in SECONDARY_SOURCES]
 
-    gate_days = rhd.MIN_ASSET_HISTORY_DAYS
+    # This is a historical coverage comparison, not the production discovery gate.
+    gate_days = AUDIT_COMPARISON_WINDOW_DAYS
+    production_gate_days = rhd.MIN_ASSET_HISTORY_DAYS
     asset_buckets = primary["asset_span_buckets"]
     archive_span = primary["archive_span_days"]
     max_asset_span = primary["asset_span_days_percentiles"]["max"] or 0.0
@@ -372,7 +379,7 @@ def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str
             "eligible_assets_at_365d": asset_buckets["at_least_365d"],
             "assets_older_than_365d": asset_buckets["older_than_365d"],
             "max_possible_asset_span_from_this_archive_days": round(archive_span, 4),
-            "gate_is_satisfiable_from_data_present": bool(asset_buckets["at_least_90d"]),
+            "ninety_day_coverage_present": bool(asset_buckets["at_least_90d"]),
             "widening_window_would_help": False,
             "widening_window_rationale": (
                 "The gate cannot be satisfied at 90d, 180d or 365d because the "
@@ -384,23 +391,23 @@ def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str
                 "constraint is missing history, not a mis-set threshold."
             ),
         },
-        "eligibility_under_current_gate": {
-            "gate_days": gate_days,
-            "gate_location": "reverse_historical_discovery.MIN_ASSET_HISTORY_DAYS",
-            "gate_modified_by_this_audit": False,
+        "coverage_under_90d_comparison": {
+            "comparison_window_days": gate_days,
+            "gate_location": "historical 90-day coverage comparison only; not a production eligibility gate",
+            "production_min_asset_history_days": production_gate_days,
+            "production_gate_modified_by_this_audit": False,
             "assets_scanned": primary["unique_assets"],
             "assets_with_priced_history": primary["assets_with_two_or_more_observations"],
-            "assets_eligible": asset_buckets["at_least_90d"],
-            "assets_rejected_short_history":
+            "assets_with_90d_coverage": asset_buckets["at_least_90d"],
+            "assets_below_90d_coverage":
                 primary["unique_assets"] - asset_buckets["at_least_90d"],
             "exact_cause": (
-                f"Every one of the {primary['unique_assets']} assets is shorter "
-                f"than {gate_days} days of observed price history. The longest is "
+                f"{primary['unique_assets'] - asset_buckets['at_least_90d']} assets have "
+                f"less than {gate_days}-day observed coverage. The longest is "
                 f"{round(max_asset_span, 4)} days and the whole archive spans "
-                f"{round(archive_span, 4)} days, so no asset can reach the "
-                f"{gate_days}-day requirement from data on disk. Rejection is a "
-                "function of archive width, independent of trade count: an asset "
-                "with many observations in a short window still fails."
+                f"{round(archive_span, 4)} days. This is a coverage measurement only: "
+                f"production discovery now uses a {production_gate_days}-day minimum "
+                "and does not reject assets for having less than 90 days."
             ),
         },
         "population_comparison": {
@@ -410,12 +417,11 @@ def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str
                 "candidate_count": discovery.get("candidate_count"),
             },
             "interpretation": (
-                "The ungated diagnostic and the gated deliverable differ only in "
-                "the per-asset history requirement. Ungated, the same archive "
-                "yields real +20% moves and real wallets who entered before them. "
-                "Gated, the population is empty because no asset has enough "
-                "history, not because no pre-move behaviour exists. The evidence "
-                "of behaviour is present; the eligibility to act on it is not."
+                "The committed discovery artifact is a historical snapshot of the "
+                "former 90-day rule. Current production discovery uses observed "
+                "history with at least two valid price observations and no 90-day "
+                "minimum. The 90-day bucket below is coverage context only, not "
+                "current eligibility or a reason to discard pre-move behaviour."
             ),
             "caveat": (
                 "Ungated numbers rest on an archive under ten days wide, so a "
@@ -525,14 +531,14 @@ def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str
                     "measurement of the shortfall, not as evidence of edge."
                 ),
             },
-            "C_data_eligible_under_current_90d_gate": {
+            "C_data_with_90d_observed_coverage": {
                 "definition": (
-                    "Assets surviving reverse_historical_discovery's "
-                    "MIN_ASSET_HISTORY_DAYS gate as committed."
+                    "Assets with at least 90 days of observed coverage in this audit; "
+                    "this is not the current production discovery gate."
                 ),
-                "assets_eligible": asset_buckets["at_least_90d"],
-                "candidates": discovery.get("candidate_count"),
-                "note": "Empty. Cause is measured above, not assumed.",
+                "assets_with_90d_coverage": asset_buckets["at_least_90d"],
+                "candidates_in_committed_legacy_snapshot": discovery.get("candidate_count"),
+                "note": "Coverage bucket only; current discovery has no 90-day minimum.",
             },
         },
         "provenance": {
@@ -573,7 +579,7 @@ def main(argv: list[str] | None = None) -> int:
     report = build_report(history)
 
     findings = report["findings"]
-    elig = report["eligibility_under_current_gate"]
+    elig = report["coverage_under_90d_comparison"]
     print(f"primary archive            : {PRIMARY_ARCHIVE.name} ({report['provenance']['primary_archive_md5']})")
     print(f"unique wallets             : {report['sources']['primary']['unique_wallets']}")
     print(f"reconstructed rows         : {report['sources']['primary']['reconstructed_rows']}")
@@ -584,7 +590,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"assets >= 90d / 180d / 365d: {findings['eligible_assets_at_90d']} / "
           f"{findings['eligible_assets_at_180d']} / {findings['eligible_assets_at_365d']}")
     print(f"assets older than 365d     : {findings['assets_older_than_365d']}")
-    print(f"gate                       : {elig['gate_days']} days (unmodified)")
+    print(f"90d coverage comparison    : {elig['comparison_window_days']} days")
     print(f"assets eligible under gate : {elig['assets_eligible']}")
     print(f"orders_enabled             : {report['orders_enabled']}")
     print(f"payload_sha256             : {report['determinism']['payload_sha256']}")

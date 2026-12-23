@@ -33,9 +33,9 @@ Usage
     python3 reverse_historical_discovery.py --verify   # rebuild and compare
     python3 reverse_historical_discovery.py --no-gate  # diagnostic, ungated
 
-The ``--no-gate`` mode relaxes the asset-history requirement purely to measure
-what the archive actually contains. It is recorded in the artifact under
-``diagnostics`` and is never the deliverable.
+Discovery uses every asset with at least two valid, contract-identified price
+observations. Short observation spans remain visible as a data-quality caveat;
+they are not silently discarded. PROVEN wallet criteria remain independent.
 """
 from __future__ import annotations
 
@@ -68,15 +68,15 @@ MODE = "REVERSE_HISTORICAL_DISCOVERY_READ_ONLY"
 #: derived from, whv.TARGET_MULTIPLE / MIN_*_ENTRIES / MIN_WIN_RATE_PCT.
 MOVE_THRESHOLD = 0.20
 
-#: The asset-history requirement for this first version. An asset needs at least
-#: this much observed history before its moves are considered meaningful.
-MIN_ASSET_HISTORY_DAYS = 90
+#: No minimum asset-history duration is imposed on discovery. The archive is
+#: sparse and uneven by asset; requiring 90 days discarded every observed move.
+#: Coverage is reported as evidence quality and never changes PROVEN standing.
+MIN_ASSET_HISTORY_DAYS = 0.0
 
-#: Deterministic independent-event rule, in words so the grouping is auditable:
-#: moves are cut at their confirmation point. Once a move is recorded, no new
-#: move may begin until after that confirmation, so every start point inside a
-#: single continuous rise collapses into the one event it belongs to.
-EVENT_SEGMENTED_AT_CONFIRMATION = True
+#: A later event is independent only after price resets to or below the prior
+#: event's start price. This prevents a continuous upward leg being counted
+#: repeatedly as separate pre-pump opportunities.
+EVENT_REQUIRES_RESET_TO_PRIOR_START = True
 
 NON_DETERMINISTIC = ("generated_at",)
 
@@ -133,9 +133,10 @@ DEFINITIONS = {
     "move_start": "the first observation of a segment",
     "confirmation": "the first later observation with price >= start_price * (1 + move_threshold)",
     "independent_event_rule": (
-        "moves are segmented at confirmation: after a move is recorded, no new "
-        "move may begin until after that confirmation, so a continuous rise "
-        "yields one event no matter how many entries it contains"
+        "after a +20% move is confirmed, no later event may start until an "
+        "observed price returns to or below that move's starting price; the "
+        "reset observation may become the next event's start, so a continuous "
+        "upward leg is counted once rather than repeatedly"
     ),
     "pre_move_entry_window": (
         "entry_ts >= move_start_ts and entry_ts < confirmation_ts; the strict "
@@ -339,7 +340,12 @@ def find_moves(
                 ),
                 "observations_scanned": confirm - index,
             })
-            index = confirm
+            # Do not start another event inside the same upward leg. Wait
+            # until price returns to or below this move's starting level; only
+            # then can a later rise count as an independent opportunity.
+            index = confirm + 1
+            while index < total and observations[index][1] > start_price:
+                index += 1
         else:
             index += 1
     return moves
@@ -490,9 +496,12 @@ def attach_exits(
 ) -> list[dict[str, Any]]:
     """Attach exit information when the archive actually records one.
 
-    Exit is only reported when a sell of the same asset by the same wallet exists
-    after the entry and before the confirmation. Nothing is inferred: a wallet
-    with no recorded sell gets ``exit_ts: null`` rather than a guessed one.
+    Sells are observations, not proof of a complete position closure. A sell
+    before confirmation is therefore classified as SELL_OBSERVED_BEFORE_CONFIRMATION
+    with closure UNKNOWN; it must never be treated as a full exit. Only when the
+    first recorded sell is at or after confirmation can the archive demonstrate
+    that the wallet held some position through the confirmation. No sell means
+    holding status is UNKNOWN, never assumed.
     """
     sells: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for wallet, rows in (history or {}).items():
@@ -516,17 +525,23 @@ def attach_exits(
         record = dict(event)
         candidates = [
             s for s in sells.get((event["wallet"], (event["chain"] or "", event["asset_address"])), ())
-            if int(event["entry_ts"]) < int(s["ts"]) <= int(event["confirmation_ts"])
+            if int(event["entry_ts"]) < int(s["ts"])
         ]
         if candidates:
             first = min(candidates, key=lambda s: s["ts"])
             record["exit_ts"] = first["ts"]
             record["exit_usd"] = first["usd"]
             record["exit_price"] = first["price"]
+            record["holding_status"] = (
+                "HELD_THROUGH_CONFIRMATION"
+                if int(first["ts"]) > int(event["confirmation_ts"])
+                else "SELL_OBSERVED_BEFORE_CONFIRMATION_POSITION_UNKNOWN"
+            )
         else:
             record["exit_ts"] = None
             record["exit_usd"] = None
             record["exit_price"] = None
+            record["holding_status"] = "UNKNOWN_NO_RECORDED_EXIT"
         out.append(record)
     return out
 
@@ -568,6 +583,9 @@ def build_wallets(
                 if any(r["entry_usd"] for r in rows) else None
             ),
             "events_with_exit": sum(1 for r in rows if r.get("exit_ts") is not None),
+            "held_through_confirmation_events": sum(1 for r in rows if r.get("holding_status") == "HELD_THROUGH_CONFIRMATION"),
+            "sell_observed_before_confirmation_events": sum(1 for r in rows if r.get("holding_status") == "SELL_OBSERVED_BEFORE_CONFIRMATION_POSITION_UNKNOWN"),
+            "holding_unknown_events": sum(1 for r in rows if r.get("holding_status", "UNKNOWN_NO_RECORDED_EXIT") == "UNKNOWN_NO_RECORDED_EXIT"),
             "events_using_trade_timestamp": sum(1 for r in rows if r["entry_from_trade_timestamp"]),
             "proven_status": proven_status.get(wallet, "NOT_IN_REGISTRY"),
             "data_quality_flags": _quality_flags(rows),
@@ -650,9 +668,10 @@ def build(
             "min_asset_history_days": min_history_days,
             "gate_applied": min_history_days > 0,
             "note": (
-                "Assets need this much observed history before their moves are "
-                "considered. Assets below it are counted in "
-                "assets_rejected_short_history and are not scanned for moves."
+                "No minimum history duration is required for discovery. Assets "
+                "need at least two valid observations; each event retains its "
+                "observed time span and remains provisional until wallet-level "
+                "repeatability and the separate PROVEN criteria are established."
             ),
         },
         "totals": {
@@ -740,17 +759,17 @@ def diagnose(
 
 
 def provisional_discovery(ungated: Mapping[str, Any], limit: int = 100) -> dict[str, Any]:
-    """Expose short-history leads without weakening the 90-day eligibility gate.
+    """Expose observed-history leads, prioritizing wallets proven to hold through +20%.
 
-    These are discovery leads only. They are never promoted to PROVEN and never
-    enter the canonical candidate set until the asset itself has >=90 days of
-    observed price history.
+    Discovery candidates remain distinct from PROVEN wallet standing. A wallet
+    with no recorded sell is holding-UNKNOWN, not assumed to have held the move.
     """
     totals = dict(ungated.get("totals") or {})
     candidates = ungated.get("candidates") or {}
     ranked = sorted(
         candidates.items(),
         key=lambda item: (
+            int((item[1] or {}).get("held_through_confirmation_events") or 0),
             int((item[1] or {}).get("independent_pre_pump_events") or 0),
             int((item[1] or {}).get("distinct_assets") or 0),
             float((item[1] or {}).get("median_lead_time_seconds") or 0),
@@ -763,19 +782,21 @@ def provisional_discovery(ungated: Mapping[str, Any], limit: int = 100) -> dict[
         "event_id", "chain", "asset_address", "symbol", "entry_ts",
         "move_start_ts", "confirmation_ts", "lead_time_seconds", "entry_price",
         "move_start_price", "confirmation_price", "price_change_pct",
-        "entry_from_trade_timestamp", "exit_ts", "exit_price",
+        "entry_from_trade_timestamp", "exit_ts", "exit_price", "holding_status",
     )
     for wallet, profile in ranked[:max(0, int(limit))]:
         item = {
             key: profile.get(key)
             for key in (
-                "wallet", "independent_pre_pump_events", "distinct_assets",
+                "wallet", "held_through_confirmation_events",
+                "sell_observed_before_confirmation_events", "holding_unknown_events",
+                "independent_pre_pump_events", "distinct_assets",
                 "asset_identities", "mean_lead_time_seconds",
                 "median_lead_time_seconds", "min_lead_time_seconds",
                 "max_lead_time_seconds", "proven_status", "data_quality_flags",
             )
         }
-        item["candidate_status"] = "PROVISIONAL_SHORT_HISTORY"
+        item["candidate_status"] = "OBSERVED_HISTORY_CANDIDATE"
         item["eligible_for_proven"] = False
         events = profile.get("events") or []
         item["events"] = [
@@ -786,10 +807,10 @@ def provisional_discovery(ungated: Mapping[str, Any], limit: int = 100) -> dict[
         preview.append(item)
 
     return {
-        "status": "PROVISIONAL_SHORT_HISTORY",
+        "status": "OBSERVED_HISTORY_DISCOVERY",
         "eligible_for_proven": False,
-        "eligible_for_canonical_candidates": False,
-        "history_gate_bypassed_for_discovery_only": True,
+        "eligible_for_canonical_candidates": True,
+        "history_gate_bypassed_for_discovery_only": False,
         "required_asset_history_days": MIN_ASSET_HISTORY_DAYS,
         "candidate_count": len(candidates),
         "returned_candidate_count": len(preview),
@@ -804,15 +825,16 @@ def provisional_discovery(ungated: Mapping[str, Any], limit: int = 100) -> dict[
             )
         },
         "ranking": [
+            "held_through_confirmation_events",
             "independent_pre_pump_events",
             "distinct_assets",
             "median_lead_time_seconds",
         ],
         "candidates": preview,
         "note": (
-            "Short-history leads are visible for review but remain provisional. "
-            "The 90-day asset-history gate and the separate PROVEN wallet criteria "
-            "are unchanged."
+            "All observed-history leads are visible for review. Short spans are "
+            "disclosed as data-quality context; they do not block discovery or "
+            "change the separate PROVEN wallet criteria."
         ),
     }
 
@@ -825,7 +847,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--no-gate",
         action="store_true",
-        help="write the ungated diagnostic result instead of the gated deliverable",
+        help="legacy alias; discovery already uses all observed-history assets",
     )
     args = parser.parse_args(argv)
 
