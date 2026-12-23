@@ -534,7 +534,7 @@ def attach_exits(
             record["exit_price"] = first["price"]
             record["holding_status"] = (
                 "HELD_THROUGH_CONFIRMATION"
-                if int(first["ts"]) >= int(event["confirmation_ts"])
+                if int(first["ts"]) > int(event["confirmation_ts"])
                 else "SELL_OBSERVED_BEFORE_CONFIRMATION_POSITION_UNKNOWN"
             )
         else:
