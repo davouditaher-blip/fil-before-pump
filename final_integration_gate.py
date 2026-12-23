@@ -133,10 +133,15 @@ def validate_reverse_discovery(discovery):
         errors.append("historical discovery must never be eligible for PROVEN")
     try:
         required_days = float(observed.get("required_asset_history_days"))
-        candidate_count = int(observed.get("candidate_count"))
-        returned_count = int(observed.get("returned_candidate_count"))
     except (TypeError, ValueError, OverflowError):
-        errors.append("historical discovery counts/history threshold are invalid")
+        errors.append("historical discovery history threshold is invalid")
+        return errors
+    candidate_count = observed.get("candidate_count")
+    returned_count = observed.get("returned_candidate_count")
+    # JSON booleans are Python ints, so use exact type checks. Counts must be
+    # integral values as supplied; truncating 1.9 to 1 can hide malformed data.
+    if type(candidate_count) is not int or type(returned_count) is not int:
+        errors.append("historical discovery counts must be JSON integers")
         return errors
     if not math.isfinite(required_days) or required_days < minimum_days:
         errors.append("historical discovery minimum duration is invalid for its schema")
@@ -150,8 +155,9 @@ def validate_reverse_discovery(discovery):
         if not isinstance(candidate, dict):
             errors.append(f"historical discovery candidate {index} is not an object")
             continue
-        if not candidate.get("wallet"):
-            errors.append(f"historical discovery candidate {index} has no wallet identity")
+        wallet = candidate.get("wallet")
+        if not isinstance(wallet, str) or not wallet.strip():
+            errors.append(f"historical discovery candidate {index} has no valid string wallet identity")
         if candidate.get("candidate_status") != expected_candidate_status:
             errors.append(f"historical discovery candidate {index} has an invalid status")
         if candidate.get("eligible_for_proven") is not False:
