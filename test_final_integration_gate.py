@@ -95,6 +95,18 @@ def test_candidate_wallet_must_be_a_non_empty_string():
         errors = validate_reverse_discovery(artifact)
         assert any("valid string wallet identity" in e for e in errors)
 
+def test_codex_gate_rechecks_pr_head_before_passing():
+    from pathlib import Path
+
+    workflow = (
+        Path(__file__).parent
+        / ".github" / "workflows" / "codex-current-head-gate.yml"
+    ).read_text(encoding="utf-8")
+    assert "const { data: latestPr } = await github.rest.pulls.get" in workflow
+    assert "latestPr.head.sha === head" in workflow
+    assert 'fresh && cleanThreads && ciReady && headStillCurrent ? "PASS" : "BLOCKED"' in workflow
+
+
 def test_issue_comment_events_use_isolated_codex_gate_concurrency_groups():
     from pathlib import Path
 
