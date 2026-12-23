@@ -381,7 +381,7 @@ class TestProtectedDatasetsUntouched(unittest.TestCase):
         # Only the existing read-only readers, plus stdlib.
         allowed = {
             "reverse_historical_discovery", "wallet_history_validation",
-            "argparse", "hashlib", "json", "sys", "datetime", "pathlib", "typing",
+            "argparse", "gzip", "hashlib", "json", "sys", "datetime", "pathlib", "typing",
             "__future__",
         }
         self.assertTrue(
