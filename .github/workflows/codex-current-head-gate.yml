@@ -174,9 +174,19 @@ jobs:
               const cleanThreads = currentUnresolved.length === 0;
               const ciReady = pendingChecks.length === 0 && failedChecks.length === 0 && relevantChecks.length > 0;
 
+              // Re-read the PR immediately before deciding. A synchronize push may
+              // move the head while this job waits for review/CI; never pass on stale HEAD.
+              const { data: latestPr } = await github.rest.pulls.get({
+                owner, repo, pull_number: number
+              });
+              const headStillCurrent = latestPr.state === "open" && latestPr.head.sha === head;
+              if (!headStillCurrent) {
+                core.warning(`PR #${number}: head changed or could not remain current during gate evaluation.`);
+              }
+
               // Passive gate: never post @codex review. A human requests one review;
               // the connector receipt event triggers this gate once for the exact HEAD.
-              const status = fresh && cleanThreads && ciReady ? "PASS" : "BLOCKED";
+              const status = fresh && cleanThreads && ciReady && headStillCurrent ? "PASS" : "BLOCKED";
               core.summary.addHeading(`PR #${number} — ${status}`);
               core.summary.addRaw(`Head: \`${head}\`\n\n`);
               core.summary.addRaw(`Codex review matches HEAD: **${fresh ? "yes" : "no"}**\n\n`);
@@ -185,7 +195,7 @@ jobs:
               core.summary.addRaw("Outdated review threads are excluded from current blockers; they are not silently reclassified as new bugs.\n");
               await core.summary.write();
 
-              if (!fresh || !cleanThreads || !ciReady) failed = true;
-              core.notice(`PR #${number}: Codex-current=${fresh}; unresolved-current=${currentUnresolved.length}; checks=${relevantChecks.length}; pending=${pendingChecks.length}; failed=${failedChecks.length}.`);
+              if (!fresh || !cleanThreads || !ciReady || !headStillCurrent) failed = true;
+              core.notice(`PR #${number}: Codex-current=${fresh}; unresolved-current=${currentUnresolved.length}; checks=${relevantChecks.length}; pending=${pendingChecks.length}; failed=${failedChecks.length}; head-still-current=${headStillCurrent}.`);
             }
             if (failed) core.setFailed("Current-head review gate is not satisfied. See the job summary.");
