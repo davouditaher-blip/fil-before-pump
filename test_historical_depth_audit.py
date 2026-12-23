@@ -28,14 +28,14 @@ import reverse_historical_discovery as rhd  # noqa: E402
 import wallet_history_validation as whv  # noqa: E402
 
 REPORT = HERE / "historical_depth_audit.json"
-SOURCE = HERE / "gmgn_wallet_history.json"
+SOURCE = HERE / "gmgn_wallet_history.json.gz"
 REGISTRY = HERE / "proven_wallet_registry.json"
-SOURCE_MD5 = "ef1e23b980ae3b4cb0ad239267cbbae4"
+SOURCE_MD5 = "233694bf9eca0f54d77622bf2b5eda97"
 DAY = 86_400
 
 #: MD5 of every dataset and registry the audit must leave untouched.
 PROTECTED = {
-    "gmgn_wallet_history.json": SOURCE_MD5,
+    "gmgn_wallet_history.json.gz": SOURCE_MD5,
 }
 
 
@@ -260,9 +260,9 @@ class TestCommittedReportIntegrity(unittest.TestCase):
 
     def test_the_report_measures_the_committed_archive(self):
         primary = self.report["sources"]["primary"]
-        self.assertEqual(primary["unique_wallets"], 2215)
-        self.assertEqual(primary["reconstructed_rows"], 182588)
-        self.assertEqual(primary["unique_assets"], 17271)
+        self.assertEqual(primary["unique_wallets"], 4398)
+        self.assertEqual(primary["reconstructed_rows"], 354151)
+        self.assertEqual(primary["unique_assets"], 29021)
 
     def test_depth_findings_are_internally_consistent(self):
         findings = self.report["findings"]
