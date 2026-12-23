@@ -220,9 +220,20 @@ def measure_primary_archive(history: Mapping[str, Sequence[Mapping[str, Any]]]) 
     for row in rows:
         chains[str(row.get("chain") or "")] = chains.get(str(row.get("chain") or ""), 0) + 1
 
-    assets_by_chain: dict[str, int] = {}
-    for chain, _address in observations:
-        assets_by_chain[chain or "(none)"] = assets_by_chain.get(chain or "(none)", 0) + 1
+    assets_by_chain_sets: dict[str, set[str]] = {}
+    for row in rows:
+        token = row.get("token") if isinstance(row.get("token"), dict) else {}
+        base_token = row.get("base_token") if isinstance(row.get("base_token"), dict) else {}
+        address = (
+            row.get("token_address") or row.get("base_address") or row.get("address")
+            or token.get("address") or base_token.get("address")
+        )
+        if address:
+            chain = str(row.get("chain") or "").strip().lower() or "(none)"
+            assets_by_chain_sets.setdefault(chain, set()).add(str(address).strip().lower())
+    assets_by_chain = {
+        chain: len(addresses) for chain, addresses in sorted(assets_by_chain_sets.items())
+    }
 
     with_trade_ts = sum(1 for r in rows if whv.has_trade_timestamp(r))
     with_price = sum(1 for r in rows if whv.event_price(r))
