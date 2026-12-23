@@ -217,7 +217,7 @@ class TestReportIsObservationalOnly(unittest.TestCase):
 
     def test_the_production_gate_is_untouched(self):
         self.assertEqual(rhd.MIN_ASSET_HISTORY_DAYS, 90)
-        self.assertFalse(self.report["eligibility_under_current_gate"]["gate_modified_by_this_audit"])
+        self.assertFalse(self.report["coverage_under_90d_comparison"]["production_gate_modified_by_this_audit"])
 
     def test_the_report_declares_itself_read_only(self):
         self.assertFalse(self.report["provenance"]["datasets_mutated"])
@@ -271,7 +271,7 @@ class TestCommittedReportIntegrity(unittest.TestCase):
         self.assertEqual(findings["eligible_assets_at_90d"], 0)
         self.assertEqual(findings["eligible_assets_at_180d"], 0)
         self.assertEqual(findings["eligible_assets_at_365d"], 0)
-        self.assertFalse(findings["gate_is_satisfiable_from_data_present"])
+        self.assertFalse(findings["ninety_day_coverage_present"])
 
     def test_bucket_counts_agree_with_the_gated_finding(self):
         buckets = self.report["sources"]["primary"]["asset_span_buckets"]
@@ -280,9 +280,9 @@ class TestCommittedReportIntegrity(unittest.TestCase):
         self.assertEqual(buckets["at_least_365d"], self.report["findings"]["eligible_assets_at_365d"])
 
     def test_rejected_plus_eligible_accounts_for_every_asset(self):
-        elig = self.report["eligibility_under_current_gate"]
+        elig = self.report["coverage_under_90d_comparison"]
         self.assertEqual(
-            elig["assets_eligible"] + elig["assets_rejected_short_history"],
+            elig["assets_with_90d_coverage"] + elig["assets_below_90d_coverage"],
             elig["assets_scanned"],
         )
 
@@ -299,14 +299,14 @@ class TestCommittedReportIntegrity(unittest.TestCase):
         classes = self.report["classification"]
         self.assertIn("A_data_actually_present", classes)
         self.assertIn("B_data_theoretically_discoverable", classes)
-        self.assertIn("C_data_eligible_under_current_90d_gate", classes)
-        self.assertEqual(classes["C_data_eligible_under_current_90d_gate"]["assets_eligible"], 0)
+        self.assertIn("C_data_with_90d_observed_coverage", classes)
+        self.assertEqual(classes["C_data_with_90d_observed_coverage"]["assets_with_90d_coverage"], 0)
 
     def test_present_data_is_larger_than_the_eligible_population(self):
         # The audit's central contrast: real data exists, eligibility is empty.
         classes = self.report["classification"]
         self.assertGreater(classes["A_data_actually_present"]["unique_assets"], 0)
-        self.assertEqual(classes["C_data_eligible_under_current_90d_gate"]["assets_eligible"], 0)
+        self.assertEqual(classes["C_data_with_90d_observed_coverage"]["assets_with_90d_coverage"], 0)
 
     def test_missing_coverage_names_the_gap_and_a_candidate_source(self):
         missing = self.report["missing_coverage"]
@@ -335,6 +335,24 @@ class TestCommittedReportIntegrity(unittest.TestCase):
             self.report["methodology"]["event_time"],
             "wallet_history_validation.event_ts (trade_timestamp, else timestamp)",
         )
+
+
+class TestProductionGateIsSeparateFromCoverageAudit(unittest.TestCase):
+    def test_ninety_day_bucket_is_not_the_production_discovery_gate(self):
+        self.assertEqual(rhd.MIN_ASSET_HISTORY_DAYS, 0)
+        self.assertEqual(hda.AUDIT_COMPARISON_WINDOW_DAYS, 90.0)
+        report = hda.build_report({
+            "wallet-a": [
+                row("SHORT", DAY, 1.0),
+                row("SHORT", DAY + 1, 1.25),
+            ]
+        })
+        coverage = report["coverage_under_90d_comparison"]
+        self.assertEqual(coverage["comparison_window_days"], 90.0)
+        self.assertEqual(coverage["production_min_asset_history_days"], 0)
+        self.assertIn("not a production eligibility gate", coverage["gate_location"])
+        self.assertEqual(coverage["assets_with_90d_coverage"], 0)
+        self.assertEqual(report["sources"]["primary"]["assets_with_two_or_more_observations"], 1)
 
 
 class TestProtectedDatasetsUntouched(unittest.TestCase):
