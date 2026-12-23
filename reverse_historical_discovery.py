@@ -73,11 +73,10 @@ MOVE_THRESHOLD = 0.20
 #: Coverage is reported as evidence quality and never changes PROVEN standing.
 MIN_ASSET_HISTORY_DAYS = 0.0
 
-#: Deterministic independent-event rule, in words so the grouping is auditable:
-#: moves are cut at their confirmation point. Once a move is recorded, no new
-#: move may begin until after that confirmation, so every start point inside a
-#: single continuous rise collapses into the one event it belongs to.
-EVENT_SEGMENTED_AT_CONFIRMATION = True
+#: A later event is independent only after price resets to or below the prior
+#: event's start price. This prevents a continuous upward leg being counted
+#: repeatedly as separate pre-pump opportunities.
+EVENT_REQUIRES_RESET_TO_PRIOR_START = True
 
 NON_DETERMINISTIC = ("generated_at",)
 
@@ -134,9 +133,10 @@ DEFINITIONS = {
     "move_start": "the first observation of a segment",
     "confirmation": "the first later observation with price >= start_price * (1 + move_threshold)",
     "independent_event_rule": (
-        "moves are segmented at confirmation: after a move is recorded, no new "
-        "move may begin until after that confirmation, so a continuous rise "
-        "yields one event no matter how many entries it contains"
+        "after a +20% move is confirmed, no later event may start until an "
+        "observed price returns to or below that move's starting price; the "
+        "reset observation may become the next event's start, so a continuous "
+        "upward leg is counted once rather than repeatedly"
     ),
     "pre_move_entry_window": (
         "entry_ts >= move_start_ts and entry_ts < confirmation_ts; the strict "
@@ -496,10 +496,12 @@ def attach_exits(
 ) -> list[dict[str, Any]]:
     """Attach exit information when the archive actually records one.
 
-    The first sell of the same asset by the same wallet after entry is recorded,
-    including sells after the +20% confirmation. This distinguishes wallets that
-    exited before the move completed from those that demonstrably held through
-    confirmation. No recorded sell means holding status is UNKNOWN, never assumed.
+    Sells are observations, not proof of a complete position closure. A sell
+    before confirmation is therefore classified as SELL_OBSERVED_BEFORE_CONFIRMATION
+    with closure UNKNOWN; it must never be treated as a full exit. Only when the
+    first recorded sell is at or after confirmation can the archive demonstrate
+    that the wallet held some position through the confirmation. No sell means
+    holding status is UNKNOWN, never assumed.
     """
     sells: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for wallet, rows in (history or {}).items():
@@ -533,7 +535,7 @@ def attach_exits(
             record["holding_status"] = (
                 "HELD_THROUGH_CONFIRMATION"
                 if int(first["ts"]) >= int(event["confirmation_ts"])
-                else "EXITED_BEFORE_CONFIRMATION"
+                else "SELL_OBSERVED_BEFORE_CONFIRMATION_POSITION_UNKNOWN"
             )
         else:
             record["exit_ts"] = None
@@ -582,7 +584,7 @@ def build_wallets(
             ),
             "events_with_exit": sum(1 for r in rows if r.get("exit_ts") is not None),
             "held_through_confirmation_events": sum(1 for r in rows if r.get("holding_status") == "HELD_THROUGH_CONFIRMATION"),
-            "exited_before_confirmation_events": sum(1 for r in rows if r.get("holding_status") == "EXITED_BEFORE_CONFIRMATION"),
+            "sell_observed_before_confirmation_events": sum(1 for r in rows if r.get("holding_status") == "SELL_OBSERVED_BEFORE_CONFIRMATION_POSITION_UNKNOWN"),
             "holding_unknown_events": sum(1 for r in rows if r.get("holding_status", "UNKNOWN_NO_RECORDED_EXIT") == "UNKNOWN_NO_RECORDED_EXIT"),
             "events_using_trade_timestamp": sum(1 for r in rows if r["entry_from_trade_timestamp"]),
             "proven_status": proven_status.get(wallet, "NOT_IN_REGISTRY"),
