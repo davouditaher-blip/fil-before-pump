@@ -594,7 +594,7 @@ def main(argv: list[str] | None = None) -> int:
           f"{findings['eligible_assets_at_180d']} / {findings['eligible_assets_at_365d']}")
     print(f"assets older than 365d     : {findings['assets_older_than_365d']}")
     print(f"90d coverage comparison    : {elig['comparison_window_days']} days")
-    print(f"assets eligible under gate : {elig['assets_eligible']}")
+    print(f"assets with 90d coverage   : {elig['assets_with_90d_coverage']}")
     print(f"orders_enabled             : {report['orders_enabled']}")
     print(f"payload_sha256             : {report['determinism']['payload_sha256']}")
 
