@@ -85,6 +85,7 @@ REQUIRED_ARTIFACTS = [
     "wallet_paper_feedback.json",
     "wallet_signal_profiles.json",
     "historical_replay.json",
+    "reverse_historical_discovery.json",
 ]
 
 def load(path: str):
@@ -95,6 +96,74 @@ def _num(v, default=0.0):
         return float(v)
     except (TypeError, ValueError):
         return default
+
+
+def validate_reverse_discovery(discovery):
+    """Validate both the committed legacy artifact and the new observed-history schema."""
+    errors = []
+    if not isinstance(discovery, dict):
+        return ["reverse historical discovery artifact is not an object"]
+    if discovery.get("mode") != "REVERSE_HISTORICAL_DISCOVERY_READ_ONLY":
+        errors.append("reverse historical discovery mode is not read-only")
+    if discovery.get("orders_enabled") is not False:
+        errors.append("reverse historical discovery orders_enabled is not false")
+    observed = discovery.get("provisional_discovery")
+    if not isinstance(observed, dict):
+        errors.append("reverse historical discovery is missing provisional_discovery")
+        return errors
+
+    status = observed.get("status")
+    if status == "OBSERVED_HISTORY_DISCOVERY":
+        expected_candidate_status = "OBSERVED_HISTORY_CANDIDATE"
+        if observed.get("eligible_for_canonical_candidates") is not True:
+            errors.append("observed-history leads must remain visible as canonical discovery candidates")
+        minimum_days = 0.0
+    elif status == "PROVISIONAL_SHORT_HISTORY":
+        # The committed artifact may predate the observed-history change because
+        # scan workflows are intentionally not run during code-only validation.
+        expected_candidate_status = "PROVISIONAL_SHORT_HISTORY"
+        if observed.get("eligible_for_canonical_candidates") is not False:
+            errors.append("legacy provisional leads must stay outside canonical candidates")
+        minimum_days = 90.0
+    else:
+        errors.append("reverse historical discovery status is invalid")
+        return errors
+
+    if observed.get("eligible_for_proven") is not False:
+        errors.append("historical discovery must never be eligible for PROVEN")
+    try:
+        required_days = float(observed.get("required_asset_history_days"))
+    except (TypeError, ValueError, OverflowError):
+        errors.append("historical discovery history threshold is invalid")
+        return errors
+    candidate_count = observed.get("candidate_count")
+    returned_count = observed.get("returned_candidate_count")
+    # JSON booleans are Python ints, so use exact type checks. Counts must be
+    # integral values as supplied; truncating 1.9 to 1 can hide malformed data.
+    if type(candidate_count) is not int or type(returned_count) is not int:
+        errors.append("historical discovery counts must be JSON integers")
+        return errors
+    if not math.isfinite(required_days) or required_days < minimum_days:
+        errors.append("historical discovery minimum duration is invalid for its schema")
+    candidates = observed.get("candidates")
+    if not isinstance(candidates, list):
+        errors.append("historical discovery candidates is not a list")
+        return errors
+    if candidate_count < 0 or returned_count != len(candidates) or returned_count > candidate_count:
+        errors.append("historical discovery candidate counts are inconsistent")
+    for index, candidate in enumerate(candidates):
+        if not isinstance(candidate, dict):
+            errors.append(f"historical discovery candidate {index} is not an object")
+            continue
+        wallet = candidate.get("wallet")
+        if not isinstance(wallet, str) or not wallet.strip():
+            errors.append(f"historical discovery candidate {index} has no valid string wallet identity")
+        if candidate.get("candidate_status") != expected_candidate_status:
+            errors.append(f"historical discovery candidate {index} has an invalid status")
+        if candidate.get("eligible_for_proven") is not False:
+            errors.append(f"historical discovery candidate {index} can be promoted to PROVEN")
+    return errors
+
 
 def main() -> None:
     errors = []
@@ -119,6 +188,8 @@ def main() -> None:
             data[name] = load(name)
         except Exception as exc:
             errors.append(f"invalid artifact {name}: {exc}")
+
+    errors.extend(validate_reverse_discovery(data.get("reverse_historical_discovery.json")))
 
     readiness = data.get("trade_readiness.json", {})
     if readiness.get("mode") != "READ_ONLY_PAPER":
