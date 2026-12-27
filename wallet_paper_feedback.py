@@ -70,8 +70,8 @@ def build_feedback(data):
     """Build observational feedback from accounted net outcomes only."""
     if not isinstance(data, dict):
         raise ValueError("paper state must be an object")
-    if data.get("mode", "PAPER_ONLY") != "PAPER_ONLY" or data.get("orders_enabled") is True:
-        raise ValueError("wallet feedback accepts PAPER_ONLY state with orders disabled")
+    if data.get("mode") != "PAPER_ONLY" or data.get("orders_enabled") is not False:
+        raise ValueError("wallet feedback requires explicit PAPER_ONLY mode and orders_enabled=false")
     closed = data.get("closed", [])
     if not isinstance(closed, list):
         raise ValueError("paper state closed collection must be a list")
