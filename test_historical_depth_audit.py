@@ -215,6 +215,11 @@ class TestReportIsObservationalOnly(unittest.TestCase):
                           "LIVE_TRADING"):
             self.assertNotIn(forbidden, source)
 
+    def test_archive_width_limitation_does_not_hardcode_an_old_archive_span(self):
+        limitation = hda.LIMITATIONS["archive_width_bounds_every_widow"]
+        self.assertIn("per-asset coverage", limitation)
+        self.assertNotIn("under ten days", limitation)
+
     def test_the_production_gate_is_untouched(self):
         self.assertEqual(rhd.MIN_ASSET_HISTORY_DAYS, 0)
         self.assertFalse(self.report["coverage_under_90d_comparison"]["production_gate_modified_by_this_audit"])
