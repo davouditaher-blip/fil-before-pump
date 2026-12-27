@@ -101,8 +101,9 @@ LIMITATIONS = {
     ),
     "archive_width_bounds_every_widow": (
         "No asset's measured span can exceed the whole archive's span. The "
-        "primary archive is under ten days wide, so no asset inside it can "
-        "satisfy a 90, 180 or 365 day requirement regardless of trade count."
+        "audit measures each asset independently against the 90, 180 and 365 "
+        "day coverage buckets; archive-wide span is only an upper bound, not "
+        "a substitute for per-asset coverage."
     ),
     "gate_is_per_asset_not_per_archive": (
         "The production gate is applied per asset. Archive-wide depth is "
@@ -394,13 +395,12 @@ def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str
             "ninety_day_coverage_present": bool(asset_buckets["at_least_90d"]),
             "widening_window_would_help": False,
             "widening_window_rationale": (
-                "The gate cannot be satisfied at 90d, 180d or 365d because the "
-                "primary archive is only "
-                f"{round(archive_span, 2)} days wide in total. A wider window is "
-                "strictly harder to satisfy than a narrower one, so relaxing the "
-                "gate downward would admit assets, but raising it to 180d or "
-                "365d cannot admit anything and would still yield zero. The "
-                "constraint is missing history, not a mis-set threshold."
+                "No individual asset reaches the 90d, 180d or 365d coverage "
+                "buckets. The widest asset spans "
+                f"{round(max_asset_span, 2)} days; the whole archive spans "
+                f"{round(archive_span, 2)} days. The gap is per-asset observed "
+                "coverage, not a production eligibility requirement: current "
+                "discovery has no 90-day minimum."
             ),
         },
         "coverage_under_90d_comparison": {
@@ -436,10 +436,11 @@ def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str
                 "current eligibility or a reason to discard pre-move behaviour."
             ),
             "caveat": (
-                "Ungated numbers rest on an archive under ten days wide, so a "
-                "move confirmed within it may not be a real sustained move and a "
-                "'repeated' wallet may be repeating across a handful of hours. "
-                "They quantify the shortfall; they are not a candidate list."
+                "Ungated numbers are derived from sparse observed trade-price "
+                "rows, not a continuous market-price series. Collector-time "
+                "fallbacks and gaps between observations limit confidence; "
+                "these figures quantify discovery leads, not proven wallet "
+                "performance."
             ),
         },
         "window_feasibility": {
@@ -474,11 +475,11 @@ def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str
                     "evidence": "gmgn_wallet_history.json and gmgn_layer.py",
                     "status": "already_in_use_but_narrow_window",
                     "note": (
-                        "Already the source of the 90d-gated archive, but the "
-                        "committed capture covers under ten days. A deeper "
-                        "backfill of the same provider's trade history is the "
-                        "most direct route; whether its API can page further back "
-                        "is untested here and no provider was added."
+                        "Already the source of the committed archive. Its "
+                        "measured coverage is reported above; a deeper backfill "
+                        "of the same provider's trade history is the most direct "
+                        "route. Whether its API can page further back is untested "
+                        "here and no provider was added."
                     ),
                 },
                 {
@@ -539,8 +540,9 @@ def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str
                     (discovery.get("ungated_diagnostics") or {}).get(
                         "wallets_with_repeated_independent_events"),
                 "caveat": (
-                    "Derived from an archive under ten days wide; treat as a "
-                    "measurement of the shortfall, not as evidence of edge."
+                    "Derived from the current archive's observed coverage; "
+                    "treat as a measurement of the shortfall, not as evidence "
+                    "of edge."
                 ),
             },
             "C_data_with_90d_observed_coverage": {
