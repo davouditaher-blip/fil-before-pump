@@ -114,5 +114,7 @@ def test_issue_comment_events_use_isolated_codex_gate_concurrency_groups():
         Path(__file__).parent
         / ".github" / "workflows" / "codex-current-head-gate.yml"
     ).read_text(encoding="utf-8")
-    assert "github.event_name == 'issue_comment' && github.event.comment.id" in workflow
-    assert "|| 'pr-event' }}" in workflow
+    assert "github.event_name == 'issue_comment' && !(" in workflow
+    assert "chatgpt-codex-connector[bot]" in workflow
+    assert "contains(github.event.comment.body, 'codex-review-receipt:v1')" in workflow
+    assert "&& github.event.comment.id || 'pr-event' }}" in workflow
