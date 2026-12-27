@@ -122,3 +122,10 @@ def test_existing_provider_failure_reason_is_preserved_for_empty_metrics(monkeyp
     layers = [{"provider": "GoldRush", "buyers_7d": 0, "top5_holder_pct": 0}]
     assert scanner.project_layer_reason_for_layers(coin, layers) == "provider_unavailable"
 
+
+def test_non_finite_project_metrics_are_not_scoreable_evidence(monkeypatch):
+    coin = {"symbol": "MALFORMED"}
+    monkeypatch.setattr(scanner, "project_layer_missing_reason", lambda _coin: "provider_not_queried")
+    for value in (float("nan"), float("inf"), float("-inf")):
+        layers = [{"provider": "GoldRush", "buyers_7d": value}]
+        assert scanner.project_layer_reason_for_layers(coin, layers) == "provider_no_project_evidence"
