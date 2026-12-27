@@ -14,7 +14,7 @@ class NetPaperReportingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             state = root / "paper_trades.json"
-            state.write_text(json.dumps({"closed": [
+            state.write_text(json.dumps({"mode": "PAPER_ONLY", "orders_enabled": False, "closed": [
                 {"symbol": "BTC", "accounting_status": "ACCOUNTED", "pnl_pct": 10.0,
                  "net_pnl_pct": -2.0, "net_pnl_usd": -1.0, "wallet_proven": 1,
                  "wallet_shared": 1, "wallet_conviction_score": 20,
