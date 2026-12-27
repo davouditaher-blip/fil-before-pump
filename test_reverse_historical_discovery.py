@@ -594,6 +594,12 @@ class TestCommittedArtifact(unittest.TestCase):
         self.assertFalse(self.artifact["source"]["proven_status_mutated"])
         self.assertIs(self.artifact["orders_enabled"], False)
 
+    def test_exported_independent_event_rule_matches_detector_definition(self):
+        self.assertEqual(
+            self.artifact["definitions"]["independent_event_rule"],
+            rhd.DEFINITIONS["independent_event_rule"],
+        )
+
     def test_the_stored_digest_describes_the_stored_envelope(self):
         self.assertEqual(self.artifact["determinism"]["payload_sha256"],
                          rhd.payload_digest(self.artifact))
