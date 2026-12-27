@@ -1722,6 +1722,7 @@ PROJECT_LAYER_MISSING_REASONS = (
     "provider_unknown_token",
     "provider_unavailable",
     "provider_not_queried",
+    "provider_no_project_evidence",
 )
 
 # Upper bound on contracts probed per candidate. GoldRush calls are serial, so
@@ -1895,6 +1896,29 @@ def project_layer_missing_reason(coin):
         # The provider answered and not one row could be read. That gap is ours.
         return "provider_holders_unusable"
     return "provider_not_queried"
+
+
+def project_layer_reason_for_layers(coin, layers):
+    """Return a coverage reason whenever no layer contributes scoreable project evidence.
+
+    A provider adapter can return a structurally valid layer whose project
+    metrics are all absent or zero. Such a layer is not project coverage under
+    the same rule used by confluence_engine, and must not be recorded as a
+    successful project layer with a null missing reason.
+    """
+    fields = ("buy_sell_ratio_7d", "buyers_7d", "top5_holder_pct", "top20_holder_pct")
+    for layer in layers or []:
+        if not isinstance(layer, dict):
+            continue
+        for field in fields:
+            value = layer.get(field)
+            if value is not None and _safe_float(value) != 0:
+                return None
+
+    reason = project_layer_missing_reason(coin)
+    if layers and reason == "provider_not_queried":
+        return "provider_no_project_evidence"
+    return reason
 
 
 def _safe_float(value):
@@ -3080,12 +3104,10 @@ def main():
                 apply_wallet_signals(result, layer)
             if layers:
                 result["wallet_provider"] = ",".join(sorted({l.get("provider", l.get("chain", "onchain")) for l in layers}))
-                result["project_layer_missing_reason"] = None
-            else:
-                # Record exactly why this candidate has no project evidence, so
-                # a coverage gap is never indistinguishable from a weak score.
-                # A symbol CMC never listed resolves to "no_contract_mapping".
-                result["project_layer_missing_reason"] = project_layer_missing_reason(coin)
+            # A returned adapter object is not automatically project coverage:
+            # the confluence layer requires at least one non-zero project metric.
+            # Keep the coverage reason aligned with that exact evidence rule.
+            result["project_layer_missing_reason"] = project_layer_reason_for_layers(coin, layers)
             time.sleep(0.10)
 
         wallet_history = update_wallet_history(wallet_layers)
