@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import re
 import time
@@ -1912,7 +1913,11 @@ def project_layer_reason_for_layers(coin, layers):
             continue
         for field in fields:
             value = layer.get(field)
-            if value is not None and _safe_float(value) != 0:
+            if value is None:
+                continue
+            numeric = _safe_float(value)
+            # NaN and infinities are malformed provider values, not evidence.
+            if math.isfinite(numeric) and numeric != 0:
                 return None
 
     reason = project_layer_missing_reason(coin)
