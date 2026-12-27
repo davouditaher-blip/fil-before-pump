@@ -10,7 +10,7 @@ import wallet_paper_feedback
 
 
 class NetPaperReportingTests(unittest.TestCase):
-    def test_accounted_reports_prefer_net_return_and_legacy_falls_back(self):
+    def test_paper_report_keeps_legacy_fallback_but_wallet_feedback_is_accounted_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             state = root / "paper_trades.json"
@@ -33,8 +33,10 @@ class NetPaperReportingTests(unittest.TestCase):
             with patch.object(wallet_paper_feedback, "PAPER", state), patch.object(wallet_paper_feedback, "OUT", feedback_out):
                 wallet_paper_feedback.main()
             feedback = json.loads(feedback_out.read_text(encoding="utf-8"))
-            self.assertEqual(feedback["groups"][0]["avg_pnl_pct"], 0.5)
-            self.assertEqual(feedback["wallets"][0]["avg_pnl_pct"], 0.5)
+            self.assertEqual(feedback["accounted_feedback_trade_count"], 1)
+            self.assertEqual(feedback["excluded_unaccounted_trade_count"], 1)
+            self.assertEqual(feedback["groups"][0]["avg_net_pnl_pct"], -2.0)
+            self.assertEqual(feedback["wallets"][0]["avg_net_pnl_pct"], -2.0)
 
 
 if __name__ == "__main__":
