@@ -30,7 +30,7 @@ import wallet_history_validation as whv  # noqa: E402
 REPORT = HERE / "historical_depth_audit.json"
 SOURCE = HERE / "gmgn_wallet_history.json.gz"
 REGISTRY = HERE / "proven_wallet_registry.json"
-SOURCE_MD5 = "233694bf9eca0f54d77622bf2b5eda97"
+SOURCE_MD5 = "82f917de9afa1c96a793fba44f3fd222"
 DAY = 86_400
 
 #: MD5 of every dataset and registry the audit must leave untouched.
@@ -260,9 +260,9 @@ class TestCommittedReportIntegrity(unittest.TestCase):
 
     def test_the_report_measures_the_committed_archive(self):
         primary = self.report["sources"]["primary"]
-        self.assertEqual(primary["unique_wallets"], 4398)
-        self.assertEqual(primary["reconstructed_rows"], 354151)
-        self.assertEqual(primary["unique_assets"], 29021)
+        self.assertEqual(primary["unique_wallets"], 4622)
+        self.assertEqual(primary["reconstructed_rows"], 358388)
+        self.assertEqual(primary["unique_assets"], 29688)
 
     def test_depth_findings_are_internally_consistent(self):
         findings = self.report["findings"]
@@ -312,7 +312,7 @@ class TestCommittedReportIntegrity(unittest.TestCase):
         missing = self.report["missing_coverage"]
         self.assertGreater(missing["gap_in_days_for_widest_asset"], 0.0)
         # The gap is measured against the widest real asset, not against zero:
-        # 365 - 5.0628 = 359.9372 days of additional coverage.
+        # The exact gap is calculated from the measured widest asset below.
         widest = self.report["findings"]["widest_asset_span_days"]
         self.assertAlmostEqual(missing["required_for_365d_days"], 365.0 - widest, places=4)
         self.assertAlmostEqual(missing["required_for_180d_days"], 180.0 - widest, places=4)
