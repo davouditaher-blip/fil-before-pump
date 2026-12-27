@@ -118,3 +118,20 @@ def test_issue_comment_events_use_isolated_codex_gate_concurrency_groups():
     assert "chatgpt-codex-connector[bot]" in workflow
     assert "contains(github.event.comment.body, 'codex-review-receipt:v1')" in workflow
     assert "&& github.event.comment.id || 'pr-event' }}" in workflow
+
+def test_observed_history_schema_rejects_a_positive_history_gate():
+    artifact = valid_artifact()
+    artifact["provisional_discovery"]["required_asset_history_days"] = 90
+    errors = validate_reverse_discovery(artifact)
+    assert any("does not match its schema" in error for error in errors)
+
+
+def test_legacy_schema_requires_its_declared_ninety_day_threshold():
+    artifact = valid_artifact()
+    discovery = artifact["provisional_discovery"]
+    discovery["status"] = "PROVISIONAL_SHORT_HISTORY"
+    discovery["eligible_for_canonical_candidates"] = False
+    discovery["required_asset_history_days"] = 0
+    discovery["candidates"][0]["candidate_status"] = "PROVISIONAL_SHORT_HISTORY"
+    errors = validate_reverse_discovery(artifact)
+    assert any("does not match its schema" in error for error in errors)
