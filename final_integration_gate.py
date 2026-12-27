@@ -144,7 +144,7 @@ def validate_reverse_discovery(discovery):
         errors.append("historical discovery counts must be JSON integers")
         return errors
     if not math.isfinite(required_days) or required_days != minimum_days:
-        errors.append("historical discovery minimum duration does not match its schema")
+        errors.append("historical discovery minimum duration is invalid: does not match its schema")
     candidates = observed.get("candidates")
     if not isinstance(candidates, list):
         errors.append("historical discovery candidates is not a list")
