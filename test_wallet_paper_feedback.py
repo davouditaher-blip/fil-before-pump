@@ -53,6 +53,18 @@ class TestWalletPaperFeedback(unittest.TestCase):
         with self.assertRaises(ValueError):
             feedback.build_feedback({"mode": "PAPER_ONLY", "orders_enabled": True, "closed": []})
 
+
+    def test_missing_or_invalid_safety_flags_are_rejected(self):
+        for state in (
+            {"orders_enabled": False, "closed": []},
+            {"mode": "PAPER_ONLY", "closed": []},
+            {"mode": "LIVE", "orders_enabled": False, "closed": []},
+            {"mode": "PAPER_ONLY", "orders_enabled": 0, "closed": []},
+        ):
+            with self.subTest(state=state):
+                with self.assertRaises(ValueError):
+                    feedback.build_feedback(state)
+
     def test_invalid_closed_collection_is_rejected(self):
         with self.assertRaises(ValueError):
             feedback.build_feedback({"mode": "PAPER_ONLY", "orders_enabled": False, "closed": {}})
