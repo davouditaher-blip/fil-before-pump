@@ -395,12 +395,13 @@ def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str
             "ninety_day_coverage_present": bool(asset_buckets["at_least_90d"]),
             "widening_window_would_help": False,
             "widening_window_rationale": (
-                "No individual asset reaches the 90d, 180d or 365d coverage "
-                "buckets. The widest asset spans "
-                f"{round(max_asset_span, 2)} days; the whole archive spans "
-                f"{round(archive_span, 2)} days. The gap is per-asset observed "
-                "coverage, not a production eligibility requirement: current "
-                "discovery has no 90-day minimum."
+                f"{asset_buckets['at_least_90d']} assets reach 90d coverage, "
+                f"{asset_buckets['at_least_180d']} reach 180d, and "
+                f"{asset_buckets['at_least_365d']} reach 365d. The widest asset "
+                f"spans {round(max_asset_span, 2)} days; the whole archive spans "
+                f"{round(archive_span, 2)} days. These are coverage measurements, "
+                "not production eligibility requirements: current discovery has "
+                "no 90-day minimum."
             ),
         },
         "coverage_under_90d_comparison": {
@@ -459,14 +460,15 @@ def build_report(history: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[str
             ),
         },
         "missing_coverage": {
-            "required_for_90d_days": max(0.0, round(90 - max_asset_span, 4)),
+            "required_for_90d_days": max(0.0, round(gate_days - max_asset_span, 4)),
             "required_for_180d_days": max(0.0, round(180 - max_asset_span, 4)),
             "required_for_365d_days": max(0.0, round(365 - max_asset_span, 4)),
-            "gap_in_days_for_widest_asset": round(gate_days - max_asset_span, 4),
+            "gap_in_days_for_widest_asset": max(0.0, round(gate_days - max_asset_span, 4)),
             "what_is_missing": (
-                "Per-asset observed trade prices sampled across at least 90 days. "
-                "Concretely: many more months of historical wallet trade rows per "
-                "asset, not more wallets or more trades inside the current window."
+                f"{primary['unique_assets'] - asset_buckets['at_least_90d']} assets "
+                "remain below 90 days of observed coverage. More historical wallet "
+                "trade rows are needed for those assets; this coverage measurement "
+                "does not gate current discovery."
             ),
             "candidate_sources_capable_of_supplying_it": [
                 {
