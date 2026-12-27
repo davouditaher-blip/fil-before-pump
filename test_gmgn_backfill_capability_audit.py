@@ -349,9 +349,12 @@ class TestReportIsReadOnlyAndHonest(unittest.TestCase):
         self.assertFalse(self.report["orders_enabled"])
         self.assertEqual(self.report["mode"], "GMGN_BACKFILL_CAPABILITY_AUDIT_READ_ONLY")
 
-    def test_the_90_day_threshold_is_still_90(self):
+    def test_discovery_uses_observed_history_without_a_90_day_gate(self):
+        # The capability report is a historical snapshot of the earlier audit;
+        # the discovery engine now intentionally evaluates every asset with at
+        # least two valid observations. PROVEN wallet thresholds are unchanged.
         import reverse_historical_discovery as rhd
-        self.assertEqual(rhd.MIN_ASSET_HISTORY_DAYS, 90)
+        self.assertEqual(rhd.MIN_ASSET_HISTORY_DAYS, 0)
 
     def test_the_absence_of_gmgn_tests_is_recorded_not_glossed(self):
         maturity = self.report["codebase_maturity"]

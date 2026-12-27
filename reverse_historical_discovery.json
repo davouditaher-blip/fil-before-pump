@@ -7,7 +7,7 @@
     "dedup": "wallet_history_validation.dedupe per wallet; identical (ts,price) observations collapsed per asset",
     "event_identity": "(chain, asset_address, move_start_ts, confirmation_ts)",
     "event_time": "wallet_history_validation.event_ts (trade_timestamp, else timestamp)",
-    "independent_event_rule": "moves are segmented at confirmation: after a move is recorded, no new move may begin until after that confirmation, so a continuous rise yields one event no matter how many entries it contains",
+    "independent_event_rule": "after a +20% move is confirmed, no later event may start until an observed price returns to or below that move's starting price; the reset observation may become the next event's start, so a continuous upward leg is counted once rather than repeatedly",
     "min_asset_history_days": 90,
     "move_start": "the first observation of a segment",
     "move_threshold": 0.2,
@@ -22,7 +22,7 @@
       "generated_at"
     ],
     "note": "generated_at is the only wall-clock field. payload_sha256 covers every other field, so rebuilding from an unchanged archive reproduces it exactly.",
-    "payload_sha256": "5500ebdc8e91f9e9dbb80882286e9c35aebacce477f24d47c870e962858fdf6d"
+    "payload_sha256": "df4ecb03efac3a387eed38cedbdbd48f7e55501985e5419da2b735a222ae729e"
   },
   "diagnostics": {
     "asset_history_span_days": {
