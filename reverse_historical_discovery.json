@@ -1,5 +1,5 @@
 {
-  "candidate_count": 371,
+  "candidate_count": 412,
   "candidates": {
     "0x00000000dfe9a4e57631ce11d7854871756b0111": {
       "asset_identities": [
@@ -2324,13 +2324,15 @@
       "asset_identities": [
         "bsc:0x1ba42e5193dfa8b03d15dd1b86a3113bbbef8eeb",
         "bsc:0x21caef8a43163eea865baee23b9c2e327696a3bf",
+        "bsc:0x5b1910eaad6450e50f816082aa078c41f10c292f",
         "bsc:0xbe9d156892e55e7154bcd3cb0fea677f9d3103e1"
       ],
       "data_quality_flags": [],
-      "distinct_assets": 3,
+      "distinct_assets": 4,
       "event_ids": [
         "bsc|0x1ba42e5193dfa8b03d15dd1b86a3113bbbef8eeb|1792338426|1792609383",
         "bsc|0x21caef8a43163eea865baee23b9c2e327696a3bf|1790573993|1795119773",
+        "bsc|0x5b1910eaad6450e50f816082aa078c41f10c292f|1793899301|1796616324",
         "bsc|0xbe9d156892e55e7154bcd3cb0fea677f9d3103e1|1793899337|1797699344"
       ],
       "events": [
@@ -2381,6 +2383,29 @@
           "wallet": "0x3288c4d8c58a9325cc4ae4f388fd7eea47ab0d6e"
         },
         {
+          "asset_address": "0x5b1910eaad6450e50f816082aa078c41f10c292f",
+          "chain": "bsc",
+          "confirmation_price": 412.4106656963237,
+          "confirmation_ts": 1796616324,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 360.11649231566184,
+          "entry_ts": 1794191408,
+          "entry_usd": 107.9518800356577,
+          "event_id": "bsc|0x5b1910eaad6450e50f816082aa078c41f10c292f|1793899301|1796616324",
+          "event_ordinal": 1,
+          "exit_price": 378.3166800261599,
+          "exit_ts": 1794280051,
+          "exit_usd": 2221.5869964875023,
+          "lead_time_seconds": 2424916,
+          "move_start_price": 343.6190997046872,
+          "move_start_ts": 1793899301,
+          "price_change_pct": 20.0197,
+          "source": "gmgn",
+          "symbol": "TSLAB",
+          "wallet": "0x3288c4d8c58a9325cc4ae4f388fd7eea47ab0d6e"
+        },
+        {
           "asset_address": "0xbe9d156892e55e7154bcd3cb0fea677f9d3103e1",
           "chain": "bsc",
           "confirmation_price": 157.18831018807728,
@@ -2404,15 +2429,15 @@
           "wallet": "0x3288c4d8c58a9325cc4ae4f388fd7eea47ab0d6e"
         }
       ],
-      "events_using_trade_timestamp": 3,
-      "events_with_exit": 3,
+      "events_using_trade_timestamp": 4,
+      "events_with_exit": 4,
       "first_event_ts": 1792609383,
-      "independent_pre_pump_events": 3,
+      "independent_pre_pump_events": 4,
       "last_event_ts": 1797699344,
       "max_lead_time_seconds": 3632758,
-      "mean_entry_usd": 539.12,
-      "mean_lead_time_seconds": 2294301.7,
-      "median_lead_time_seconds": 3000398,
+      "mean_entry_usd": 431.32,
+      "mean_lead_time_seconds": 2326955.2,
+      "median_lead_time_seconds": 2712657.0,
       "min_lead_time_seconds": 249749,
       "proven_status": "NOT_IN_REGISTRY",
       "wallet": "0x3288c4d8c58a9325cc4ae4f388fd7eea47ab0d6e"
@@ -5900,6 +5925,55 @@
       "min_lead_time_seconds": 24,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "0x8b9ceae6e1d915e965904b7dac1b71c094e4393d"
+    },
+    "0x8f7732249607d3d9de7bb4f4072bed50fa8f93c6": {
+      "asset_identities": [
+        "eth:0xc1fe2e3876907969b8686288df91c2b42ae932ab"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "eth|0xc1fe2e3876907969b8686288df91c2b42ae932ab|1790661875|1798561799"
+      ],
+      "events": [
+        {
+          "asset_address": "0xc1fe2e3876907969b8686288df91c2b42ae932ab",
+          "chain": "eth",
+          "confirmation_price": 3.1879599782692852e-12,
+          "confirmation_ts": 1798561799,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 1.0462827326647731e-12,
+          "entry_ts": 1794771599,
+          "entry_usd": 90.092643795,
+          "event_id": "eth|0xc1fe2e3876907969b8686288df91c2b42ae932ab|1790661875|1798561799",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 3790200,
+          "move_start_price": 2.1053777808575147e-12,
+          "move_start_ts": 1790661875,
+          "price_change_pct": 51.4199,
+          "source": "gmgn",
+          "symbol": "CPNK",
+          "wallet": "0x8f7732249607d3d9de7bb4f4072bed50fa8f93c6"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1798561799,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1798561799,
+      "max_lead_time_seconds": 3790200,
+      "mean_entry_usd": 90.09,
+      "mean_lead_time_seconds": 3790200.0,
+      "median_lead_time_seconds": 3790200,
+      "min_lead_time_seconds": 3790200,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "0x8f7732249607d3d9de7bb4f4072bed50fa8f93c6"
     },
     "0x909cc1cb8a78e16261f35f7e2aad3d9f4805cdbd": {
       "asset_identities": [
@@ -9595,14 +9669,39 @@
     },
     "0xda8b777a40bab2de75bce6793b0cbb5e0482cec6": {
       "asset_identities": [
+        "bsc:0x5b1910eaad6450e50f816082aa078c41f10c292f",
         "bsc:0xbe9d156892e55e7154bcd3cb0fea677f9d3103e1"
       ],
       "data_quality_flags": [],
-      "distinct_assets": 1,
+      "distinct_assets": 2,
       "event_ids": [
+        "bsc|0x5b1910eaad6450e50f816082aa078c41f10c292f|1793899301|1796616324",
         "bsc|0xbe9d156892e55e7154bcd3cb0fea677f9d3103e1|1793899337|1797699344"
       ],
       "events": [
+        {
+          "asset_address": "0x5b1910eaad6450e50f816082aa078c41f10c292f",
+          "chain": "bsc",
+          "confirmation_price": 412.4106656963237,
+          "confirmation_ts": 1796616324,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 390.0899740498912,
+          "entry_ts": 1795788042,
+          "entry_usd": 280.55346112160873,
+          "event_id": "bsc|0x5b1910eaad6450e50f816082aa078c41f10c292f|1793899301|1796616324",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 828282,
+          "move_start_price": 343.6190997046872,
+          "move_start_ts": 1793899301,
+          "price_change_pct": 20.0197,
+          "source": "gmgn",
+          "symbol": "TSLAB",
+          "wallet": "0xda8b777a40bab2de75bce6793b0cbb5e0482cec6"
+        },
         {
           "asset_address": "0xbe9d156892e55e7154bcd3cb0fea677f9d3103e1",
           "chain": "bsc",
@@ -9627,16 +9726,16 @@
           "wallet": "0xda8b777a40bab2de75bce6793b0cbb5e0482cec6"
         }
       ],
-      "events_using_trade_timestamp": 1,
+      "events_using_trade_timestamp": 2,
       "events_with_exit": 1,
-      "first_event_ts": 1797699344,
-      "independent_pre_pump_events": 1,
+      "first_event_ts": 1796616324,
+      "independent_pre_pump_events": 2,
       "last_event_ts": 1797699344,
       "max_lead_time_seconds": 1977162,
-      "mean_entry_usd": 277.27,
-      "mean_lead_time_seconds": 1977162.0,
-      "median_lead_time_seconds": 1977162,
-      "min_lead_time_seconds": 1977162,
+      "mean_entry_usd": 278.91,
+      "mean_lead_time_seconds": 1402722.0,
+      "median_lead_time_seconds": 1402722.0,
+      "min_lead_time_seconds": 828282,
       "proven_status": "NOT_IN_REGISTRY",
       "wallet": "0xda8b777a40bab2de75bce6793b0cbb5e0482cec6"
     },
@@ -11027,6 +11126,55 @@
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "28xHW6VjgJPr7YiKuF9AVLPSyjXuwG4ze6aiUsrGVRz1"
     },
+    "2A2DzDfJTQdg5XQz2vcK8FmvHQyxEC8J79EiWP6DpzvS": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.28539998014947143,
+          "entry_ts": 1790720679,
+          "entry_usd": 51.7629920346,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 11702,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "2A2DzDfJTQdg5XQz2vcK8FmvHQyxEC8J79EiWP6DpzvS"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 11702,
+      "mean_entry_usd": 51.76,
+      "mean_lead_time_seconds": 11702.0,
+      "median_lead_time_seconds": 11702,
+      "min_lead_time_seconds": 11702,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "2A2DzDfJTQdg5XQz2vcK8FmvHQyxEC8J79EiWP6DpzvS"
+    },
     "2URFRo8PyvSQqDUtupJnks8RDuVzdVqAdniPoxuA9Dyp": {
       "asset_identities": [
         "sol:SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb"
@@ -11125,6 +11273,102 @@
       "proven_status": "PROVEN",
       "wallet": "2ecsMTKRzBSKgCfeCYP6PwUU2nadLdKdh1sUnrKPhYkT"
     },
+    "2h6WT2yEMhpdLQRRX5tm58bEt174sbNZq7tMqzVtm3PW": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.10838907179069052,
+          "entry_ts": 1792885346,
+          "entry_usd": 11.52375751998,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 288859,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "2h6WT2yEMhpdLQRRX5tm58bEt174sbNZq7tMqzVtm3PW"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1793174205,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 288859,
+      "mean_entry_usd": 11.52,
+      "mean_lead_time_seconds": 288859.0,
+      "median_lead_time_seconds": 288859,
+      "min_lead_time_seconds": 288859,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "2h6WT2yEMhpdLQRRX5tm58bEt174sbNZq7tMqzVtm3PW"
+    },
+    "2heRyE1BUHUsMbPmJXD8C7A9R9DZvf6xktPumoghyp2e": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.09698522144876306,
+          "entry_ts": 1792362806,
+          "entry_usd": 152.81703752427,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": 0.10013219586630803,
+          "exit_ts": 1792368708,
+          "exit_usd": 249.55635289854,
+          "lead_time_seconds": 811399,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "2heRyE1BUHUsMbPmJXD8C7A9R9DZvf6xktPumoghyp2e"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 1,
+      "first_event_ts": 1793174205,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 811399,
+      "mean_entry_usd": 152.82,
+      "mean_lead_time_seconds": 811399.0,
+      "median_lead_time_seconds": 811399,
+      "min_lead_time_seconds": 811399,
+      "proven_status": "NOT_IN_REGISTRY",
+      "wallet": "2heRyE1BUHUsMbPmJXD8C7A9R9DZvf6xktPumoghyp2e"
+    },
     "2iway1dPifCCmntDuTxbsQunwDoK1fcczXSMWpbsjzdn": {
       "asset_identities": [
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
@@ -11176,6 +11420,7 @@
     },
     "2ke4vRh79c6JavJwFiYbzQsVhJsLAXuaYeVcyUfpft5V": {
       "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
         "sol:SATqS9DYpLQsM2z51P4QCoqJRHa5wboV4qjJerJRUSH",
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
       ],
@@ -11183,8 +11428,9 @@
         "entry_timestamp_from_collector_scan_for_some_events",
         "no_recorded_exit_for_any_event"
       ],
-      "distinct_assets": 2,
+      "distinct_assets": 3,
       "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
         "sol|SATqS9DYpLQsM2z51P4QCoqJRHa5wboV4qjJerJRUSH|1790622419|1790711541",
         "sol|pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn|1792174537|1792622030"
       ],
@@ -11234,17 +11480,40 @@
           "source": "gmgn",
           "symbol": "PUMP",
           "wallet": "2ke4vRh79c6JavJwFiYbzQsVhJsLAXuaYeVcyUfpft5V"
+        },
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.09698522144876306,
+          "entry_ts": 1792362810,
+          "entry_usd": 152.81703752427,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 811395,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "2ke4vRh79c6JavJwFiYbzQsVhJsLAXuaYeVcyUfpft5V"
         }
       ],
-      "events_using_trade_timestamp": 1,
+      "events_using_trade_timestamp": 2,
       "events_with_exit": 0,
       "first_event_ts": 1790711541,
-      "independent_pre_pump_events": 2,
-      "last_event_ts": 1792622030,
-      "max_lead_time_seconds": 351616,
-      "mean_entry_usd": 165.26,
-      "mean_lead_time_seconds": 177865.0,
-      "median_lead_time_seconds": 177865.0,
+      "independent_pre_pump_events": 3,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 811395,
+      "mean_entry_usd": 161.11,
+      "mean_lead_time_seconds": 389041.7,
+      "median_lead_time_seconds": 351616,
       "min_lead_time_seconds": 4114,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "2ke4vRh79c6JavJwFiYbzQsVhJsLAXuaYeVcyUfpft5V"
@@ -11297,6 +11566,56 @@
       "min_lead_time_seconds": 2173791,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "2mQLof38JZXtMzpzukRk2aEhFhGDTqLbJZSpFRKZkXyb"
+    },
+    "2nHsHJpkXmHb43BqSjnQFMbUcU2kWEqFqoXsbe2zv2Wi": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "all_entry_timestamps_from_collector_scan",
+        "entry_timestamp_from_collector_scan_for_some_events"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": false,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.2811056512562837,
+          "entry_ts": 1790726813,
+          "entry_usd": 353.3486515286,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": 0.28092914613786485,
+          "exit_ts": 1790726857,
+          "exit_usd": 307.5357150488,
+          "lead_time_seconds": 5568,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "2nHsHJpkXmHb43BqSjnQFMbUcU2kWEqFqoXsbe2zv2Wi"
+        }
+      ],
+      "events_using_trade_timestamp": 0,
+      "events_with_exit": 1,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 5568,
+      "mean_entry_usd": 353.35,
+      "mean_lead_time_seconds": 5568.0,
+      "median_lead_time_seconds": 5568,
+      "min_lead_time_seconds": 5568,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "2nHsHJpkXmHb43BqSjnQFMbUcU2kWEqFqoXsbe2zv2Wi"
     },
     "2p2mgFLmzN82sShZeAaBGmj9zFpam4xu8g4g3wqx2ks6": {
       "asset_identities": [
@@ -11396,6 +11715,107 @@
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "2pUza9ic3zVni4EtKf9e6cys7Jwd6P974ac3szKiSZRU"
     },
+    "2tKm7u6aN7QZFzCP4koF2sEZ2Qu8oHctVAd9mtRkgMy1": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "all_entry_timestamps_from_collector_scan",
+        "entry_timestamp_from_collector_scan_for_some_events",
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": false,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.28103490874540504,
+          "entry_ts": 1790726800,
+          "entry_usd": 58.87662141368,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 5581,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "2tKm7u6aN7QZFzCP4koF2sEZ2Qu8oHctVAd9mtRkgMy1"
+        }
+      ],
+      "events_using_trade_timestamp": 0,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 5581,
+      "mean_entry_usd": 58.88,
+      "mean_lead_time_seconds": 5581.0,
+      "median_lead_time_seconds": 5581,
+      "min_lead_time_seconds": 5581,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "2tKm7u6aN7QZFzCP4koF2sEZ2Qu8oHctVAd9mtRkgMy1"
+    },
+    "2tjVygBdyhMKACnxMPpTjhqUynzrRUftUBhM5yv46KuL": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "all_entry_timestamps_from_collector_scan",
+        "entry_timestamp_from_collector_scan_for_some_events"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": false,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.2593696450102237,
+          "entry_ts": 1790564725,
+          "entry_usd": 128.81696813744,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": 0.2589928622414035,
+          "exit_ts": 1790564750,
+          "exit_usd": 94.78687532383,
+          "lead_time_seconds": 167656,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "2tjVygBdyhMKACnxMPpTjhqUynzrRUftUBhM5yv46KuL"
+        }
+      ],
+      "events_using_trade_timestamp": 0,
+      "events_with_exit": 1,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 167656,
+      "mean_entry_usd": 128.82,
+      "mean_lead_time_seconds": 167656.0,
+      "median_lead_time_seconds": 167656,
+      "min_lead_time_seconds": 167656,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "2tjVygBdyhMKACnxMPpTjhqUynzrRUftUBhM5yv46KuL"
+    },
     "2ur19LLGyHYKnyAxg745uvEa1JT1M1xP4HvyUQVCtQJq": {
       "asset_identities": [
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
@@ -11444,6 +11864,55 @@
       "min_lead_time_seconds": 370807,
       "proven_status": "NOT_IN_REGISTRY",
       "wallet": "2ur19LLGyHYKnyAxg745uvEa1JT1M1xP4HvyUQVCtQJq"
+    },
+    "2zBWFYhhi28vSbhPpSjJpQYaceTKxiCL2j6zLq8ockTn": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.28858872157981946,
+          "entry_ts": 1790728437,
+          "entry_usd": 242.24525682039,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 3944,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "2zBWFYhhi28vSbhPpSjJpQYaceTKxiCL2j6zLq8ockTn"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 3944,
+      "mean_entry_usd": 242.25,
+      "mean_lead_time_seconds": 3944.0,
+      "median_lead_time_seconds": 3944,
+      "min_lead_time_seconds": 3944,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "2zBWFYhhi28vSbhPpSjJpQYaceTKxiCL2j6zLq8ockTn"
     },
     "2zXpLvhzH3BTAoaNpDRQPUKZqPZiQdDqc29d8wdr4UNz": {
       "asset_identities": [
@@ -11692,6 +12161,55 @@
       "min_lead_time_seconds": 300672,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "3tnzEgqo6U19ocZbbc49vcGv3mGSoWNFAYjQQk5gF2qP"
+    },
+    "3tpEYZ4zKmztqrK3ZN45qVBa9mXpGCeo4XAhGJwPTyGv": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.28539997947516266,
+          "entry_ts": 1790720679,
+          "entry_usd": 47.07642462215,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 11702,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "3tpEYZ4zKmztqrK3ZN45qVBa9mXpGCeo4XAhGJwPTyGv"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 11702,
+      "mean_entry_usd": 47.08,
+      "mean_lead_time_seconds": 11702.0,
+      "median_lead_time_seconds": 11702,
+      "min_lead_time_seconds": 11702,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "3tpEYZ4zKmztqrK3ZN45qVBa9mXpGCeo4XAhGJwPTyGv"
     },
     "3uz65G8e463MA5FxcSu1rTUyWRtrRLRZYskKtEHHj7qn": {
       "asset_identities": [
@@ -12034,6 +12552,55 @@
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "4Nx72xL9vdN2Z1oZebrMieGuai98DyPVGqVjJwAsJz9R"
     },
+    "4Xxe9cqSRUfmLdDJsVxGKGmEHf32tPpnm98Q8FDoFHzw": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.28539997990889193,
+          "entry_ts": 1790720679,
+          "entry_usd": 46.2061204836,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 11702,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "4Xxe9cqSRUfmLdDJsVxGKGmEHf32tPpnm98Q8FDoFHzw"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 11702,
+      "mean_entry_usd": 46.21,
+      "mean_lead_time_seconds": 11702.0,
+      "median_lead_time_seconds": 11702,
+      "min_lead_time_seconds": 11702,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "4Xxe9cqSRUfmLdDJsVxGKGmEHf32tPpnm98Q8FDoFHzw"
+    },
     "4gJPbdZ6oxn6a7ZjToT8yJr5cVczchrMPy8KHwZVWm4T": {
       "asset_identities": [
         "sol:So11111111111111111111111111111111111111112",
@@ -12302,6 +12869,79 @@
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "4qivKqjeHZtM9SDpqJesZBo4TisbM1u9WqjdcHedUTfP"
     },
+    "4yopYyzTEkwYHf7LY9vZhYTKNCbh92tJRWmVYpT8JVwp": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.28903107016063867,
+          "entry_ts": 1790713601,
+          "entry_usd": 78.51121569681,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 18780,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "4yopYyzTEkwYHf7LY9vZhYTKNCbh92tJRWmVYpT8JVwp"
+        },
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.0970416573737464,
+          "entry_ts": 1792362821,
+          "entry_usd": 67.95820538325,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 811384,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "4yopYyzTEkwYHf7LY9vZhYTKNCbh92tJRWmVYpT8JVwp"
+        }
+      ],
+      "events_using_trade_timestamp": 2,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 2,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 811384,
+      "mean_entry_usd": 73.23,
+      "mean_lead_time_seconds": 415082.0,
+      "median_lead_time_seconds": 415082.0,
+      "min_lead_time_seconds": 18780,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "4yopYyzTEkwYHf7LY9vZhYTKNCbh92tJRWmVYpT8JVwp"
+    },
     "4zzD6ZLE7fH5JMeLrpXKjMc5fGxcWiu5Xuy7gFoFAX82": {
       "asset_identities": [
         "sol:So11111111111111111111111111111111111111112"
@@ -12402,16 +13042,42 @@
     },
     "55msLm128tQdXLXCXLxd756H9SaCo7wPpdetEioe7D8d": {
       "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
       ],
       "data_quality_flags": [
         "no_recorded_exit_for_any_event"
       ],
-      "distinct_assets": 1,
+      "distinct_assets": 2,
       "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
         "sol|pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn|1792174537|1792622030"
       ],
       "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.2896797099363235,
+          "entry_ts": 1790729851,
+          "entry_usd": 176.4774,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 2530,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "55msLm128tQdXLXCXLxd756H9SaCo7wPpdetEioe7D8d"
+        },
         {
           "asset_address": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
           "chain": "sol",
@@ -12434,20 +13100,92 @@
           "source": "gmgn",
           "symbol": "PUMP",
           "wallet": "55msLm128tQdXLXCXLxd756H9SaCo7wPpdetEioe7D8d"
+        },
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.10835732399120619,
+          "entry_ts": 1792885342,
+          "entry_usd": 252.9056682807,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 288863,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "55msLm128tQdXLXCXLxd756H9SaCo7wPpdetEioe7D8d"
+        }
+      ],
+      "events_using_trade_timestamp": 3,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 3,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 356311,
+      "mean_entry_usd": 211.78,
+      "mean_lead_time_seconds": 215901.3,
+      "median_lead_time_seconds": 288863,
+      "min_lead_time_seconds": 2530,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "55msLm128tQdXLXCXLxd756H9SaCo7wPpdetEioe7D8d"
+    },
+    "588LCPe9U1xorhYyeiDCpdfwXEPX8euNLvRC6Uc6CWqG": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.2886020462761068,
+          "entry_ts": 1790728437,
+          "entry_usd": 268.3457919332,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 3944,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "588LCPe9U1xorhYyeiDCpdfwXEPX8euNLvRC6Uc6CWqG"
         }
       ],
       "events_using_trade_timestamp": 1,
       "events_with_exit": 0,
-      "first_event_ts": 1792622030,
+      "first_event_ts": 1790732381,
       "independent_pre_pump_events": 1,
-      "last_event_ts": 1792622030,
-      "max_lead_time_seconds": 356311,
-      "mean_entry_usd": 205.96,
-      "mean_lead_time_seconds": 356311.0,
-      "median_lead_time_seconds": 356311,
-      "min_lead_time_seconds": 356311,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 3944,
+      "mean_entry_usd": 268.35,
+      "mean_lead_time_seconds": 3944.0,
+      "median_lead_time_seconds": 3944,
+      "min_lead_time_seconds": 3944,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
-      "wallet": "55msLm128tQdXLXCXLxd756H9SaCo7wPpdetEioe7D8d"
+      "wallet": "588LCPe9U1xorhYyeiDCpdfwXEPX8euNLvRC6Uc6CWqG"
     },
     "59p2dWq6g7TcBrqZ9MjggM2vt4VYSFcbMojBDB7sGsxi": {
       "asset_identities": [
@@ -12598,13 +13336,15 @@
     },
     "5KWE4mhhfe8yQyXEydDZoDFdz9VJhteHB36d9RfTrJEJ": {
       "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
       ],
       "data_quality_flags": [
         "no_recorded_exit_for_any_event"
       ],
-      "distinct_assets": 1,
+      "distinct_assets": 2,
       "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
         "sol|pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn|1790580433|1790689357"
       ],
       "events": [
@@ -12630,18 +13370,41 @@
           "source": "gmgn",
           "symbol": "PUMP",
           "wallet": "5KWE4mhhfe8yQyXEydDZoDFdz9VJhteHB36d9RfTrJEJ"
+        },
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.28348744471880855,
+          "entry_ts": 1790725739,
+          "entry_usd": 58.95945,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 6642,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "5KWE4mhhfe8yQyXEydDZoDFdz9VJhteHB36d9RfTrJEJ"
         }
       ],
-      "events_using_trade_timestamp": 1,
+      "events_using_trade_timestamp": 2,
       "events_with_exit": 0,
       "first_event_ts": 1790689357,
-      "independent_pre_pump_events": 1,
-      "last_event_ts": 1790689357,
+      "independent_pre_pump_events": 2,
+      "last_event_ts": 1790732381,
       "max_lead_time_seconds": 99391,
-      "mean_entry_usd": 23.2,
-      "mean_lead_time_seconds": 99391.0,
-      "median_lead_time_seconds": 99391,
-      "min_lead_time_seconds": 99391,
+      "mean_entry_usd": 41.08,
+      "mean_lead_time_seconds": 53016.5,
+      "median_lead_time_seconds": 53016.5,
+      "min_lead_time_seconds": 6642,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "5KWE4mhhfe8yQyXEydDZoDFdz9VJhteHB36d9RfTrJEJ"
     },
@@ -13796,6 +14559,57 @@
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "76SMf3JWw6VgYMVyRXhF1rnreotDpU3GYH2Gqm7LfRha"
     },
+    "76hWzLzsgH2HxE5YDoaitmjkfaTuqA4iE6EDQbuogV3N": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "all_entry_timestamps_from_collector_scan",
+        "entry_timestamp_from_collector_scan_for_some_events",
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": false,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.299212967311653,
+          "entry_ts": 1790714428,
+          "entry_usd": 39.2016794355,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 17953,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "76hWzLzsgH2HxE5YDoaitmjkfaTuqA4iE6EDQbuogV3N"
+        }
+      ],
+      "events_using_trade_timestamp": 0,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 17953,
+      "mean_entry_usd": 39.2,
+      "mean_lead_time_seconds": 17953.0,
+      "median_lead_time_seconds": 17953,
+      "min_lead_time_seconds": 17953,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "76hWzLzsgH2HxE5YDoaitmjkfaTuqA4iE6EDQbuogV3N"
+    },
     "79atgYVL68Tp8ydZQxYN5k9Y6J58peMRQBj9HEsgz1HM": {
       "asset_identities": [
         "sol:So11111111111111111111111111111111111111112"
@@ -14453,13 +15267,15 @@
     },
     "814xLErdgHd9zU42L75ZtGQo957vrTNDXhv4oJWFK26g": {
       "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
       ],
       "data_quality_flags": [
         "no_recorded_exit_for_any_event"
       ],
-      "distinct_assets": 1,
+      "distinct_assets": 2,
       "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
         "sol|pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn|1792174537|1792622030"
       ],
       "events": [
@@ -14485,17 +15301,40 @@
           "source": "gmgn",
           "symbol": "PUMP",
           "wallet": "814xLErdgHd9zU42L75ZtGQo957vrTNDXhv4oJWFK26g"
+        },
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.11579530266791509,
+          "entry_ts": 1792911011,
+          "entry_usd": 65.235691,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 263194,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "814xLErdgHd9zU42L75ZtGQo957vrTNDXhv4oJWFK26g"
         }
       ],
-      "events_using_trade_timestamp": 1,
+      "events_using_trade_timestamp": 2,
       "events_with_exit": 0,
       "first_event_ts": 1792622030,
-      "independent_pre_pump_events": 1,
-      "last_event_ts": 1792622030,
-      "max_lead_time_seconds": 227633,
-      "mean_entry_usd": 67.63,
-      "mean_lead_time_seconds": 227633.0,
-      "median_lead_time_seconds": 227633,
+      "independent_pre_pump_events": 2,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 263194,
+      "mean_entry_usd": 66.43,
+      "mean_lead_time_seconds": 245413.5,
+      "median_lead_time_seconds": 245413.5,
       "min_lead_time_seconds": 227633,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "814xLErdgHd9zU42L75ZtGQo957vrTNDXhv4oJWFK26g"
@@ -14747,6 +15586,104 @@
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "8N5hwg8DajX8nDS4MhQsHTuRy2qqSBj3s2ouz2fRHxAg"
     },
+    "8ULTo1cuiwo5dnB1S8MEZqPSmmFcMskEJemnqVLprEsA": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.2859471870083268,
+          "entry_ts": 1790720669,
+          "entry_usd": 235.79254626408,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 11712,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "8ULTo1cuiwo5dnB1S8MEZqPSmmFcMskEJemnqVLprEsA"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 11712,
+      "mean_entry_usd": 235.79,
+      "mean_lead_time_seconds": 11712.0,
+      "median_lead_time_seconds": 11712,
+      "min_lead_time_seconds": 11712,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "8ULTo1cuiwo5dnB1S8MEZqPSmmFcMskEJemnqVLprEsA"
+    },
+    "8ZVN9Puj6UMPESqFxkYs9PJk9Cf9m1FwZDMo1iAeA62R": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.2351888057491937,
+          "entry_ts": 1790670229,
+          "entry_usd": 238.78136037,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 62152,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "8ZVN9Puj6UMPESqFxkYs9PJk9Cf9m1FwZDMo1iAeA62R"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 62152,
+      "mean_entry_usd": 238.78,
+      "mean_lead_time_seconds": 62152.0,
+      "median_lead_time_seconds": 62152,
+      "min_lead_time_seconds": 62152,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "8ZVN9Puj6UMPESqFxkYs9PJk9Cf9m1FwZDMo1iAeA62R"
+    },
     "8gV31ab8mT4N4wKdu4rWNA6GgfZtuJtimtvVJrMaH13U": {
       "asset_identities": [
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
@@ -14795,6 +15732,55 @@
       "min_lead_time_seconds": 80075,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "8gV31ab8mT4N4wKdu4rWNA6GgfZtuJtimtvVJrMaH13U"
+    },
+    "8uNZBzA4uFexVRchZZgjEGMphHZzrfhZUy3kJKGv4qKE": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.28169171660752207,
+          "entry_ts": 1790726778,
+          "entry_usd": 117.7881373989,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 5603,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "8uNZBzA4uFexVRchZZgjEGMphHZzrfhZUy3kJKGv4qKE"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 5603,
+      "mean_entry_usd": 117.79,
+      "mean_lead_time_seconds": 5603.0,
+      "median_lead_time_seconds": 5603,
+      "min_lead_time_seconds": 5603,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "8uNZBzA4uFexVRchZZgjEGMphHZzrfhZUy3kJKGv4qKE"
     },
     "91Tot4afpSsuYQgMRsTms32REKCVZ4GPD35SKoK36Aso": {
       "asset_identities": [
@@ -15356,6 +16342,55 @@
       "min_lead_time_seconds": 108198,
       "proven_status": "NOT_IN_REGISTRY",
       "wallet": "9f5ywdCDA4QhSktBomozpHmZfSLqS6J9VqCrRehYWh1p"
+    },
+    "9kXD8iMVpTy44kqBBzMKHuQ66VFdkf21xZNJGYLkq4FV": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.1083573238892216,
+          "entry_ts": 1792885342,
+          "entry_usd": 69.90374370141,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 288863,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "9kXD8iMVpTy44kqBBzMKHuQ66VFdkf21xZNJGYLkq4FV"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1793174205,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 288863,
+      "mean_entry_usd": 69.9,
+      "mean_lead_time_seconds": 288863.0,
+      "median_lead_time_seconds": 288863,
+      "min_lead_time_seconds": 288863,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "9kXD8iMVpTy44kqBBzMKHuQ66VFdkf21xZNJGYLkq4FV"
     },
     "9m3hScyAztyrAc2wmRL38NHZ6mEUjWg8UE3zREJenGeV": {
       "asset_identities": [
@@ -16094,6 +17129,55 @@
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "ASwt7MpEz2HutWrxYkbhPTZErwhjnZ77qAwaEAio9wRz"
     },
+    "AWZ8UCnuWV9Zfn3keCCMsK9D5nR3fCxTpdA9DRbRk6wF": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.283482038569836,
+          "entry_ts": 1790725739,
+          "entry_usd": 117.9189,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 6642,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "AWZ8UCnuWV9Zfn3keCCMsK9D5nR3fCxTpdA9DRbRk6wF"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 6642,
+      "mean_entry_usd": 117.92,
+      "mean_lead_time_seconds": 6642.0,
+      "median_lead_time_seconds": 6642,
+      "min_lead_time_seconds": 6642,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "AWZ8UCnuWV9Zfn3keCCMsK9D5nR3fCxTpdA9DRbRk6wF"
+    },
     "AYHoGxsLVQaJobtGGxa8sRYQtfnj79t8eB6XdLRr6CFG": {
       "asset_identities": [
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
@@ -16166,6 +17250,55 @@
       "min_lead_time_seconds": 662,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "AYHoGxsLVQaJobtGGxa8sRYQtfnj79t8eB6XdLRr6CFG"
+    },
+    "AZwzptgj3CeFZQX9yMA7jE5Mg16xAgv74md76nKqKcuU": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1796372695|1797692476"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.06782859141968187,
+          "confirmation_ts": 1797692476,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.050226813307699555,
+          "entry_ts": 1796599114,
+          "entry_usd": 60.9279,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1796372695|1797692476",
+          "event_ordinal": 4,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 1093362,
+          "move_start_price": 0.05073337099979486,
+          "move_start_ts": 1796372695,
+          "price_change_pct": 33.6962,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "AZwzptgj3CeFZQX9yMA7jE5Mg16xAgv74md76nKqKcuU"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1797692476,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1797692476,
+      "max_lead_time_seconds": 1093362,
+      "mean_entry_usd": 60.93,
+      "mean_lead_time_seconds": 1093362.0,
+      "median_lead_time_seconds": 1093362,
+      "min_lead_time_seconds": 1093362,
+      "proven_status": "NOT_IN_REGISTRY",
+      "wallet": "AZwzptgj3CeFZQX9yMA7jE5Mg16xAgv74md76nKqKcuU"
     },
     "AaiKKSGCKGqPT6jpNpiwQp6gP9rVdEzdPvqtdnZkzKoR": {
       "asset_identities": [
@@ -16265,6 +17398,104 @@
       "proven_status": "NOT_IN_REGISTRY",
       "wallet": "AbFFco3cFrGp7BNcbmNpHYacjrBTPqKUPoRkwz59WYfW"
     },
+    "Aemby6yXpjA8CzFoq7cDbgPah5iuTgdnmLt8rFHBTUi8": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.2886144277876824,
+          "entry_ts": 1790728437,
+          "entry_usd": 206.08995779445,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 3944,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "Aemby6yXpjA8CzFoq7cDbgPah5iuTgdnmLt8rFHBTUi8"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 3944,
+      "mean_entry_usd": 206.09,
+      "mean_lead_time_seconds": 3944.0,
+      "median_lead_time_seconds": 3944,
+      "min_lead_time_seconds": 3944,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "Aemby6yXpjA8CzFoq7cDbgPah5iuTgdnmLt8rFHBTUi8"
+    },
+    "Afkyy3cS3JZMzqtQEggCiCcjBGbN5pvn4h9TUUzCtQSb": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.09701343943586238,
+          "entry_ts": 1792362818,
+          "entry_usd": 101.90766657132,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 811387,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "Afkyy3cS3JZMzqtQEggCiCcjBGbN5pvn4h9TUUzCtQSb"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1793174205,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 811387,
+      "mean_entry_usd": 101.91,
+      "mean_lead_time_seconds": 811387.0,
+      "median_lead_time_seconds": 811387,
+      "min_lead_time_seconds": 811387,
+      "proven_status": "NOT_IN_REGISTRY",
+      "wallet": "Afkyy3cS3JZMzqtQEggCiCcjBGbN5pvn4h9TUUzCtQSb"
+    },
     "AggdaT4FAQfnyAW2k6UL6k5B6GoATqbYZu8mYH6KEfgT": {
       "asset_identities": [
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
@@ -16358,6 +17589,56 @@
       "min_lead_time_seconds": 2034025,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "AgiGpUAF25B7NL9u8byDcptPcYWi4eFU4kjtcRtaMmdQ"
+    },
+    "AhdtDQrMdDiaNvyLHhJNmhjeNcZQZB8ye7KMbK6QcyFg": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "all_entry_timestamps_from_collector_scan",
+        "entry_timestamp_from_collector_scan_for_some_events"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": false,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.28101789509615116,
+          "entry_ts": 1790726821,
+          "entry_usd": 177.85116729034,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": 0.28102682727853684,
+          "exit_ts": 1790726824,
+          "exit_usd": 182.85618045816,
+          "lead_time_seconds": 5560,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "AhdtDQrMdDiaNvyLHhJNmhjeNcZQZB8ye7KMbK6QcyFg"
+        }
+      ],
+      "events_using_trade_timestamp": 0,
+      "events_with_exit": 1,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 5560,
+      "mean_entry_usd": 177.85,
+      "mean_lead_time_seconds": 5560.0,
+      "median_lead_time_seconds": 5560,
+      "min_lead_time_seconds": 5560,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "AhdtDQrMdDiaNvyLHhJNmhjeNcZQZB8ye7KMbK6QcyFg"
     },
     "AiR333XX5XzuaEGn9W88mfC3pvJBobz9DALpUJEoxH8r": {
       "asset_identities": [
@@ -16554,6 +17835,55 @@
       "min_lead_time_seconds": 172545,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "AzWnNS9isJR9HZ6WAEAUwqVMu5SAwHsPNmrmEVCroyMS"
+    },
+    "B1zkhdN6aU1aQAHqktevuWBXU7RhnJgmwFDyhCtgNPX5": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.10835732400996285,
+          "entry_ts": 1792885342,
+          "entry_usd": 103.08362631084,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 288863,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "B1zkhdN6aU1aQAHqktevuWBXU7RhnJgmwFDyhCtgNPX5"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1793174205,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 288863,
+      "mean_entry_usd": 103.08,
+      "mean_lead_time_seconds": 288863.0,
+      "median_lead_time_seconds": 288863,
+      "min_lead_time_seconds": 288863,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "B1zkhdN6aU1aQAHqktevuWBXU7RhnJgmwFDyhCtgNPX5"
     },
     "B7o1CskeweEiJY34GhQXvc79TsywVHzoBebrUx2WhE17": {
       "asset_identities": [
@@ -16869,6 +18199,55 @@
       "min_lead_time_seconds": 2607905,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "BCagckXeMChUKrHEd6fKFA1uiWDtcmCXMsqaheLiUPJd"
+    },
+    "BF6GFz4xJHXzvPXMzawRQ9DK1CgXhnXNeqiC9jTnfPKx": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.2547002973861384,
+          "entry_ts": 1790622344,
+          "entry_usd": 117.93334625792,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 110037,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "BF6GFz4xJHXzvPXMzawRQ9DK1CgXhnXNeqiC9jTnfPKx"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 110037,
+      "mean_entry_usd": 117.93,
+      "mean_lead_time_seconds": 110037.0,
+      "median_lead_time_seconds": 110037,
+      "min_lead_time_seconds": 110037,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "BF6GFz4xJHXzvPXMzawRQ9DK1CgXhnXNeqiC9jTnfPKx"
     },
     "BGxPqwZUo3bXA1tc7C6XwqDm3z1KyhfergyYSsb6je6q": {
       "asset_identities": [
@@ -17849,6 +19228,55 @@
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "CvRhs2dG5WakRPmAAEzU7q5dExJQabUBqhivsRvKe2Cz"
     },
+    "Cvnk6o8QEBceac3ARf5Wdjj6n9RDuZ1bCDx7gRC4hHWt": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.2885764847742843,
+          "entry_ts": 1790728437,
+          "entry_usd": 226.67019321374,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 3944,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "Cvnk6o8QEBceac3ARf5Wdjj6n9RDuZ1bCDx7gRC4hHWt"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 3944,
+      "mean_entry_usd": 226.67,
+      "mean_lead_time_seconds": 3944.0,
+      "median_lead_time_seconds": 3944,
+      "min_lead_time_seconds": 3944,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "Cvnk6o8QEBceac3ARf5Wdjj6n9RDuZ1bCDx7gRC4hHWt"
+    },
     "CxWRfadzmKT3vQtX76UXcHVqTd2GrMWuMMNi2jHAVrz4": {
       "asset_identities": [
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
@@ -17897,6 +19325,55 @@
       "min_lead_time_seconds": 80075,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "CxWRfadzmKT3vQtX76UXcHVqTd2GrMWuMMNi2jHAVrz4"
+    },
+    "CyehxLtyh7RNcLLKHbLLvsR1ap3hAJ5Lvei1GH3Wm6Li": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.2884073093007574,
+          "entry_ts": 1790728422,
+          "entry_usd": 235.7982,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 3959,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "CyehxLtyh7RNcLLKHbLLvsR1ap3hAJ5Lvei1GH3Wm6Li"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 3959,
+      "mean_entry_usd": 235.8,
+      "mean_lead_time_seconds": 3959.0,
+      "median_lead_time_seconds": 3959,
+      "min_lead_time_seconds": 3959,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "CyehxLtyh7RNcLLKHbLLvsR1ap3hAJ5Lvei1GH3Wm6Li"
     },
     "D1ft36iYtPpF3GdR7V1fLsyw2QzuRKRe7r2zZWSVMUuF": {
       "asset_identities": [
@@ -18264,6 +19741,56 @@
       "proven_status": "NOT_IN_REGISTRY",
       "wallet": "DGmvFZzEWnYsbC1kANKg8xfJrGFxq3qEE4wV6Q6jsKT2"
     },
+    "DHv5f18TC5YzWwj6CArjrwGYhnQxu43cRtvHwr7H5XA8": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "all_entry_timestamps_from_collector_scan",
+        "entry_timestamp_from_collector_scan_for_some_events"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": false,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.28099988540199716,
+          "entry_ts": 1790726829,
+          "entry_usd": 237.86331237312,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": 0.30992808975942393,
+          "exit_ts": 1790732368,
+          "exit_usd": 401.03913004186,
+          "lead_time_seconds": 5552,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "DHv5f18TC5YzWwj6CArjrwGYhnQxu43cRtvHwr7H5XA8"
+        }
+      ],
+      "events_using_trade_timestamp": 0,
+      "events_with_exit": 1,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 5552,
+      "mean_entry_usd": 237.86,
+      "mean_lead_time_seconds": 5552.0,
+      "median_lead_time_seconds": 5552,
+      "min_lead_time_seconds": 5552,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "DHv5f18TC5YzWwj6CArjrwGYhnQxu43cRtvHwr7H5XA8"
+    },
     "DMTgGj5uxHpQUmL1UgcDHt1jum1NsuoV9uGUbnCjfX2D": {
       "asset_identities": [
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
@@ -18485,14 +20012,16 @@
     },
     "DULT2qC5mH15gxTKbrFgxEVHrNeKbkAkNYoq4gU5knL8": {
       "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
       ],
       "data_quality_flags": [
         "all_entry_timestamps_from_collector_scan",
         "entry_timestamp_from_collector_scan_for_some_events"
       ],
-      "distinct_assets": 1,
+      "distinct_assets": 2,
       "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
         "sol|pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn|1790580433|1790689357"
       ],
       "events": [
@@ -18518,33 +20047,128 @@
           "source": "gmgn",
           "symbol": "PUMP",
           "wallet": "DULT2qC5mH15gxTKbrFgxEVHrNeKbkAkNYoq4gU5knL8"
+        },
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": false,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.28106508959706533,
+          "entry_ts": 1790726828,
+          "entry_usd": 177.881015364,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": 0.28101792872561826,
+          "exit_ts": 1790726829,
+          "exit_usd": 189.26505419264,
+          "lead_time_seconds": 5553,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "DULT2qC5mH15gxTKbrFgxEVHrNeKbkAkNYoq4gU5knL8"
         }
       ],
       "events_using_trade_timestamp": 0,
-      "events_with_exit": 1,
+      "events_with_exit": 2,
       "first_event_ts": 1790689357,
-      "independent_pre_pump_events": 1,
-      "last_event_ts": 1790689357,
-      "max_lead_time_seconds": 15,
-      "mean_entry_usd": 242.21,
-      "mean_lead_time_seconds": 15.0,
-      "median_lead_time_seconds": 15,
+      "independent_pre_pump_events": 2,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 5553,
+      "mean_entry_usd": 210.05,
+      "mean_lead_time_seconds": 2784.0,
+      "median_lead_time_seconds": 2784.0,
       "min_lead_time_seconds": 15,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "DULT2qC5mH15gxTKbrFgxEVHrNeKbkAkNYoq4gU5knL8"
     },
-    "DbEuGsfCAxcJP2DxTcLPs83eHGA6VfpZFNTF2gZMN6q9": {
+    "DZAa55HwXgv5hStwaTEJGXZz1DhHejvpb7Yr762urXam": {
       "asset_identities": [
-        "sol:So11111111111111111111111111111111111111112"
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
       ],
       "data_quality_flags": [
         "no_recorded_exit_for_any_event"
       ],
       "distinct_assets": 1,
       "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.10838907191225641,
+          "entry_ts": 1792885346,
+          "entry_usd": 10.8159929181,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 288859,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "DZAa55HwXgv5hStwaTEJGXZz1DhHejvpb7Yr762urXam"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1793174205,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 288859,
+      "mean_entry_usd": 10.82,
+      "mean_lead_time_seconds": 288859.0,
+      "median_lead_time_seconds": 288859,
+      "min_lead_time_seconds": 288859,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "DZAa55HwXgv5hStwaTEJGXZz1DhHejvpb7Yr762urXam"
+    },
+    "DbEuGsfCAxcJP2DxTcLPs83eHGA6VfpZFNTF2gZMN6q9": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+        "sol:So11111111111111111111111111111111111111112"
+      ],
+      "data_quality_flags": [],
+      "distinct_assets": 2,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
         "sol|So11111111111111111111111111111111111111112|1795236861|1795992330"
       ],
       "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.12230079804118071,
+          "entry_ts": 1792930383,
+          "entry_usd": 10.102,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": 0.12047933095987634,
+          "exit_ts": 1792930418,
+          "exit_usd": 11.014630851,
+          "lead_time_seconds": 243822,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "DbEuGsfCAxcJP2DxTcLPs83eHGA6VfpZFNTF2gZMN6q9"
+        },
         {
           "asset_address": "So11111111111111111111111111111111111111112",
           "chain": "sol",
@@ -18569,18 +20193,67 @@
           "wallet": "DbEuGsfCAxcJP2DxTcLPs83eHGA6VfpZFNTF2gZMN6q9"
         }
       ],
-      "events_using_trade_timestamp": 1,
-      "events_with_exit": 0,
-      "first_event_ts": 1795992330,
-      "independent_pre_pump_events": 1,
+      "events_using_trade_timestamp": 2,
+      "events_with_exit": 1,
+      "first_event_ts": 1793174205,
+      "independent_pre_pump_events": 2,
       "last_event_ts": 1795992330,
-      "max_lead_time_seconds": 172588,
-      "mean_entry_usd": 2.05,
-      "mean_lead_time_seconds": 172588.0,
-      "median_lead_time_seconds": 172588,
+      "max_lead_time_seconds": 243822,
+      "mean_entry_usd": 6.08,
+      "mean_lead_time_seconds": 208205.0,
+      "median_lead_time_seconds": 208205.0,
       "min_lead_time_seconds": 172588,
       "proven_status": "NOT_IN_REGISTRY",
       "wallet": "DbEuGsfCAxcJP2DxTcLPs83eHGA6VfpZFNTF2gZMN6q9"
+    },
+    "DcV3sqs8MdhHJukQyRgFQRj86nRmjMwdPttXYr7LUFwo": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.11566849305707204,
+          "entry_ts": 1792910993,
+          "entry_usd": 10.02947781105,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 263212,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "DcV3sqs8MdhHJukQyRgFQRj86nRmjMwdPttXYr7LUFwo"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1793174205,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 263212,
+      "mean_entry_usd": 10.03,
+      "mean_lead_time_seconds": 263212.0,
+      "median_lead_time_seconds": 263212,
+      "min_lead_time_seconds": 263212,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "DcV3sqs8MdhHJukQyRgFQRj86nRmjMwdPttXYr7LUFwo"
     },
     "DfyGFRfPGtrcyizaYur3Fqzr61zgq8muX1ztXPCuBx5d": {
       "asset_identities": [
@@ -18949,6 +20622,55 @@
       "proven_status": "NOT_IN_REGISTRY",
       "wallet": "EWEzGSzzkUCmR6T8tQ1DRBJhggLfKWkQyF5DUPtc3ref"
     },
+    "Eh3q5AXnopCFULMLGv6QeVqpZhRvPgkWHBMKqNGQvQTX": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.25250954424922273,
+          "entry_ts": 1790600130,
+          "entry_usd": 118.80335300112,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 132251,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "Eh3q5AXnopCFULMLGv6QeVqpZhRvPgkWHBMKqNGQvQTX"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 132251,
+      "mean_entry_usd": 118.8,
+      "mean_lead_time_seconds": 132251.0,
+      "median_lead_time_seconds": 132251,
+      "min_lead_time_seconds": 132251,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "Eh3q5AXnopCFULMLGv6QeVqpZhRvPgkWHBMKqNGQvQTX"
+    },
     "EmwePnXBPuTLoW2rBQYPimvr74Z6Eqne1dbikRWE4HTr": {
       "asset_identities": [
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
@@ -19098,16 +20820,41 @@
     },
     "Eu1KU118rGQEAMnV5uXojfdx6nhozSgNr4Fhxi2suxHB": {
       "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
         "sol:SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb"
       ],
       "data_quality_flags": [
         "no_recorded_exit_for_any_event"
       ],
-      "distinct_assets": 1,
+      "distinct_assets": 2,
       "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
         "sol|SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb|1795200988|1797844764"
       ],
       "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.2383412027416528,
+          "entry_ts": 1790686610,
+          "entry_usd": 12.1713585,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 45771,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "Eu1KU118rGQEAMnV5uXojfdx6nhozSgNr4Fhxi2suxHB"
+        },
         {
           "asset_address": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
           "chain": "sol",
@@ -19132,16 +20879,16 @@
           "wallet": "Eu1KU118rGQEAMnV5uXojfdx6nhozSgNr4Fhxi2suxHB"
         }
       ],
-      "events_using_trade_timestamp": 1,
+      "events_using_trade_timestamp": 2,
       "events_with_exit": 0,
-      "first_event_ts": 1797844764,
-      "independent_pre_pump_events": 1,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 2,
       "last_event_ts": 1797844764,
       "max_lead_time_seconds": 2209680,
-      "mean_entry_usd": 129.45,
-      "mean_lead_time_seconds": 2209680.0,
-      "median_lead_time_seconds": 2209680,
-      "min_lead_time_seconds": 2209680,
+      "mean_entry_usd": 70.81,
+      "mean_lead_time_seconds": 1127725.5,
+      "median_lead_time_seconds": 1127725.5,
+      "min_lead_time_seconds": 45771,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "Eu1KU118rGQEAMnV5uXojfdx6nhozSgNr4Fhxi2suxHB"
     },
@@ -19392,6 +21139,55 @@
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "FAicXNV5FVqtfbpn4Zccs71XcfGeyxBSGbqLDyDJZjke"
     },
+    "FEQQYZdDm5No9GPQk43gwjwsmUD6XjMHAHZE6TEerAqt": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.2853999797972153,
+          "entry_ts": 1790720679,
+          "entry_usd": 48.2844021352,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 11702,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "FEQQYZdDm5No9GPQk43gwjwsmUD6XjMHAHZE6TEerAqt"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 11702,
+      "mean_entry_usd": 48.28,
+      "mean_lead_time_seconds": 11702.0,
+      "median_lead_time_seconds": 11702,
+      "min_lead_time_seconds": 11702,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "FEQQYZdDm5No9GPQk43gwjwsmUD6XjMHAHZE6TEerAqt"
+    },
     "FKfQ2CDzZn24b5zziNh5fGja5Kd4z7DvaBmDnBjbapMc": {
       "asset_identities": [
         "sol:So11111111111111111111111111111111111111112"
@@ -19489,6 +21285,104 @@
       "min_lead_time_seconds": 71399,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "FNhJCt9smgDVABeYGzAX6FrjuJxpauVG1mKRMa6P4AXm"
+    },
+    "Fi6WXMy3stNqrq31AoRdLAadRioieSpQbkqYDYhVw1d5": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.2889825709452506,
+          "entry_ts": 1790713582,
+          "entry_usd": 117.747062532,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 18799,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "Fi6WXMy3stNqrq31AoRdLAadRioieSpQbkqYDYhVw1d5"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 18799,
+      "mean_entry_usd": 117.75,
+      "mean_lead_time_seconds": 18799.0,
+      "median_lead_time_seconds": 18799,
+      "min_lead_time_seconds": 18799,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "Fi6WXMy3stNqrq31AoRdLAadRioieSpQbkqYDYhVw1d5"
+    },
+    "FkEF6jeYg8jZLuXkV9yhRXrYrnMYkm1yqXbCg41WNNhf": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.13589960224551173,
+          "entry_ts": 1792955367,
+          "entry_usd": 101.2114,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 218838,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "FkEF6jeYg8jZLuXkV9yhRXrYrnMYkm1yqXbCg41WNNhf"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1793174205,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 218838,
+      "mean_entry_usd": 101.21,
+      "mean_lead_time_seconds": 218838.0,
+      "median_lead_time_seconds": 218838,
+      "min_lead_time_seconds": 218838,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "FkEF6jeYg8jZLuXkV9yhRXrYrnMYkm1yqXbCg41WNNhf"
     },
     "FqJMNzzY1DHz2F1Pt6F7VqCxBWdu8cK2TbfTrYT9zQbT": {
       "asset_identities": [
@@ -19735,6 +21629,102 @@
       "proven_status": "NOT_IN_REGISTRY",
       "wallet": "G86M5wToAuiBSi6NDyTKChwk4Fc7N4SVtR2ZYeVv1BsA"
     },
+    "GBVsL5tN57nGxxN1nu93BAd6znWEr5ebjWxLjUsDNL4Z": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.12231250429406051,
+          "entry_ts": 1792930417,
+          "entry_usd": 80.8,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": 0.12237157542379058,
+          "exit_ts": 1792930426,
+          "exit_usd": 80.839022562,
+          "lead_time_seconds": 243788,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "GBVsL5tN57nGxxN1nu93BAd6znWEr5ebjWxLjUsDNL4Z"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 1,
+      "first_event_ts": 1793174205,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 243788,
+      "mean_entry_usd": 80.8,
+      "mean_lead_time_seconds": 243788.0,
+      "median_lead_time_seconds": 243788,
+      "min_lead_time_seconds": 243788,
+      "proven_status": "NOT_IN_REGISTRY",
+      "wallet": "GBVsL5tN57nGxxN1nu93BAd6znWEr5ebjWxLjUsDNL4Z"
+    },
+    "GHJFdDSYx1kGg7nLTDZ7B468SqHsqySZwHRSxs4DgEVk": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.23886705259075597,
+          "entry_ts": 1790686612,
+          "entry_usd": 41.86573026285,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 45769,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "GHJFdDSYx1kGg7nLTDZ7B468SqHsqySZwHRSxs4DgEVk"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 45769,
+      "mean_entry_usd": 41.87,
+      "mean_lead_time_seconds": 45769.0,
+      "median_lead_time_seconds": 45769,
+      "min_lead_time_seconds": 45769,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "GHJFdDSYx1kGg7nLTDZ7B468SqHsqySZwHRSxs4DgEVk"
+    },
     "GHWbFy5SN8K3dqoSw1NCMPxwD75GLKxbcSt3D5HiZn8p": {
       "asset_identities": [
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
@@ -19880,6 +21870,55 @@
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "GLjnQ8VT9yFHs78N5CZWGGn22a3pm4XHih5WxUpozYnq"
     },
+    "GNinezGzFFbrJAgWQrvUsanoUcHdhgk3Jap3g2iBkRG5": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.2853999796081836,
+          "entry_ts": 1790720679,
+          "entry_usd": 42.49718687445,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 11702,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "GNinezGzFFbrJAgWQrvUsanoUcHdhgk3Jap3g2iBkRG5"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 11702,
+      "mean_entry_usd": 42.5,
+      "mean_lead_time_seconds": 11702.0,
+      "median_lead_time_seconds": 11702,
+      "min_lead_time_seconds": 11702,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "GNinezGzFFbrJAgWQrvUsanoUcHdhgk3Jap3g2iBkRG5"
+    },
     "GNrmKZCxYyNiSUsjduwwPJzhed3LATjciiKVuSGrsHEC": {
       "asset_identities": [
         "sol:SATqS9DYpLQsM2z51P4QCoqJRHa5wboV4qjJerJRUSH"
@@ -20024,6 +22063,55 @@
       "min_lead_time_seconds": 28728,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "GWv65JohnkJgHVbqdjn4Z2BhFmBuwCTyTuUwWsspHBZ4"
+    },
+    "GZ1yiJKTq8Mc6RiY2WQrzph8wJcizSLGgyhr4RSgnuUo": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.12221586213227202,
+          "entry_ts": 1792930389,
+          "entry_usd": 50.40857581898,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 243816,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "GZ1yiJKTq8Mc6RiY2WQrzph8wJcizSLGgyhr4RSgnuUo"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1793174205,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 243816,
+      "mean_entry_usd": 50.41,
+      "mean_lead_time_seconds": 243816.0,
+      "median_lead_time_seconds": 243816,
+      "min_lead_time_seconds": 243816,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "GZ1yiJKTq8Mc6RiY2WQrzph8wJcizSLGgyhr4RSgnuUo"
     },
     "GZC75fHrVnQnJ8nFHhtxZPUCp1fqhcdYgtgUTJ97tAZr": {
       "asset_identities": [
@@ -20715,13 +22803,15 @@
     },
     "HV56TXHsEzNd1bpia84zGkrhvSVuBayG5vh9KjneoYMf": {
       "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
       ],
       "data_quality_flags": [
         "no_recorded_exit_for_any_event"
       ],
-      "distinct_assets": 1,
+      "distinct_assets": 2,
       "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
         "sol|pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn|1792174537|1792622030"
       ],
       "events": [
@@ -20747,18 +22837,41 @@
           "source": "gmgn",
           "symbol": "PUMP",
           "wallet": "HV56TXHsEzNd1bpia84zGkrhvSVuBayG5vh9KjneoYMf"
+        },
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.12408338190929658,
+          "entry_ts": 1792930403,
+          "entry_usd": 60.612,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 243802,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "HV56TXHsEzNd1bpia84zGkrhvSVuBayG5vh9KjneoYMf"
         }
       ],
-      "events_using_trade_timestamp": 1,
+      "events_using_trade_timestamp": 2,
       "events_with_exit": 0,
       "first_event_ts": 1792622030,
-      "independent_pre_pump_events": 1,
-      "last_event_ts": 1792622030,
+      "independent_pre_pump_events": 2,
+      "last_event_ts": 1793174205,
       "max_lead_time_seconds": 385227,
-      "mean_entry_usd": 62.72,
-      "mean_lead_time_seconds": 385227.0,
-      "median_lead_time_seconds": 385227,
-      "min_lead_time_seconds": 385227,
+      "mean_entry_usd": 61.67,
+      "mean_lead_time_seconds": 314514.5,
+      "median_lead_time_seconds": 314514.5,
+      "min_lead_time_seconds": 243802,
       "proven_status": "NOT_IN_REGISTRY",
       "wallet": "HV56TXHsEzNd1bpia84zGkrhvSVuBayG5vh9KjneoYMf"
     },
@@ -20860,6 +22973,57 @@
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "He5TP6oZo6ZZsXvS1R9NJJJ8BUAZ2Zc6rLsab4yiPkVR"
     },
+    "HmytQ4aW9v7hxar9NLqBPfuLU3cP7NypzR51XWpschjn": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "all_entry_timestamps_from_collector_scan",
+        "entry_timestamp_from_collector_scan_for_some_events",
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": false,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.28102346515258686,
+          "entry_ts": 1790726809,
+          "entry_usd": 134.19405255772,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 5572,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "HmytQ4aW9v7hxar9NLqBPfuLU3cP7NypzR51XWpschjn"
+        }
+      ],
+      "events_using_trade_timestamp": 0,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1790732381,
+      "max_lead_time_seconds": 5572,
+      "mean_entry_usd": 134.19,
+      "mean_lead_time_seconds": 5572.0,
+      "median_lead_time_seconds": 5572,
+      "min_lead_time_seconds": 5572,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "HmytQ4aW9v7hxar9NLqBPfuLU3cP7NypzR51XWpschjn"
+    },
     "HpZzMVij6WhpFeN4bP8LK4kCypbcLQZvpwXe9d2ZzaAG": {
       "asset_identities": [
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
@@ -20911,14 +23075,16 @@
     },
     "HpsNsTXobYhrQC9xf9kK2ijFrM6Vv1oZxoArqWSd6mw3": {
       "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
         "sol:SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
         "sol:pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn"
       ],
       "data_quality_flags": [
         "no_recorded_exit_for_any_event"
       ],
-      "distinct_assets": 2,
+      "distinct_assets": 3,
       "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
         "sol|SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb|1795200988|1797844764",
         "sol|pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn|1792174537|1792622030"
       ],
@@ -20947,6 +23113,29 @@
           "wallet": "HpsNsTXobYhrQC9xf9kK2ijFrM6Vv1oZxoArqWSd6mw3"
         },
         {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.09703775258499345,
+          "entry_ts": 1792362821,
+          "entry_usd": 102.96283453683,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 811384,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "HpsNsTXobYhrQC9xf9kK2ijFrM6Vv1oZxoArqWSd6mw3"
+        },
+        {
           "asset_address": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
           "chain": "sol",
           "confirmation_price": 156.37922922922922,
@@ -20970,15 +23159,15 @@
           "wallet": "HpsNsTXobYhrQC9xf9kK2ijFrM6Vv1oZxoArqWSd6mw3"
         }
       ],
-      "events_using_trade_timestamp": 2,
+      "events_using_trade_timestamp": 3,
       "events_with_exit": 0,
       "first_event_ts": 1792622030,
-      "independent_pre_pump_events": 2,
+      "independent_pre_pump_events": 3,
       "last_event_ts": 1797844764,
       "max_lead_time_seconds": 1300101,
-      "mean_entry_usd": 24.99,
-      "mean_lead_time_seconds": 834628.0,
-      "median_lead_time_seconds": 834628.0,
+      "mean_entry_usd": 50.98,
+      "mean_lead_time_seconds": 826880.0,
+      "median_lead_time_seconds": 811384,
       "min_lead_time_seconds": 369155,
       "proven_status": "NOT_IN_REGISTRY",
       "wallet": "HpsNsTXobYhrQC9xf9kK2ijFrM6Vv1oZxoArqWSd6mw3"
@@ -21032,6 +23221,55 @@
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "HufuiW43p5ekUTCmgiHJMqS6JuHcf9jLE5hqDrvyTKHN"
     },
+    "HvuphGmz1zy9zdFni5Lk8iGPLEhd84v8hndD9DoWpqpq": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.13046276367249715,
+          "entry_ts": 1792997769,
+          "entry_usd": 35.053278,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 176436,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "HvuphGmz1zy9zdFni5Lk8iGPLEhd84v8hndD9DoWpqpq"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1793174205,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 176436,
+      "mean_entry_usd": 35.05,
+      "mean_lead_time_seconds": 176436.0,
+      "median_lead_time_seconds": 176436,
+      "min_lead_time_seconds": 176436,
+      "proven_status": "NOT_IN_REGISTRY",
+      "wallet": "HvuphGmz1zy9zdFni5Lk8iGPLEhd84v8hndD9DoWpqpq"
+    },
     "JDyy1meVyCBDK5oJRfQTo5SNBE6ByhZWXqRS8k5bS5Go": {
       "asset_identities": [
         "sol:So11111111111111111111111111111111111111112"
@@ -21080,6 +23318,79 @@
       "min_lead_time_seconds": 594403,
       "proven_status": "NOT_IN_REGISTRY",
       "wallet": "JDyy1meVyCBDK5oJRfQTo5SNBE6ByhZWXqRS8k5bS5Go"
+    },
+    "JEDYMr5QFnndwZSF2fXLLDA1TdWDuyKJ9Zc7gA1wWwbK": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.3128672517030543,
+          "confirmation_ts": 1790732381,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.28903107015997664,
+          "entry_ts": 1790713601,
+          "entry_usd": 78.511215816,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1790564725|1790732381",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 18780,
+          "move_start_price": 0.2593696450102237,
+          "move_start_ts": 1790564725,
+          "price_change_pct": 20.626,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "JEDYMr5QFnndwZSF2fXLLDA1TdWDuyKJ9Zc7gA1wWwbK"
+        },
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.09704165737372537,
+          "entry_ts": 1792362821,
+          "entry_usd": 67.95820528008,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 811384,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "JEDYMr5QFnndwZSF2fXLLDA1TdWDuyKJ9Zc7gA1wWwbK"
+        }
+      ],
+      "events_using_trade_timestamp": 2,
+      "events_with_exit": 0,
+      "first_event_ts": 1790732381,
+      "independent_pre_pump_events": 2,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 811384,
+      "mean_entry_usd": 73.23,
+      "mean_lead_time_seconds": 415082.0,
+      "median_lead_time_seconds": 415082.0,
+      "min_lead_time_seconds": 18780,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "JEDYMr5QFnndwZSF2fXLLDA1TdWDuyKJ9Zc7gA1wWwbK"
     },
     "NiggaLo8cqEGwk7ZKhA3TA87CDPScMAzH8CShbNWJFg": {
       "asset_identities": [
@@ -21227,6 +23538,55 @@
       "min_lead_time_seconds": 244454,
       "proven_status": "NOT_IN_REGISTRY",
       "wallet": "QzHsCWrEZ4PZh2Nqx3v7quAVBBkKGkeF4E6Nwijgeui"
+    },
+    "YJFQNKUJya6H8KspERKeZ1fmBBBbRd2iJue1wDD6Br5": {
+      "asset_identities": [
+        "sol:6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx"
+      ],
+      "data_quality_flags": [
+        "no_recorded_exit_for_any_event"
+      ],
+      "distinct_assets": 1,
+      "event_ids": [
+        "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205"
+      ],
+      "events": [
+        {
+          "asset_address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+          "chain": "sol",
+          "confirmation_price": 0.14936047937225075,
+          "confirmation_ts": 1793174205,
+          "entry_from_trade_timestamp": true,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.10834674118350912,
+          "entry_ts": 1792885342,
+          "entry_usd": 84.07463905544,
+          "event_id": "sol|6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx|1792126593|1793174205",
+          "event_ordinal": 2,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 288863,
+          "move_start_price": 0.11839366135467069,
+          "move_start_ts": 1792126593,
+          "price_change_pct": 26.1558,
+          "source": "gmgn",
+          "symbol": "STONK",
+          "wallet": "YJFQNKUJya6H8KspERKeZ1fmBBBbRd2iJue1wDD6Br5"
+        }
+      ],
+      "events_using_trade_timestamp": 1,
+      "events_with_exit": 0,
+      "first_event_ts": 1793174205,
+      "independent_pre_pump_events": 1,
+      "last_event_ts": 1793174205,
+      "max_lead_time_seconds": 288863,
+      "mean_entry_usd": 84.07,
+      "mean_lead_time_seconds": 288863.0,
+      "median_lead_time_seconds": 288863,
+      "min_lead_time_seconds": 288863,
+      "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+      "wallet": "YJFQNKUJya6H8KspERKeZ1fmBBBbRd2iJue1wDD6Br5"
     },
     "gy1mJNas5fLZyNpK3RP6dPpYFE3Z6kE9oxSX7ZvLVR1": {
       "asset_identities": [
@@ -22028,29 +24388,29 @@
       "generated_at"
     ],
     "note": "generated_at is the only wall-clock field. payload_sha256 covers every other field, so rebuilding from an unchanged archive reproduces it exactly.",
-    "payload_sha256": "983e77886fdeea232d47c9d0d0dc107974e41e8b427822a530236fe81c53e298"
+    "payload_sha256": "8a92fa5dbc13bf34db74b633a427e0b11b85ea0fba14e1e6d9a8ad0d824531e9"
   },
   "diagnostics": {
     "asset_history_span_days": {
-      "max": 92.3645,
+      "max": 92.6917,
       "p50": 0.0026,
-      "p90": 9.4463,
-      "p99": 71.4201
+      "p90": 9.496,
+      "p99": 71.4568
     },
-    "assets_scanned": 30099,
-    "candidate_count": 3031,
-    "plus20_events": 16772,
+    "assets_scanned": 30146,
+    "candidate_count": 3034,
+    "plus20_events": 16787,
     "purpose": "measurement only: the same algorithm with the asset-history gate removed, to quantify how much history is missing. Not a deliverable.",
     "required_days": 90,
-    "wallets_observed_before_moves": 3031,
-    "wallets_with_repeated_independent_events": 2190
+    "wallets_observed_before_moves": 3034,
+    "wallets_with_repeated_independent_events": 2191
   },
   "eligibility": {
     "gate_applied": true,
     "min_asset_history_days": 90,
     "note": "Assets need this much observed history before their moves are considered. Assets below it are counted in assets_rejected_short_history and are not scanned for moves."
   },
-  "generated_at": "2026-12-29T10:01:55.031095+00:00",
+  "generated_at": "2026-12-29T17:49:43.357576+00:00",
   "limitations": {
     "discovery_is_not_conviction": "A candidate here is evidence, not a rating. proven_status is copied read-only from the committed registry and is never written, and no PROVEN threshold was added, relaxed or reused as a discovery cut.",
     "entry_window_is_defined_not_inferred": "A pre-move entry is a buy at or after the move's start observation and strictly before its +20% confirmation. Requiring entry before confirmation is what prevents look-ahead; a wallet that bought after the move was already +20% is not counted as early.",
@@ -22063,7 +24423,7 @@
   "mode": "REVERSE_HISTORICAL_DISCOVERY_READ_ONLY",
   "orders_enabled": false,
   "provisional_discovery": {
-    "candidate_count": 3031,
+    "candidate_count": 3034,
     "candidate_limit": 100,
     "candidates": [
       {
@@ -27628,7 +29988,7 @@
         "wallet": "7JVQMwRj82STgsG57spj6vpE6XY3RqG8B64PczVc7jJr"
       },
       {
-        "additional_events_omitted": 94,
+        "additional_events_omitted": 95,
         "asset_identities": [
           "eth:0x005f78176dd839b1a6dfc4bef40d46238ef7c714",
           "eth:0x04eeb40f679dab34f8e675aa8012b9851ca6e0cc",
@@ -27698,6 +30058,7 @@
           "eth:0xbab77fc2868cb91c037abc63b269467026eae999",
           "eth:0xbbe9d1ecbae3d811642f3dffdf8bc5ae8ea4514f",
           "eth:0xc06158e2a3bf75bf06067562605889c40c017b5c",
+          "eth:0xc1fe2e3876907969b8686288df91c2b42ae932ab",
           "eth:0xc5f10a8997032ad9a4a07a9bb53721a2dda416df",
           "eth:0xd760d2b25280ad8dc05fb8233149833a8156a328",
           "eth:0xda5bbb040eecc60c4a0831df70701631b605b160",
@@ -27722,7 +30083,7 @@
         "data_quality_flags": [
           "entry_timestamp_from_collector_scan_for_some_events"
         ],
-        "distinct_assets": 87,
+        "distinct_assets": 88,
         "eligible_for_proven": false,
         "events": [
           {
@@ -27811,10 +30172,10 @@
             "symbol": "MILORD"
           }
         ],
-        "independent_pre_pump_events": 99,
-        "max_lead_time_seconds": 261012,
-        "mean_lead_time_seconds": 11065.2,
-        "median_lead_time_seconds": 84,
+        "independent_pre_pump_events": 100,
+        "max_lead_time_seconds": 3790200,
+        "mean_lead_time_seconds": 48856.6,
+        "median_lead_time_seconds": 90.0,
         "min_lead_time_seconds": 12,
         "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
         "wallet": "0x8f7732249607d3d9de7bb4f4072bed50fa8f93c6"
@@ -32821,6 +35182,151 @@
         "wallet": "5KWE4mhhfe8yQyXEydDZoDFdz9VJhteHB36d9RfTrJEJ"
       },
       {
+        "additional_events_omitted": 65,
+        "asset_identities": [
+          "eth:0x005f78176dd839b1a6dfc4bef40d46238ef7c714",
+          "eth:0x0ee375090f423934ebfbb241a3eb2ee4e01eaf0a",
+          "eth:0x126f5ece91d971f8ad62fa4fc1054456b8bd1111",
+          "eth:0x1f38d22f4ec3479c8268c85476b9418716bdb115",
+          "eth:0x2184b0d51b7388852b25d20475807e9da21316cd",
+          "eth:0x255cf35cc469ffa9b5c74a721e899380834e90cf",
+          "eth:0x2ad233fdc949125ce0bea2bc0275ae208df0763f",
+          "eth:0x2ca7b61b23b15e75ac7ab60dd6f627895d64a46e",
+          "eth:0x2e1f4d0cc87a195957d1dd8e663451147db3324b",
+          "eth:0x32353a6c91143bfd6c7d363b546e62a9a2489a20",
+          "eth:0x445e8839307e954661ed1214fbabf7ed44a3b9a0",
+          "eth:0x47accd13264d8f954105256faac8376ce6a55999",
+          "eth:0x4e67db19044549ff420860834c91b45bad298722",
+          "eth:0x5659250b7aac8f66701c7655da16070ecad6355e",
+          "eth:0x57737ded3870e43fed7d80d31e0ced3d5fb0cccc",
+          "eth:0x5886e4d8d6a41a5ea2f3f77f23d7a7e942d581f1",
+          "eth:0x5df882f8788071b67d0283f958ca3cdc17f1ae2b",
+          "eth:0x6113125398651ebdc9be4a5dccb6eb38b7f50ea3",
+          "eth:0x6ca97db1b70f2b9b59a2d7b6ac30061261a20f1a",
+          "eth:0x6d0f41febd1f75a5ba9009548c74324332c8dc7b",
+          "eth:0x752929d0cc3b4a8ce449d4d58372b616bf2ab936",
+          "eth:0x75e2fc69ff2ac12af65ba7d321bbf4f878c535d2",
+          "eth:0x777777780838c00038ecd48f63f3c37669322bc8",
+          "eth:0x7b43495c05581bd2d9326fe9c1c18c62c63dd2fc",
+          "eth:0x7dc7aa238e7c7dbb160f5665e33c909accca1b0d",
+          "eth:0x8602b2fd8d105a56d3152e936e66b1d414142148",
+          "eth:0x9ddd01dba11cbdc9fdbdd97a1e5243f6a9ca1dbb",
+          "eth:0x9f14215dd4c57b5eae0c6f69a5bf74fcaf13cccc",
+          "eth:0xa2f6441c4839a7fd4ef8536b971ced04c48a1cea",
+          "eth:0xaaa9214f675316182eaa21c85f0ca99160cc3aaa",
+          "eth:0xadcf2077919a195bf6b11de92b0e542bc4dbabd5",
+          "eth:0xb214b79eac9378a56d14d6e6d452150c80d6ad79",
+          "eth:0xb9ce6421795822d6a1732ab05a6130d705b9378e",
+          "eth:0xb9e0c8b4c9ffa2fdd8192c6833ec700a0f8af61c",
+          "eth:0xbb399b4a6557d44d58c626bce5346ad2f8fe9844",
+          "eth:0xc2e886422182d778fb05495ea22399e3aa2e2ec3",
+          "eth:0xd305785d98f72868d047ce8d4cbaec6dcb6acccc",
+          "eth:0xf280b16ef293d8e534e370794ef26bf312694126",
+          "eth:0xfe08d1bc39c0b3bec160c2e4a2fb709dd8765018",
+          "eth:0xfe99b2fe66c7725ce30730010a864740e7c39b26"
+        ],
+        "candidate_status": "PROVISIONAL_SHORT_HISTORY",
+        "data_quality_flags": [
+          "entry_timestamp_from_collector_scan_for_some_events"
+        ],
+        "distinct_assets": 40,
+        "eligible_for_proven": false,
+        "events": [
+          {
+            "asset_address": "0x126f5ece91d971f8ad62fa4fc1054456b8bd1111",
+            "chain": "eth",
+            "confirmation_price": 0.0024826195656074954,
+            "confirmation_ts": 1790559575,
+            "entry_from_trade_timestamp": false,
+            "entry_price": 0.0020475294685093747,
+            "entry_ts": 1790558927,
+            "event_id": "eth|0x126f5ece91d971f8ad62fa4fc1054456b8bd1111|1790558927|1790559575",
+            "exit_price": 0.0022746308071524383,
+            "exit_ts": 1790559119,
+            "lead_time_seconds": 648,
+            "move_start_price": 0.0020475294685093747,
+            "move_start_ts": 1790558927,
+            "price_change_pct": 21.2495,
+            "symbol": "FUSE"
+          },
+          {
+            "asset_address": "0x2ca7b61b23b15e75ac7ab60dd6f627895d64a46e",
+            "chain": "eth",
+            "confirmation_price": 0.000294678501147076,
+            "confirmation_ts": 1790578055,
+            "entry_from_trade_timestamp": false,
+            "entry_price": 0.0002120372342662789,
+            "entry_ts": 1790564639,
+            "event_id": "eth|0x2ca7b61b23b15e75ac7ab60dd6f627895d64a46e|1790564639|1790578055",
+            "exit_price": null,
+            "exit_ts": null,
+            "lead_time_seconds": 13416,
+            "move_start_price": 0.0002120372342662789,
+            "move_start_ts": 1790564639,
+            "price_change_pct": 38.9749,
+            "symbol": "ZC"
+          },
+          {
+            "asset_address": "0xbb399b4a6557d44d58c626bce5346ad2f8fe9844",
+            "chain": "eth",
+            "confirmation_price": 0.001182528122457004,
+            "confirmation_ts": 1790585363,
+            "entry_from_trade_timestamp": true,
+            "entry_price": 0.0007532499763574168,
+            "entry_ts": 1790563211,
+            "event_id": "eth|0xbb399b4a6557d44d58c626bce5346ad2f8fe9844|1790563067|1790585363",
+            "exit_price": 0.0008698612031111096,
+            "exit_ts": 1790564279,
+            "lead_time_seconds": 22152,
+            "move_start_price": 0.0008529444156812094,
+            "move_start_ts": 1790563067,
+            "price_change_pct": 38.6407,
+            "symbol": "SNOWMOON"
+          },
+          {
+            "asset_address": "0x9f14215dd4c57b5eae0c6f69a5bf74fcaf13cccc",
+            "chain": "eth",
+            "confirmation_price": 5.973754241798622e-05,
+            "confirmation_ts": 1790586959,
+            "entry_from_trade_timestamp": false,
+            "entry_price": 3.542579561354676e-05,
+            "entry_ts": 1790559971,
+            "event_id": "eth|0x9f14215dd4c57b5eae0c6f69a5bf74fcaf13cccc|1790558387|1790586959",
+            "exit_price": 3.7588919980947434e-05,
+            "exit_ts": 1790561015,
+            "lead_time_seconds": 26988,
+            "move_start_price": 4.780182690742675e-05,
+            "move_start_ts": 1790558387,
+            "price_change_pct": 24.9692,
+            "symbol": "SNOWMOON"
+          },
+          {
+            "asset_address": "0xfe08d1bc39c0b3bec160c2e4a2fb709dd8765018",
+            "chain": "eth",
+            "confirmation_price": 8.97671245389321e-05,
+            "confirmation_ts": 1790603519,
+            "entry_from_trade_timestamp": true,
+            "entry_price": 6.981155609302867e-05,
+            "entry_ts": 1790603495,
+            "event_id": "eth|0xfe08d1bc39c0b3bec160c2e4a2fb709dd8765018|1790603483|1790603519",
+            "exit_price": null,
+            "exit_ts": null,
+            "lead_time_seconds": 24,
+            "move_start_price": 7.310417524741701e-05,
+            "move_start_ts": 1790603483,
+            "price_change_pct": 22.7934,
+            "symbol": "VERIDIA"
+          }
+        ],
+        "independent_pre_pump_events": 70,
+        "max_lead_time_seconds": 7211304,
+        "mean_lead_time_seconds": 241165.2,
+        "median_lead_time_seconds": 17868.0,
+        "min_lead_time_seconds": 24,
+        "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
+        "wallet": "0x90e01c743f35cec24d5465b9f4ea6f4d2fe3f0bd"
+      },
+      {
         "additional_events_omitted": 64,
         "asset_identities": [
           "bsc:0x08d2a17991cb8ad4a51ef1ec4c035eb6414f7777",
@@ -32979,151 +35485,6 @@
         "min_lead_time_seconds": 1,
         "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
         "wallet": "0x9c8d1fb0ddc7f2ba41616ae6011f6c248aa185a4"
-      },
-      {
-        "additional_events_omitted": 64,
-        "asset_identities": [
-          "eth:0x005f78176dd839b1a6dfc4bef40d46238ef7c714",
-          "eth:0x0ee375090f423934ebfbb241a3eb2ee4e01eaf0a",
-          "eth:0x126f5ece91d971f8ad62fa4fc1054456b8bd1111",
-          "eth:0x1f38d22f4ec3479c8268c85476b9418716bdb115",
-          "eth:0x2184b0d51b7388852b25d20475807e9da21316cd",
-          "eth:0x255cf35cc469ffa9b5c74a721e899380834e90cf",
-          "eth:0x2ad233fdc949125ce0bea2bc0275ae208df0763f",
-          "eth:0x2ca7b61b23b15e75ac7ab60dd6f627895d64a46e",
-          "eth:0x2e1f4d0cc87a195957d1dd8e663451147db3324b",
-          "eth:0x32353a6c91143bfd6c7d363b546e62a9a2489a20",
-          "eth:0x445e8839307e954661ed1214fbabf7ed44a3b9a0",
-          "eth:0x47accd13264d8f954105256faac8376ce6a55999",
-          "eth:0x4e67db19044549ff420860834c91b45bad298722",
-          "eth:0x5659250b7aac8f66701c7655da16070ecad6355e",
-          "eth:0x57737ded3870e43fed7d80d31e0ced3d5fb0cccc",
-          "eth:0x5886e4d8d6a41a5ea2f3f77f23d7a7e942d581f1",
-          "eth:0x5df882f8788071b67d0283f958ca3cdc17f1ae2b",
-          "eth:0x6113125398651ebdc9be4a5dccb6eb38b7f50ea3",
-          "eth:0x6ca97db1b70f2b9b59a2d7b6ac30061261a20f1a",
-          "eth:0x6d0f41febd1f75a5ba9009548c74324332c8dc7b",
-          "eth:0x752929d0cc3b4a8ce449d4d58372b616bf2ab936",
-          "eth:0x75e2fc69ff2ac12af65ba7d321bbf4f878c535d2",
-          "eth:0x777777780838c00038ecd48f63f3c37669322bc8",
-          "eth:0x7b43495c05581bd2d9326fe9c1c18c62c63dd2fc",
-          "eth:0x7dc7aa238e7c7dbb160f5665e33c909accca1b0d",
-          "eth:0x8602b2fd8d105a56d3152e936e66b1d414142148",
-          "eth:0x9ddd01dba11cbdc9fdbdd97a1e5243f6a9ca1dbb",
-          "eth:0x9f14215dd4c57b5eae0c6f69a5bf74fcaf13cccc",
-          "eth:0xa2f6441c4839a7fd4ef8536b971ced04c48a1cea",
-          "eth:0xaaa9214f675316182eaa21c85f0ca99160cc3aaa",
-          "eth:0xadcf2077919a195bf6b11de92b0e542bc4dbabd5",
-          "eth:0xb214b79eac9378a56d14d6e6d452150c80d6ad79",
-          "eth:0xb9ce6421795822d6a1732ab05a6130d705b9378e",
-          "eth:0xb9e0c8b4c9ffa2fdd8192c6833ec700a0f8af61c",
-          "eth:0xbb399b4a6557d44d58c626bce5346ad2f8fe9844",
-          "eth:0xc2e886422182d778fb05495ea22399e3aa2e2ec3",
-          "eth:0xd305785d98f72868d047ce8d4cbaec6dcb6acccc",
-          "eth:0xf280b16ef293d8e534e370794ef26bf312694126",
-          "eth:0xfe08d1bc39c0b3bec160c2e4a2fb709dd8765018",
-          "eth:0xfe99b2fe66c7725ce30730010a864740e7c39b26"
-        ],
-        "candidate_status": "PROVISIONAL_SHORT_HISTORY",
-        "data_quality_flags": [
-          "entry_timestamp_from_collector_scan_for_some_events"
-        ],
-        "distinct_assets": 40,
-        "eligible_for_proven": false,
-        "events": [
-          {
-            "asset_address": "0x126f5ece91d971f8ad62fa4fc1054456b8bd1111",
-            "chain": "eth",
-            "confirmation_price": 0.0024826195656074954,
-            "confirmation_ts": 1790559575,
-            "entry_from_trade_timestamp": false,
-            "entry_price": 0.0020475294685093747,
-            "entry_ts": 1790558927,
-            "event_id": "eth|0x126f5ece91d971f8ad62fa4fc1054456b8bd1111|1790558927|1790559575",
-            "exit_price": 0.0022746308071524383,
-            "exit_ts": 1790559119,
-            "lead_time_seconds": 648,
-            "move_start_price": 0.0020475294685093747,
-            "move_start_ts": 1790558927,
-            "price_change_pct": 21.2495,
-            "symbol": "FUSE"
-          },
-          {
-            "asset_address": "0x2ca7b61b23b15e75ac7ab60dd6f627895d64a46e",
-            "chain": "eth",
-            "confirmation_price": 0.000294678501147076,
-            "confirmation_ts": 1790578055,
-            "entry_from_trade_timestamp": false,
-            "entry_price": 0.0002120372342662789,
-            "entry_ts": 1790564639,
-            "event_id": "eth|0x2ca7b61b23b15e75ac7ab60dd6f627895d64a46e|1790564639|1790578055",
-            "exit_price": null,
-            "exit_ts": null,
-            "lead_time_seconds": 13416,
-            "move_start_price": 0.0002120372342662789,
-            "move_start_ts": 1790564639,
-            "price_change_pct": 38.9749,
-            "symbol": "ZC"
-          },
-          {
-            "asset_address": "0xbb399b4a6557d44d58c626bce5346ad2f8fe9844",
-            "chain": "eth",
-            "confirmation_price": 0.001182528122457004,
-            "confirmation_ts": 1790585363,
-            "entry_from_trade_timestamp": true,
-            "entry_price": 0.0007532499763574168,
-            "entry_ts": 1790563211,
-            "event_id": "eth|0xbb399b4a6557d44d58c626bce5346ad2f8fe9844|1790563067|1790585363",
-            "exit_price": 0.0008698612031111096,
-            "exit_ts": 1790564279,
-            "lead_time_seconds": 22152,
-            "move_start_price": 0.0008529444156812094,
-            "move_start_ts": 1790563067,
-            "price_change_pct": 38.6407,
-            "symbol": "SNOWMOON"
-          },
-          {
-            "asset_address": "0x9f14215dd4c57b5eae0c6f69a5bf74fcaf13cccc",
-            "chain": "eth",
-            "confirmation_price": 5.973754241798622e-05,
-            "confirmation_ts": 1790586959,
-            "entry_from_trade_timestamp": false,
-            "entry_price": 3.542579561354676e-05,
-            "entry_ts": 1790559971,
-            "event_id": "eth|0x9f14215dd4c57b5eae0c6f69a5bf74fcaf13cccc|1790558387|1790586959",
-            "exit_price": 3.7588919980947434e-05,
-            "exit_ts": 1790561015,
-            "lead_time_seconds": 26988,
-            "move_start_price": 4.780182690742675e-05,
-            "move_start_ts": 1790558387,
-            "price_change_pct": 24.9692,
-            "symbol": "SNOWMOON"
-          },
-          {
-            "asset_address": "0xfe08d1bc39c0b3bec160c2e4a2fb709dd8765018",
-            "chain": "eth",
-            "confirmation_price": 8.97671245389321e-05,
-            "confirmation_ts": 1790603519,
-            "entry_from_trade_timestamp": true,
-            "entry_price": 6.981155609302867e-05,
-            "entry_ts": 1790603495,
-            "event_id": "eth|0xfe08d1bc39c0b3bec160c2e4a2fb709dd8765018|1790603483|1790603519",
-            "exit_price": null,
-            "exit_ts": null,
-            "lead_time_seconds": 24,
-            "move_start_price": 7.310417524741701e-05,
-            "move_start_ts": 1790603483,
-            "price_change_pct": 22.7934,
-            "symbol": "VERIDIA"
-          }
-        ],
-        "independent_pre_pump_events": 69,
-        "max_lead_time_seconds": 7211304,
-        "mean_lead_time_seconds": 244632.9,
-        "median_lead_time_seconds": 18456,
-        "min_lead_time_seconds": 24,
-        "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
-        "wallet": "0x90e01c743f35cec24d5465b9f4ea6f4d2fe3f0bd"
       },
       {
         "additional_events_omitted": 63,
@@ -39617,37 +41978,37 @@
     "returned_candidate_count": 100,
     "status": "PROVISIONAL_SHORT_HISTORY",
     "totals": {
-      "assets_eligible": 19879,
-      "assets_rejected_short_history": 10220,
-      "assets_with_priced_history": 19879,
-      "total_plus20_events": 16772,
-      "total_pre_move_entries": 27611,
-      "total_wallets_observed_before_moves": 3031,
-      "wallets_with_repeated_independent_events": 2190
+      "assets_eligible": 19919,
+      "assets_rejected_short_history": 10227,
+      "assets_with_priced_history": 19919,
+      "total_plus20_events": 16787,
+      "total_pre_move_entries": 27629,
+      "total_wallets_observed_before_moves": 3034,
+      "wallets_with_repeated_independent_events": 2191
     }
   },
   "schema_version": 1,
   "source": {
     "artifact": "gmgn_wallet_history.json.gz",
-    "bytes": 226855055,
-    "md5": "ef0b7573f94281df43cfffdb7d8f8c2c",
+    "bytes": 227021766,
+    "md5": "73d1a581943087ec0d3f211880929ae0",
     "proven_status_mutated": false,
     "proven_status_source": "proven_wallet_registry.json",
     "provider": "gmgn",
-    "rows_in_source": 360820,
-    "wallets_in_source": 4689
+    "rows_in_source": 361075,
+    "wallets_in_source": 4695
   },
   "totals": {
-    "assets_eligible": 29,
-    "assets_eligible_with_moves": 21,
-    "assets_rejected_short_history": 30070,
-    "assets_with_priced_history": 19879,
-    "moves_with_no_pre_move_entry": 13,
-    "total_assets_scanned": 30099,
-    "total_plus20_events": 94,
-    "total_pre_move_entries": 531,
-    "total_wallets_observed_before_moves": 371,
-    "total_wallets_scanned": 4689,
-    "wallets_with_repeated_independent_events": 89
+    "assets_eligible": 34,
+    "assets_eligible_with_moves": 24,
+    "assets_rejected_short_history": 30112,
+    "assets_with_priced_history": 19919,
+    "moves_with_no_pre_move_entry": 14,
+    "total_assets_scanned": 30146,
+    "total_plus20_events": 100,
+    "total_pre_move_entries": 586,
+    "total_wallets_observed_before_moves": 412,
+    "total_wallets_scanned": 4695,
+    "wallets_with_repeated_independent_events": 99
   }
 }
