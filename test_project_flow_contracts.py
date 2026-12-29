@@ -88,3 +88,44 @@ def test_codex_receipt_gate_accepts_both_connector_login_forms():
     assert "github.event.comment.user.login == 'chatgpt-codex-connector[bot]'" in workflow
     assert "github.event.comment.user.login == 'chatgpt-codex-connector'" in workflow
     assert "codex-review-receipt:v1" in workflow
+
+def test_provider_layer_without_scoreable_project_metrics_gets_explicit_reason(monkeypatch):
+    coin = {
+        "symbol": "EMPTY",
+        "platform": {"name": "Ethereum", "token_address": "0xAAA"},
+    }
+    monkeypatch.setattr(scanner, "project_layer_missing_reason", lambda _coin: "provider_not_queried")
+    layers = [{
+        "provider": "GoldRush",
+        "holders": [],
+        "buy_sell_ratio_7d": None,
+        "buyers_7d": 0,
+        "top5_holder_pct": 0.0,
+        "top20_holder_pct": 0.0,
+    }]
+    assert scanner.project_layer_reason_for_layers(coin, layers) == "provider_no_project_evidence"
+
+
+def test_project_layer_reason_is_none_when_confluence_has_scoreable_evidence():
+    coin = {"symbol": "COVERED"}
+    layers = [{
+        "provider": "GoldRush",
+        "top20_holder_pct": 12.5,
+        "holders": [],
+    }]
+    assert scanner.project_layer_reason_for_layers(coin, layers) is None
+
+
+def test_existing_provider_failure_reason_is_preserved_for_empty_metrics(monkeypatch):
+    coin = {"symbol": "UNAVAILABLE"}
+    monkeypatch.setattr(scanner, "project_layer_missing_reason", lambda _coin: "provider_unavailable")
+    layers = [{"provider": "GoldRush", "buyers_7d": 0, "top5_holder_pct": 0}]
+    assert scanner.project_layer_reason_for_layers(coin, layers) == "provider_unavailable"
+
+
+def test_non_finite_project_metrics_are_not_scoreable_evidence(monkeypatch):
+    coin = {"symbol": "MALFORMED"}
+    monkeypatch.setattr(scanner, "project_layer_missing_reason", lambda _coin: "provider_not_queried")
+    for value in (float("nan"), float("inf"), float("-inf")):
+        layers = [{"provider": "GoldRush", "buyers_7d": value}]
+        assert scanner.project_layer_reason_for_layers(coin, layers) == "provider_no_project_evidence"
