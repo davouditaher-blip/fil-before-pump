@@ -6340,16 +6340,42 @@
     },
     "0x8a6aad705c815f9aaef790055e5caa1998defecb": {
       "asset_identities": [
-        "eth:0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0"
+        "eth:0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+        "eth:0xb0c7a3ba49c7a6eaba6cd4a96c55a1391070ac9a"
       ],
       "data_quality_flags": [
+        "entry_timestamp_from_collector_scan_for_some_events",
         "no_recorded_exit_for_any_event"
       ],
-      "distinct_assets": 1,
+      "distinct_assets": 2,
       "event_ids": [
-        "eth|0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0|1796435087|1798404383"
+        "eth|0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0|1796435087|1798404383",
+        "eth|0xb0c7a3ba49c7a6eaba6cd4a96c55a1391070ac9a|1790587775|1796745107"
       ],
       "events": [
+        {
+          "asset_address": "0xb0c7a3ba49c7a6eaba6cd4a96c55a1391070ac9a",
+          "chain": "eth",
+          "confirmation_price": 0.07284854045472317,
+          "confirmation_ts": 1796745107,
+          "entry_from_trade_timestamp": false,
+          "entry_precedes_confirmation": true,
+          "entry_price": 0.051924502527651906,
+          "entry_ts": 1790587775,
+          "entry_usd": 39.86822119680644,
+          "event_id": "eth|0xb0c7a3ba49c7a6eaba6cd4a96c55a1391070ac9a|1790587775|1796745107",
+          "event_ordinal": 1,
+          "exit_price": null,
+          "exit_ts": null,
+          "exit_usd": null,
+          "lead_time_seconds": 6157332,
+          "move_start_price": 0.051924502527651906,
+          "move_start_ts": 1790587775,
+          "price_change_pct": 40.297,
+          "source": "gmgn",
+          "symbol": "MAGIC",
+          "wallet": "0x8a6aad705c815f9aaef790055e5caa1998defecb"
+        },
         {
           "asset_address": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
           "chain": "eth",
@@ -6376,13 +6402,13 @@
       ],
       "events_using_trade_timestamp": 1,
       "events_with_exit": 0,
-      "first_event_ts": 1798404383,
-      "independent_pre_pump_events": 1,
+      "first_event_ts": 1796745107,
+      "independent_pre_pump_events": 2,
       "last_event_ts": 1798404383,
-      "max_lead_time_seconds": 1919880,
-      "mean_entry_usd": 3840.4,
-      "mean_lead_time_seconds": 1919880.0,
-      "median_lead_time_seconds": 1919880,
+      "max_lead_time_seconds": 6157332,
+      "mean_entry_usd": 1940.13,
+      "mean_lead_time_seconds": 4038606.0,
+      "median_lead_time_seconds": 4038606.0,
       "min_lead_time_seconds": 1919880,
       "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
       "wallet": "0x8a6aad705c815f9aaef790055e5caa1998defecb"
@@ -26643,21 +26669,21 @@
       "generated_at"
     ],
     "note": "generated_at is the only wall-clock field. payload_sha256 covers every other field, so rebuilding from an unchanged archive reproduces it exactly.",
-    "payload_sha256": "0a44d1725df7ec7b3c2604419e8da83842b659347ade26fe0331d6dff7a39d04"
+    "payload_sha256": "2255946b0d906765af04b189d07384f0c0888a14408b96c7596faa8ef47829f9"
   },
   "diagnostics": {
     "asset_history_span_days": {
-      "max": 93.4011,
+      "max": 93.683,
       "p50": 0.0026,
-      "p90": 9.4706,
-      "p99": 71.8468
+      "p90": 9.4463,
+      "p99": 71.8588
     },
-    "assets_scanned": 30262,
-    "candidate_count": 3050,
-    "plus20_events": 16842,
+    "assets_scanned": 30307,
+    "candidate_count": 3055,
+    "plus20_events": 16866,
     "purpose": "measurement only: the same algorithm with the asset-history gate removed, to quantify how much history is missing. Not a deliverable.",
     "required_days": 90,
-    "wallets_observed_before_moves": 3050,
+    "wallets_observed_before_moves": 3055,
     "wallets_with_repeated_independent_events": 2202
   },
   "eligibility": {
@@ -26665,7 +26691,7 @@
     "min_asset_history_days": 90,
     "note": "Assets need this much observed history before their moves are considered. Assets below it are counted in assets_rejected_short_history and are not scanned for moves."
   },
-  "generated_at": "2026-12-30T10:51:14.960685+00:00",
+  "generated_at": "2026-12-30T18:14:18.230369+00:00",
   "limitations": {
     "discovery_is_not_conviction": "A candidate here is evidence, not a rating. proven_status is copied read-only from the committed registry and is never written, and no PROVEN threshold was added, relaxed or reused as a discovery cut.",
     "entry_window_is_defined_not_inferred": "A pre-move entry is a buy at or after the move's start observation and strictly before its +20% confirmation. Requiring entry before confirmation is what prevents look-ahead; a wallet that bought after the move was already +20% is not counted as early.",
@@ -26678,7 +26704,7 @@
   "mode": "REVERSE_HISTORICAL_DISCOVERY_READ_ONLY",
   "orders_enabled": false,
   "provisional_discovery": {
-    "candidate_count": 3050,
+    "candidate_count": 3055,
     "candidate_limit": 100,
     "candidates": [
       {
@@ -29195,7 +29221,7 @@
         "wallet": "0x59495c0497abb3c2a60eb7df89b6ad94df8b6993"
       },
       {
-        "additional_events_omitted": 147,
+        "additional_events_omitted": 148,
         "asset_identities": [
           "eth:0x00e6036745dc72a05c4be2cb7f3adaca687f0b80",
           "eth:0x0559496da4cafb4682d07119d112b22c988f7c2b",
@@ -29271,6 +29297,7 @@
           "eth:0x981a89172d043e725d62c852ce06409754b0d926",
           "eth:0x9c67c68963e5d106e08b56ef9753b5b57c64b9f9",
           "eth:0x9ec646e92b0fcaf956402a8b686d94d4b12385dc",
+          "eth:0x9f9dbe5e425ca63b1abbbe37217fff168069d81b",
           "eth:0xa10499bfd7f39d38721f11c10acd212733e0ded5",
           "eth:0xa14af51c0e9ef38bc0d0008b8c8f5508f9f3f237",
           "eth:0xa5b388d516b45962b2256171d65ab9517260d2a6",
@@ -29327,7 +29354,7 @@
         "data_quality_flags": [
           "entry_timestamp_from_collector_scan_for_some_events"
         ],
-        "distinct_assets": 125,
+        "distinct_assets": 126,
         "eligible_for_proven": false,
         "events": [
           {
@@ -29416,10 +29443,10 @@
             "symbol": "OCM"
           }
         ],
-        "independent_pre_pump_events": 152,
+        "independent_pre_pump_events": 153,
         "max_lead_time_seconds": 6613992,
-        "mean_lead_time_seconds": 90783.8,
-        "median_lead_time_seconds": 528.0,
+        "mean_lead_time_seconds": 95471.5,
+        "median_lead_time_seconds": 540,
         "min_lead_time_seconds": 12,
         "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
         "wallet": "0x2e536354037a89e717f6f83bb48d95c56a934779"
@@ -30516,7 +30543,7 @@
         "wallet": "0xa83b73f5644cde337b61da79589f10ea15548811"
       },
       {
-        "additional_events_omitted": 116,
+        "additional_events_omitted": 117,
         "asset_identities": [
           "eth:0x02e5f773e61798240d320d4df26b85caa4d56c41",
           "eth:0x077930bc4d90d82cbdbb0512ec0d39c3a129fe21",
@@ -30594,6 +30621,7 @@
           "eth:0xda5f9959932d57fd227649208660e55de355337a",
           "eth:0xdb86d79d46491d817c4dae99530d0f4ac6535916",
           "eth:0xdbee2fdaba58ab374b64c92158016070f06ac68f",
+          "eth:0xdc5c1f097234bd5808a4c8e808683201ef3e5ca8",
           "eth:0xde5c41b947c33e94004a0a9b55af99a3c523dd13",
           "eth:0xdfe84361c968c7a55aabe03766fa214d010c5694",
           "eth:0xe4a073c91fbd7232bccc053c58d135dcf41cd585",
@@ -30620,7 +30648,7 @@
         "data_quality_flags": [
           "entry_timestamp_from_collector_scan_for_some_events"
         ],
-        "distinct_assets": 97,
+        "distinct_assets": 98,
         "eligible_for_proven": false,
         "events": [
           {
@@ -30709,10 +30737,10 @@
             "symbol": "QCAT"
           }
         ],
-        "independent_pre_pump_events": 121,
+        "independent_pre_pump_events": 122,
         "max_lead_time_seconds": 6612348,
-        "mean_lead_time_seconds": 96692.1,
-        "median_lead_time_seconds": 156,
+        "mean_lead_time_seconds": 96089.9,
+        "median_lead_time_seconds": 150.0,
         "min_lead_time_seconds": 12,
         "proven_status": "HISTORICAL_ACTIVITY_BUT_UNPROVEN",
         "wallet": "0x3c2de30203a3cbc5d10e069aee85de502867d694"
@@ -44237,37 +44265,37 @@
     "returned_candidate_count": 100,
     "status": "PROVISIONAL_SHORT_HISTORY",
     "totals": {
-      "assets_eligible": 20011,
-      "assets_rejected_short_history": 10251,
-      "assets_with_priced_history": 20011,
-      "total_plus20_events": 16842,
-      "total_pre_move_entries": 27720,
-      "total_wallets_observed_before_moves": 3050,
+      "assets_eligible": 20047,
+      "assets_rejected_short_history": 10260,
+      "assets_with_priced_history": 20047,
+      "total_plus20_events": 16866,
+      "total_pre_move_entries": 27746,
+      "total_wallets_observed_before_moves": 3055,
       "wallets_with_repeated_independent_events": 2202
     }
   },
   "schema_version": 1,
   "source": {
     "artifact": "gmgn_wallet_history.json.gz",
-    "bytes": 227466782,
-    "md5": "880716191f5b81c276932b5c0f54f252",
+    "bytes": 227615262,
+    "md5": "5ec07e4c1241d5d9942e3af9d14029ad",
     "proven_status_mutated": false,
     "proven_status_source": "proven_wallet_registry.json",
     "provider": "gmgn",
-    "rows_in_source": 361761,
+    "rows_in_source": 361992,
     "wallets_in_source": 4720
   },
   "totals": {
-    "assets_eligible": 43,
-    "assets_eligible_with_moves": 30,
-    "assets_rejected_short_history": 30219,
-    "assets_with_priced_history": 20011,
+    "assets_eligible": 44,
+    "assets_eligible_with_moves": 31,
+    "assets_rejected_short_history": 30263,
+    "assets_with_priced_history": 20047,
     "moves_with_no_pre_move_entry": 16,
-    "total_assets_scanned": 30262,
-    "total_plus20_events": 114,
-    "total_pre_move_entries": 639,
+    "total_assets_scanned": 30307,
+    "total_plus20_events": 115,
+    "total_pre_move_entries": 640,
     "total_wallets_observed_before_moves": 451,
     "total_wallets_scanned": 4720,
-    "wallets_with_repeated_independent_events": 110
+    "wallets_with_repeated_independent_events": 111
   }
 }
